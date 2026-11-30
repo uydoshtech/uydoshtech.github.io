@@ -162,7 +162,7 @@ window.CityRadarUI = (() => {
         // Covers are served by the API with the same visibility checks as events.
         if (
           url.origin === base.origin &&
-          /^\/events\/\d+\/photo$/.test(event.photo_url)
+          /^\/(?:events|community-events)\/\d+\/photo$/.test(event.photo_url)
         ) {
           const img = node("img", null, "radar-cover");
           img.src = url.href;
@@ -253,9 +253,10 @@ window.CityRadarUI = (() => {
           : Number(event.price.amount) === 0
             ? t("free")
             : `${new Intl.NumberFormat(lang()).format(event.price.amount)} ${event.price.currency}`,
-        "radar-event-price" + (event.price != null && Number(event.price.amount) === 0 ? " radar-price-free" : ""),
+        "radar-event-price" + (event.price != null ? " radar-price-free" : ""),
       ),
     );
+    if (detail && event.description) body.append(node("p", event.description, "radar-event-description"));
     const actions = node("div", null, "radar-actions");
     if (detail) {
       for (const [label, url] of [

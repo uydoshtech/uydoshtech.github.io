@@ -6,6 +6,26 @@
     uz:{title:'Birga boramiz',intro:'Reja tuzing va sizga qo‘shiladiganlarni toping.',name:'Uchrashuv nomi',nameHint:'Uyimda mafiya o‘yini',description:'Nima qilamiz?',descriptionHint:'Qaysi o‘yin yoki qayerga boramiz? Aniq uy manzilini bu yerga yozmang.',category:'Turkum',date:'Sana va vaqt · Toshkent (UTC+5)',venue:'Tuman yoki jamoat joyi',venueHint:'Toshkent, Yunusobod',private:'Aniq manzil va ishtirokchilar uchun tafsilotlar',privateHint:'Faqat tasdiqlangan ishtirokchilar ko‘radi.',capacity:'Jami joylar, siz bilan birga',price:'Ishtirok narxi, so‘m',priceHint:'0 — bepul, noma’lum bo‘lsa bo‘sh qoldiring',publish:'Uchrashuvni e’lon qilish',login:'Uchrashuv yaratish yoki ariza yuborish uchun Telegram Mini App’ni oching.',join:'Qo‘shilmoqchiman',pending:'Ariza yuborildi. Tashkilotchi javobini kuting.',approved:'Siz qabul qilindingiz!',rejected:'Tashkilotchi arizani rad etdi.',leave:'Arizani bekor qilish / chiqish',closed:'Uchrashuv tugagan yoki o‘chirilgan.',full:'Bo‘sh joy yo‘q',requests:'Arizalar va ishtirokchilar',empty:'Hozircha arizalar yo‘q. Havolani ulashing.',approve:'Qabul qilish',reject:'Rad etish',remove:'Ishtirokchini chiqarish',confirmed:'Qabul qilindi',waiting:'Kutilmoqda',organizer:'Tashkilotchi',places:'Bo‘sh joylar',refresh:'Yangilash',shared:'Havola nusxalandi',share:'Uchrashuvni ulashish',address:'Uchrashuv joyi · ishtirokchilar uchun',removeConfirm:'Uchrashuv afishadan o‘chirilsinmi?',error:'Amal bajarilmadi. Sahifani yangilab qayta urinib ko‘ring.',saved:'Uchrashuv afishadan o‘chirildi.',joinInfo:'Qo‘shilish ariza orqali. Aniq manzil tasdiqlangandan keyin ko‘rinadi.'}
   };
   const t=key=>(copy[UyDosh.getLang?.()]||copy.ru)[key];
+  const photoCopy={ru:{choose:'Добавить обложку',replace:'Заменить обложку',hint:'JPEG, PNG или WebP · до 8 МБ. Обложка видна всем.',error:'Не удалось загрузить обложку. Выберите JPEG, PNG или WebP до 8 МБ и попробуйте снова.',clear:'Убрать выбранную картинку'},en:{choose:'Add cover',replace:'Replace cover',hint:'JPEG, PNG or WebP · up to 8 MB. The cover is public.',error:'Could not upload the cover. Choose a JPEG, PNG or WebP up to 8 MB and try again.',clear:'Remove selected image'},uz:{choose:'Muqova qo‘shish',replace:'Muqovani almashtirish',hint:'JPEG, PNG yoki WebP · 8 MB gacha. Muqova hammaga ko‘rinadi.',error:'Muqova yuklanmadi. 8 MB gacha JPEG, PNG yoki WebP tanlab qayta urinib ko‘ring.',clear:'Tanlangan rasmni olib tashlash'}};
+  const pt=key=>(photoCopy[UyDosh.getLang?.()]||photoCopy.ru)[key];
+  function photoPicker(onSelected){
+    const box=R.node('div',null,'radar-photo-picker'),input=R.node('input');input.type='file';input.accept='image/jpeg,image/png,image/webp';input.hidden=true;
+    const preview=R.node('img',null,'radar-photo-preview');preview.alt=pt('choose');preview.hidden=true;
+    let data=null,pending=Promise.resolve();
+    const choose=button(pt(event?.photo_url?'replace':'choose'),()=>input.click(),'','camera','purple');
+    const clear=button(pt('clear'),()=>{data=null;input.value='';preview.removeAttribute('src');preview.hidden=true;clear.hidden=true;},'','minus','red');clear.hidden=true;
+    input.addEventListener('change',()=>{
+      const file=input.files?.[0];if(!file)return;
+      choose.disabled=true;clear.disabled=true;
+      pending=(async()=>{try{
+        if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>8*1024*1024)throw Error('image');
+        const next=await UyDosh.resizeImageFileForUpload(file);data=next;preview.src=next;preview.hidden=false;clear.hidden=!!onSelected;
+        if(onSelected)await onSelected(next);
+      }catch{note(pt('error'));}finally{choose.disabled=false;clear.disabled=false;}})();
+    });
+    box.append(input,preview,choose,clear,R.node('p',pt('hint'),'radar-muted'));
+    return {box,read:async()=>{await pending;return data;}};
+  }
   let authenticated=false,busy=false,event=null;
   const id=new URLSearchParams(location.search).get('id');
   const note=text=>{$('radar-status').textContent=text;};
@@ -34,6 +54,8 @@
       const l=R.node('label',label),i=R.node(tag);if(type)i.type=type;if(max)i.maxLength=max;if(hint)i.placeholder=hint;
       l.append(i);f.append(l);return i;
     };
+    const photo=photoPicker();f.append(photo.box);
+    let createdId=null;
     const name=field(t('name'),'input','text',200,t('nameHint'));name.required=true;name.minLength=3;
     const description=field(t('description'),'textarea',null,3000,t('descriptionHint'));description.required=true;description.minLength=10;
     const category=field(t('category'),'select');for(const c of R.categories){const o=R.node('option',R.category(c));o.value=c;category.append(o);}category.value='board_games_and_social';
@@ -48,8 +70,11 @@
     f.addEventListener('submit',async e=>{
       e.preventDefault();if(busy||!f.reportValidity())return;busy=true;submit.disabled=true;note(R.t('loading'));
       try{
+        const imageData=await photo.read();
         const starts_at=`${date.value}:00+05:00`;
-        const result=await UyDosh.communityEvent('',{method:'POST',body:{request_id:requestId,title:name.value.trim(),description:description.value.trim(),category:category.value,starts_at,venue:venue.value.trim(),private_location:privateLocation.value.trim()||null,capacity:Number(capacity.value),price:price.value===''?null:{amount:Number(price.value),currency:'UZS'}}});
+        const result=createdId?{id:createdId}:await UyDosh.communityEvent('',{method:'POST',body:{request_id:requestId,title:name.value.trim(),description:description.value.trim(),category:category.value,starts_at,venue:venue.value.trim(),private_location:privateLocation.value.trim()||null,capacity:Number(capacity.value),price:price.value===''?null:{amount:Number(price.value),currency:'UZS'}}});
+        createdId=result.id;
+        if(imageData){try{await UyDosh.communityEvent(`/${result.id}/photo`,{method:'POST',body:{imageData}});}catch{note(pt('error'));busy=false;submit.disabled=false;return;}}
         location.href=`/telegram/gathering.html?id=${encodeURIComponent(result.id)}`;
       }catch{note(t('error'));busy=false;submit.disabled=false;}
     });
@@ -57,7 +82,7 @@
   }
   function render(){
     const panel=R.node('section');panel.append(R.card(event,true));
-    panel.append(R.node('p',event.description,'radar-gathering-description'));
+    if(event.is_owner&&event.status==='published'){const picker=photoPicker(async imageData=>{await UyDosh.communityEvent(`/${id}/photo`,{method:'POST',body:{imageData}});await load();});panel.append(picker.box);}
     panel.append(R.node('p',`${t('organizer')}: ${event.owner_name}`),R.node('p',`${t('places')}: ${event.spots_left} / ${event.capacity-1}`));
     if(event.private_location)panel.append(R.node('h2',t('address')),R.node('p',event.private_location,'radar-gathering-description'));
     const actions=R.node('div',null,'radar-actions');panel.append(actions);

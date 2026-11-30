@@ -304,3 +304,9 @@
   .radar-gathering-action--green { --action-ink: #15803d; }
   .radar-gathering-action--red { --action-ink: #b91c1c; }
 }
+.radar-photo-picker { display: flex; flex-wrap: wrap; gap: 10px; margin: 16px 0; }
+.radar-photo-picker input[hidden], .radar-photo-picker [hidden] { display: none; }
+.radar-photo-picker p { flex-basis: 100%; margin: 0; font-size: 13px; }
+.radar-photo-preview { width: 100%; max-height: 240px; object-fit: contain; border-radius: 12px; background: var(--card); }
+.radar-event-description { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.6; margin: 20px 0; }
+@media (prefers-color-scheme: light) { .radar-price-free { color: #15803d; } }

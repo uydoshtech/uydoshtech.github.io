@@ -313,9 +313,9 @@ test('community feed cards route to the gathering instead of a Telegram event', 
 test('gathering form sends a private address separately and preserves Tashkent time', async()=>{
   const s=setup({gathering:true,createGathering:true});await tick();
   const form=descendants(s.el('radar-list')).find(e=>e.tag==='form');
-  const fields=descendants(form).filter(e=>['input','textarea','select'].includes(e.tag));
+  const fields=descendants(form).filter(e=>['input','textarea','select'].includes(e.tag)&&e.type!=='file');
   ['Мафия дома','Играем в мафию с новыми друзьями','board_games_and_social','2026-12-12T18:00','Ташкент, Юнусабад','Квартира 99','6','0'].forEach((v,i)=>fields[i].value=v);
-  const action=form.handlers.submit({preventDefault(){}});
+  const action=form.handlers.submit({preventDefault(){}});await tick();
   assert.equal(s.calls[0].options.body.starts_at,'2026-12-12T18:00:00+05:00');
   assert.equal(s.calls[0].options.body.private_location,'Квартира 99');
   assert.equal(s.calls[0].options.body.venue,'Ташкент, Юнусабад');
@@ -332,4 +332,31 @@ test('requesting to join refreshes membership instead of granting immediate admi
   s.calls[1].resolve({status:'pending'});await tick();
   s.calls[2].resolve({...detail,my_status:'pending'});await action;
   assert.ok(descendants(s.el('radar-list')).some(e=>e.textContent.includes('Ждём решения организатора')));
+});
+
+test('gathering cover uploads after creation and a failed upload retries the same event',async()=>{
+  const s=setup({gathering:true,createGathering:true});await tick();
+  s.context.UyDosh.resizeImageFileForUpload=async()=> 'data:image/jpeg;base64,dGVzdA==';
+  const form=descendants(s.el('radar-list')).find(e=>e.tag==='form');
+  const file=descendants(form).find(e=>e.type==='file');file.files=[{type:'image/jpeg',size:100}];file.handlers.change();await tick();
+  const fields=descendants(form).filter(e=>['input','textarea','select'].includes(e.tag)&&e.type!=='file');
+  ['Мафия дома','Играем в мафию с друзьями','board_games_and_social','2026-12-12T18:00','Ташкент','Дом 1','6','0'].forEach((v,i)=>fields[i].value=v);
+  const first=form.handlers.submit({preventDefault(){}});await tick();s.calls[0].resolve({id:'42'});await tick();
+  assert.equal(s.calls[1].path,'/42/photo');
+  assert.equal(s.calls[1].options.body.imageData,'data:image/jpeg;base64,dGVzdA==');
+  s.calls[1].reject({status:500});await first;
+  const second=form.handlers.submit({preventDefault(){}});await tick();
+  assert.equal(s.calls.length,3);assert.equal(s.calls[2].path,'/42/photo');
+  s.calls[2].resolve({photo_url:'/community-events/42/photo'});await second;
+  assert.equal(s.context.location.href,'/telegram/gathering.html?id=42');
+});
+
+test('detail preserves full description as text and highlights paid prices',()=>{
+  const s=setup();
+  const description='Полное описание\nВторая строка <script>alert(1)</script>';
+  const card=s.context.CityRadarUI.card({...event,description,price:{amount:50000,currency:'UZS'}},true);
+  const nodes=descendants(card),text=nodes.find(e=>e.className==='radar-event-description');
+  assert.equal(text.textContent,description);assert.equal(text.innerHTML,undefined);
+  assert.ok(nodes.find(e=>e.className==='radar-event-price radar-price-free'));
+  assert.equal(descendants(s.context.CityRadarUI.card({...event,description},false)).some(e=>e.className==='radar-event-description'),false);
 });
