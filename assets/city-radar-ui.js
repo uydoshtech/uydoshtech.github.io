@@ -37,7 +37,7 @@ window.CityRadarUI = (() => {
       free: "Бесплатно",
       unknown: "Стоимость не указана",
       venue: "Место уточняется",
-      source: "Публикация организатора",
+      source: "Пост в Telegram",
       register: "Регистрация",
       rescheduled: "Дата изменена",
       cats: [
@@ -77,7 +77,7 @@ window.CityRadarUI = (() => {
       free: "Bepul",
       unknown: "Narx ko‘rsatilmagan",
       venue: "Joy aniqlashtirilmoqda",
-      source: "Tashkilotchining e’loni",
+      source: "Telegram posti",
       register: "Ro‘yxatdan o‘tish",
       rescheduled: "Sana o‘zgardi",
       cats: [
@@ -117,7 +117,7 @@ window.CityRadarUI = (() => {
       free: "Free",
       unknown: "Price not specified",
       venue: "Venue to be confirmed",
-      source: "Organizer’s post",
+      source: "Telegram post",
       register: "Register",
       rescheduled: "Date changed",
       cats: [
@@ -153,6 +153,14 @@ window.CityRadarUI = (() => {
     }
   };
   const category = (value) => t("cats")[categories.indexOf(value)] || value;
+  function actionIcon(element, name) {
+    const icon = node('span', null, 'radar-action-icon');
+    icon.setAttribute('aria-hidden', 'true');
+    icon.innerHTML = name === 'trash' ? UyDosh.iconTrash?.() || '' : UyDosh.iconChrome?.(name) || '';
+    element.prepend(icon);
+    element.className = `${element.className || ''} radar-icon-action`.trim();
+    return element;
+  }
   function card(event, detail = false) {
     const el = node("article", null, "radar-card radar-event-card");
     if (event.photo_url) {
@@ -259,12 +267,12 @@ window.CityRadarUI = (() => {
     if (detail && event.description) body.append(node("p", event.description, "radar-event-description"));
     const actions = node("div", null, "radar-actions");
     if (detail) {
-      for (const [label, url] of [
-        [t("register"), event.registration_url],
-        [t("source"), event.source_url],
+      for (const [label, url, icon] of [
+        [t("register"), event.registration_url, "checkCircle"],
+        [t("source"), event.source_url, "paperPlane"],
       ]) {
         const a = link(label, url);
-        if (a) actions.append(a);
+        if (a) actions.append(actionIcon(a, icon));
       }
     } else {
       const more = node("a", t("details"));
@@ -288,5 +296,5 @@ window.CityRadarUI = (() => {
       "Не удалось выполнить операцию. Проверьте заполненные поля и повторите."
     );
   }
-  return { categories, t, node, link, category, card, error };
+  return { categories, t, node, link, category, card, error, actionIcon };
 })();

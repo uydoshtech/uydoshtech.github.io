@@ -54,6 +54,7 @@
     );
     if (detail && admin) {
       const remove = R.node("button", R.t("deleteEvent"), "radar-delete-event");
+      R.actionIcon(remove, "trash");
       remove.type = "button";
       remove.disabled = deleting;
       remove.addEventListener("click", async () => {
