@@ -130,6 +130,17 @@
 .radar-feed {
   padding-top: 8px;
 }
+/* Detail sits right under the mini-app header. The page padding, the empty
+   status line, and the list margin used to stack into a ~40px gap. */
+.radar-detail {
+  padding-top: 6px;
+}
+.radar-detail #radar-status:empty {
+  margin: 0;
+}
+.radar-detail .radar-list {
+  margin-top: 10px;
+}
 .radar-categories {
   display: flex;
   gap: 8px;

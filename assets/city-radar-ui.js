@@ -349,7 +349,7 @@ window.CityRadarUI = (() => {
           : Number(event.price.amount) === 0
             ? t("free")
             : `${new Intl.NumberFormat(lang()).format(event.price.amount)} ${event.price.currency}`,
-        "radar-event-price" + (event.price != null ? " radar-price-free" : ""),
+        "radar-event-price radar-price-free",
       ),
     );
     const description = detail && (event.description || shown.description)
