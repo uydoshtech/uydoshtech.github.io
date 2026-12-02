@@ -175,6 +175,13 @@ window.CityRadarUI = (() => {
     ["en", "🇬🇧", "English"],
   ];
   const eventTextStates = new Map();
+  const feedTitleCache = new Map();
+  let feedTitleJob = 0;
+  function feedTitle(title) {
+    const language = eventUiLanguage();
+    if (eventTextMatchesLanguage(title, language)) return title;
+    return feedTitleCache.get(`${language}\0${title}`) || title;
+  }
   function eventTextState(event) {
     const key = `${event.source_kind || "telegram"}:${event.id}`;
     let state = eventTextStates.get(key);
@@ -295,7 +302,8 @@ window.CityRadarUI = (() => {
     const heading = node(detail ? "h1" : "h2");
     if (detail) heading.textContent = shown.title;
     else {
-      const titleLink = node("a", event.title);
+      const titleLink = node("a", feedTitle(event.title));
+      titleLink.dataset.originalTitle = event.title;
       titleLink.href = event.source_kind === "community"
         ? `/telegram/gathering.html?id=${encodeURIComponent(String(event.id).replace(/^community:/, ""))}`
         : `/telegram/event.html?id=${encodeURIComponent(event.id)}`;
@@ -459,6 +467,45 @@ window.CityRadarUI = (() => {
     body.append(actions);
     return el;
   }
+  async function localizeFeed(container) {
+    if (!container) return;
+    const job = ++feedTitleJob;
+    const language = eventUiLanguage();
+    const links = [...container.querySelectorAll("a[data-original-title]")];
+    const needed = [];
+    for (const link of links) {
+      const original = link.dataset.originalTitle || "";
+      link.textContent = feedTitle(original);
+      if (!eventTextMatchesLanguage(original, language) && !feedTitleCache.has(`${language}\0${original}`)) needed.push(original);
+    }
+    const unique = [...new Set(needed)];
+    if (!unique.length) return;
+    const hidden = await UyDosh.fetchGeminiListingUiHidden?.().catch(() => false);
+    if (hidden || job !== feedTitleJob || !container.isConnected) return;
+    if (!await UyDosh.ensureTelegramMiniAppSession?.()) return;
+    if (job !== feedTitleJob || !container.isConnected) return;
+    const marker = "\n\u241e\n";
+    try {
+      for (let start = 0; start < unique.length; start += 20) {
+        const chunk = unique.slice(start, start + 20);
+        const result = await UyDosh.translateListingDescription(chunk.join(marker), language);
+        if (job !== feedTitleJob || !container.isConnected) return;
+        const parts = String(result?.translatedText || "").split(/\n?\u241e\n?/);
+        if (parts.length !== chunk.length) continue;
+        chunk.forEach((original, index) => {
+          const translated = parts[index].trim();
+          if (translated) feedTitleCache.set(`${language}\0${original}`, translated);
+        });
+      }
+    } catch {
+      return;
+    }
+    if (job !== feedTitleJob || !container.isConnected) return;
+    for (const link of container.querySelectorAll("a[data-original-title]")) {
+      const translated = feedTitleCache.get(`${language}\0${link.dataset.originalTitle}`);
+      if (translated) link.textContent = translated;
+    }
+  }
   function loading(element) {
     element.innerHTML = UyDosh.loadingMarkup(t('loading'));
   }
@@ -474,5 +521,5 @@ window.CityRadarUI = (() => {
       "Не удалось выполнить операцию. Проверьте заполненные поля и повторите."
     );
   }
-  return { categories, categoryIcon, t, node, link, category, card, error, actionIcon, loading };
+  return { categories, categoryIcon, t, node, link, category, card, error, actionIcon, loading, localizeFeed };
 })();

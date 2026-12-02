@@ -84,6 +84,7 @@
     }
     $("radar-status").textContent =
       !detail && !data.events.length ? R.t("empty") : "";
+    if (!detail && data?.events?.length) R.localizeFeed($("radar-list"));
   }
   async function load() {
     const ticket = ++generation;
