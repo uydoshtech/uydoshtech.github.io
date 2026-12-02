@@ -226,6 +226,15 @@
   margin: 0 0 14px;
   color: var(--muted);
 }
+.radar-event-venue a {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 6px;
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, currentColor 45%, transparent);
+  text-underline-offset: 3px;
+}
 .radar-location-icon {
   flex: 0 0 18px;
   margin-top: 2px;

@@ -313,13 +313,21 @@ window.CityRadarUI = (() => {
     if (event.announcement_status === "rescheduled")
       body.append(node("p", t("rescheduled"), "radar-tag"));
     const venue = node("p", null, "radar-event-venue");
+    const venueText = event.venue || t("venue");
+    const venueTarget = detail && event.venue ? node("a") : venue;
+    if (venueTarget !== venue) {
+      venueTarget.href = `https://yandex.com/maps/?text=${encodeURIComponent(event.venue)}`;
+      venueTarget.target = "_blank";
+      venueTarget.rel = "noopener noreferrer";
+      venue.append(venueTarget);
+    }
     if (event.venue && UyDosh.iconPin) {
       const pin = node("span", null, "radar-location-icon");
       pin.setAttribute("aria-hidden", "true");
       pin.innerHTML = UyDosh.iconPin();
-      venue.append(pin);
+      venueTarget.append(pin);
     }
-    venue.append(node("span", event.venue || t("venue")));
+    venueTarget.append(node("span", venueText));
     body.append(venue);
     if (detail && event.ends_at)
       body.append(
