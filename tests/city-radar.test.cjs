@@ -398,6 +398,35 @@ test("detail keeps a collapsed map for the event address", () => {
   );
 });
 
+test("detail registration button uses a website instead of a Telegram link", () => {
+  const ui = setup().context.CityRadarUI;
+  const anchors = (card) => descendants(card).filter((node) => node.tag === "a" && String(node.className).includes("radar-icon-action"));
+  assert.equal(ui.eventRegistrationUrl({ registration_url: "https://t.me/vm_bar_bot" }), "");
+  assert.equal(
+    ui.eventRegistrationUrl({
+      registration_url: "https://t.me/FARRUKH_NAGLIY",
+      description: "Билеты: https://iticket.uz/ru/event/1\nКарта https://yandex.ru/maps/-/abc",
+    }),
+    "https://iticket.uz/ru/event/1",
+  );
+  const telegramOnly = ui.card({ ...event, registration_url: "https://t.me/vm_bar_bot", description: "Бронь в боте" }, true);
+  assert.deepEqual(anchors(telegramOnly).map((anchor) => anchor.textContent), ["Пост в Telegram"]);
+  const site = ui.card({
+    ...event,
+    registration_url: "https://anons.uz/ru/concerts/1",
+    description: "Подробности в посте",
+  }, true);
+  const labels = anchors(site).map((anchor) => [anchor.textContent, anchor.href]);
+  assert.deepEqual(labels, [
+    ["Регистрация", "https://anons.uz/ru/concerts/1"],
+    ["Пост в Telegram", "https://t.me/example/1"],
+  ]);
+  assert.equal(
+    anchors(ui.card({ ...event, registration_url: "https://anons.uz/ru/concerts/1" }, false)).some((anchor) => anchor.textContent === "Регистрация"),
+    false,
+  );
+});
+
 test("detail adds a call button when the text contains a phone", () => {
   const s = setup();
   const ui = s.context.CityRadarUI;

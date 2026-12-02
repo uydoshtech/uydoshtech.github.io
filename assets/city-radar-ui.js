@@ -329,6 +329,53 @@ window.CityRadarUI = (() => {
     }
     return "";
   }
+  function isTelegramUrl(url) {
+    try {
+      const host = new URL(url).hostname.replace(/^www\./i, "").toLowerCase();
+      return (
+        host === "t.me" ||
+        host.endsWith(".t.me") ||
+        host === "telegram.me" ||
+        host === "telegram.dog" ||
+        host === "telegram.org" ||
+        host === "web.telegram.org" ||
+        host === "telegra.ph"
+      );
+    } catch {
+      return false;
+    }
+  }
+  function isMapUrl(url) {
+    try {
+      const parsed = new URL(url);
+      const host = parsed.hostname.replace(/^www\./i, "").toLowerCase();
+      const path = parsed.pathname.toLowerCase();
+      if (host === "maps.google.com" || host === "maps.app.goo.gl" || host.startsWith("2gis.")) return true;
+      if ((host === "google.com" || host === "google.ru") && path.startsWith("/maps")) return true;
+      if (host.startsWith("maps.yandex.") || host === "yandex.maps") return true;
+      return /(?:^|\.)yandex\.[a-z.]+$/.test(host) && (path.startsWith("/maps") || path.startsWith("/navi"));
+    } catch {
+      return false;
+    }
+  }
+  function eventRegistrationUrl(event) {
+    const text = `${event?.title || ""}\n${event?.description || ""}`;
+    const found = [];
+    const add = (value) => {
+      const raw = String(value || "").trim().replace(/[),.;:!?]+$/, "");
+      if (!raw || isTelegramUrl(raw) || isMapUrl(raw)) return;
+      try {
+        const parsed = new URL(raw);
+        if (!["http:", "https:"].includes(parsed.protocol)) return;
+        if (!found.includes(parsed.href)) found.push(parsed.href);
+      } catch {
+        /* The rest of the text may still contain a website. */
+      }
+    };
+    add(event?.registration_url);
+    for (const match of text.match(/https?:\/\/[^\s<>"']+/gi) || []) add(match);
+    return found[0] || "";
+  }
   function actionIcon(element, name) {
     const icon = node('span', null, 'radar-action-icon');
     icon.setAttribute('aria-hidden', 'true');
@@ -601,7 +648,7 @@ window.CityRadarUI = (() => {
         actions.append(call);
       }
       for (const [label, url, icon] of [
-        [t("register"), event.registration_url, "checkCircle"],
+        [t("register"), eventRegistrationUrl(event), "checkCircle"],
         [t("source"), event.source_url, "paperPlane"],
       ]) {
         const a = link(label, url);
@@ -714,5 +761,5 @@ window.CityRadarUI = (() => {
       "Не удалось выполнить операцию. Проверьте заполненные поля и повторите."
     );
   }
-  return { categories, categoryIcon, t, node, link, category, card, error, actionIcon, loading, localizeFeed, eventPhoneNumber, eventMapQuery };
+  return { categories, categoryIcon, t, node, link, category, card, error, actionIcon, loading, localizeFeed, eventPhoneNumber, eventMapQuery, eventRegistrationUrl };
 })();
