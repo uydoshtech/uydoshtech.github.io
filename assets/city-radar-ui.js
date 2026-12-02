@@ -467,6 +467,31 @@ window.CityRadarUI = (() => {
     body.append(actions);
     return el;
   }
+  function feedTranslationPayload(titles) {
+    return titles.map((title, index) => `${index + 1}. ${String(title).replace(/\s+/g, " ").trim()}`).join("\n\n");
+  }
+  function splitFeedTranslation(text, count) {
+    const translated = String(text || "").replace(/\u241e/g, "\n").trim();
+    if (!translated || count < 1) return null;
+    const strip = (part) => part.replace(/^\s*\d+[.)]\s+/, "").trim();
+    if (count === 1) {
+      const only = strip(translated);
+      return only ? [only] : null;
+    }
+    const numbered = [];
+    const re = /(?:^|\n)\s*(\d+)[.)]\s+([\s\S]*?)(?=\n\s*\d+[.)]\s+|$)/g;
+    for (let match = re.exec(translated); match; match = re.exec(translated)) {
+      numbered.push({ n: Number(match[1]), text: match[2].trim() });
+    }
+    if (numbered.length === count && numbered.every((item, index) => item.n === index + 1 && item.text)) {
+      return numbered.map((item) => item.text);
+    }
+    const paragraphs = translated.split(/\n\s*\n/).map(strip).filter(Boolean);
+    if (paragraphs.length === count) return paragraphs;
+    const lines = translated.split(/\n/).map(strip).filter(Boolean);
+    if (lines.length === count) return lines;
+    return null;
+  }
   async function localizeFeed(container) {
     if (!container) return;
     const job = ++feedTitleJob;
@@ -484,26 +509,44 @@ window.CityRadarUI = (() => {
     if (hidden || job !== feedTitleJob || !container.isConnected) return;
     if (!await UyDosh.ensureTelegramMiniAppSession?.()) return;
     if (job !== feedTitleJob || !container.isConnected) return;
-    const marker = "\n\u241e\n";
-    try {
-      for (let start = 0; start < unique.length; start += 20) {
-        const chunk = unique.slice(start, start + 20);
-        const result = await UyDosh.translateListingDescription(chunk.join(marker), language);
-        if (job !== feedTitleJob || !container.isConnected) return;
-        const parts = String(result?.translatedText || "").split(/\n?\u241e\n?/);
-        if (parts.length !== chunk.length) continue;
+    const apply = () => {
+      if (job !== feedTitleJob || !container.isConnected) return false;
+      for (const link of container.querySelectorAll("a[data-original-title]")) {
+        const translated = feedTitleCache.get(`${language}\0${link.dataset.originalTitle}`);
+        if (translated) link.textContent = translated;
+      }
+      return true;
+    };
+    for (let start = 0; start < unique.length; start += 20) {
+      const chunk = unique.slice(start, start + 20);
+      let parts = null;
+      try {
+        const result = await UyDosh.translateListingDescription(feedTranslationPayload(chunk), language);
+        if (!apply()) return;
+        parts = splitFeedTranslation(result?.translatedText, chunk.length);
+      } catch (error) {
+        if (error?.status === 401 || error?.status === 403) return;
+        parts = null;
+      }
+      if (parts) {
         chunk.forEach((original, index) => {
           const translated = parts[index].trim();
           if (translated) feedTitleCache.set(`${language}\0${original}`, translated);
         });
+        if (!apply()) return;
+        continue;
       }
-    } catch {
-      return;
-    }
-    if (job !== feedTitleJob || !container.isConnected) return;
-    for (const link of container.querySelectorAll("a[data-original-title]")) {
-      const translated = feedTitleCache.get(`${language}\0${link.dataset.originalTitle}`);
-      if (translated) link.textContent = translated;
+      for (const original of chunk) {
+        if (job !== feedTitleJob || !container.isConnected) return;
+        try {
+          const result = await UyDosh.translateListingDescription(original, language);
+          const translated = String(result?.translatedText || "").trim();
+          if (translated) feedTitleCache.set(`${language}\0${original}`, translated);
+        } catch (error) {
+          if (error?.status === 401 || error?.status === 403) return;
+        }
+        if (!apply()) return;
+      }
     }
   }
   function loading(element) {
