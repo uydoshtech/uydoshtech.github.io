@@ -362,6 +362,42 @@ test('gathering cover uploads after creation and a failed upload retries the sam
   assert.equal(s.context.location.href,'/telegram/gathering.html?id=42');
 });
 
+test("detail keeps a collapsed map for the event address", () => {
+  const s = setup();
+  const ui = s.context.CityRadarUI;
+  const description = [
+    "Адрес: VM Bar",
+    "Яшнабадский р-н, улица Садыка",
+    "Азимова,50",
+    "Здание Semurg Insurance",
+    "Ориентир: через дорогу от Корзинки",
+    "Бронирование через телеграм",
+  ].join("\n");
+  assert.equal(
+    ui.eventMapQuery({ venue: "VM Bar", description }),
+    "VM Bar Яшнабадский р-н, улица Садыка Азимова,50 Здание Semurg Insurance, Ташкент",
+  );
+  assert.equal(ui.eventMapQuery({ venue: "Бизнес-центр ALPHA" }), "Бизнес-центр ALPHA, Ташкент");
+  assert.equal(ui.eventMapQuery({ description: "Вход свободный" }), "");
+  const card = ui.card({ ...event, venue: "VM Bar", description }, true);
+  const panel = descendants(card).find((node) => String(node.className).includes("radar-event-map"));
+  assert.equal(panel.tag, "details");
+  assert.notEqual(panel.open, true);
+  assert.equal(descendants(panel).some((node) => node.textContent === "Карта"), true);
+  assert.equal(
+    descendants(ui.card({ ...event, description: "Вход свободный", venue: "" }, true)).some((node) =>
+      String(node.className).includes("radar-event-map"),
+    ),
+    false,
+  );
+  assert.equal(
+    descendants(ui.card({ ...event, venue: "VM Bar", description }, false)).some((node) =>
+      String(node.className).includes("radar-event-map"),
+    ),
+    false,
+  );
+});
+
 test("detail adds a call button when the text contains a phone", () => {
   const s = setup();
   const ui = s.context.CityRadarUI;

@@ -52,6 +52,8 @@ window.CityRadarUI = (() => {
       source: "Пост в Telegram",
       register: "Регистрация",
       call: "Позвонить",
+      map: "Карта",
+      mapMissing: "Не удалось показать точку на карте",
       rescheduled: "Дата изменена",
       cats: [
         "Городские события",
@@ -94,6 +96,8 @@ window.CityRadarUI = (() => {
       source: "Telegram posti",
       register: "Ro‘yxatdan o‘tish",
       call: "Qo‘ng‘iroq",
+      map: "Xarita",
+      mapMissing: "Nuqtani xaritada ko‘rsatib bo‘lmadi",
       rescheduled: "Sana o‘zgardi",
       cats: [
         "Shahar tadbirlari",
@@ -136,6 +140,8 @@ window.CityRadarUI = (() => {
       source: "Telegram post",
       register: "Register",
       call: "Call",
+      map: "Map",
+      mapMissing: "Couldn't place this event on the map",
       rescheduled: "Date changed",
       cats: [
         "City events",
@@ -226,6 +232,67 @@ window.CityRadarUI = (() => {
     const parts = translated.split(/\n\n/);
     const title = parts.shift().trim() || originalTitle;
     return { title, description: parts.join("\n\n").trim() };
+  }
+  function addressFromText(text) {
+    const lines = String(text || "").split(/\n/);
+    const start = lines.findIndex((line) => /адрес\s*:/i.test(line));
+    if (start < 0) return "";
+    const first = lines[start].replace(/^.*адрес\s*:\s*/i, "").trim();
+    const parts = first ? [first] : [];
+    for (const line of lines.slice(start + 1)) {
+      const trimmed = line.trim();
+      if (!trimmed || /^(ориентир|бронир|телефон|вход|все вопросы|регистрац|@)/i.test(trimmed)) break;
+      parts.push(trimmed);
+    }
+    return parts.join(" ").replace(/\s+/g, " ").trim();
+  }
+  function eventMapQuery(event) {
+    const raw = addressFromText(event?.description) || String(event?.venue || "").trim();
+    if (!raw) return "";
+    return /ташкент|toshkent|tashkent/i.test(raw) ? raw : `${raw}, Ташкент`;
+  }
+  async function eventCoordinates(query) {
+    try {
+      if (await UyDosh.ensureTelegramMiniAppSession?.()) {
+        const result = await UyDosh.fetchGeocodeAddress?.({ text: query, lang: lang() });
+        const latitude = Number(result?.latitude);
+        const longitude = Number(result?.longitude);
+        if (Number.isFinite(latitude) && Number.isFinite(longitude)) return { latitude, longitude };
+      }
+    } catch {
+      /* A missing session falls through to the map script's own geocoder. */
+    }
+    const mapModule = window.UyDoshMap || await UyDosh.loadYandexMapModule?.();
+    const ymaps = await mapModule?.loadYandexScript(lang());
+    const found = await ymaps?.geocode?.(query, { results: 1 });
+    const coordinates = found?.geoObjects?.get?.(0)?.geometry?.getCoordinates?.();
+    if (!Array.isArray(coordinates) || coordinates.length < 2) return null;
+    return { latitude: coordinates[0], longitude: coordinates[1] };
+  }
+  async function mountEventMap(canvas, query) {
+    const status = (text) => {
+      canvas.replaceChildren(node("p", text, "radar-event-map-status"));
+    };
+    status(t("loading"));
+    try {
+      const point = await eventCoordinates(query);
+      if (!canvas.isConnected) return;
+      if (!point) {
+        status(t("mapMissing"));
+        return;
+      }
+      const mapModule = window.UyDoshMap || await UyDosh.loadYandexMapModule();
+      canvas.replaceChildren();
+      await mapModule.renderSinglePinMap(canvas, {
+        ...point,
+        lang: lang(),
+        standardIcon: true,
+        zoomControl: true,
+      });
+      mapModule.reflowMap?.(canvas);
+    } catch {
+      if (canvas.isConnected) status(t("mapMissing"));
+    }
   }
   function eventPhoneNumber(text) {
     const source = String(text || "");
@@ -391,6 +458,28 @@ window.CityRadarUI = (() => {
       ? node("p", shown.description || "", "radar-event-description")
       : null;
     if (description) body.append(description);
+    const mapQuery = detail ? eventMapQuery(event) : "";
+    if (mapQuery) {
+      const panel = node("details", null, "radar-event-map");
+      const summary = node("summary");
+      summary.append(node("span", t("map")));
+      const chevron = node("span", null, "radar-event-map-chevron");
+      chevron.setAttribute("aria-hidden", "true");
+      chevron.innerHTML = UyDosh.iconChrome?.("chevronDown") || "";
+      summary.append(chevron);
+      const canvas = node("div", null, "radar-event-map-canvas");
+      panel.append(summary, canvas);
+      panel.addEventListener("toggle", () => {
+        if (!panel.open) return;
+        if (panel.dataset.loaded === "1") {
+          window.UyDoshMap?.reflowMap?.(canvas);
+          return;
+        }
+        panel.dataset.loaded = "1";
+        mountEventMap(canvas, mapQuery);
+      });
+      body.append(panel);
+    }
     const translationStatus = detail ? node("p", "", "radar-event-translation-status") : null;
     if (translationStatus) {
       translationStatus.setAttribute("role", "status");
@@ -622,5 +711,5 @@ window.CityRadarUI = (() => {
       "Не удалось выполнить операцию. Проверьте заполненные поля и повторите."
     );
   }
-  return { categories, categoryIcon, t, node, link, category, card, error, actionIcon, loading, localizeFeed, eventPhoneNumber };
+  return { categories, categoryIcon, t, node, link, category, card, error, actionIcon, loading, localizeFeed, eventPhoneNumber, eventMapQuery };
 })();

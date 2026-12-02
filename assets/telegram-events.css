@@ -413,6 +413,54 @@
 .radar-photo-picker p { flex-basis: 100%; margin: 0; font-size: 13px; }
 .radar-photo-preview { width: 100%; max-height: 240px; object-fit: contain; border-radius: 12px; background: var(--card); }
 .radar-event-description { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.6; margin: 20px 0; }
+.radar-event-map {
+  margin: 4px 0 8px;
+  border: 1px solid var(--stroke);
+  border-radius: 14px;
+  background: rgba(127, 127, 127, 0.06);
+  overflow: hidden;
+}
+.radar-event-map summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  cursor: pointer;
+  font-weight: 600;
+  list-style: none;
+}
+.radar-event-map summary::-webkit-details-marker { display: none; }
+.radar-event-map-chevron {
+  display: grid;
+  width: 20px;
+  height: 20px;
+  color: var(--muted);
+}
+.radar-event-map-chevron svg {
+  width: 20px;
+  height: 20px;
+  display: block;
+  transition: transform 0.2s ease;
+}
+.radar-event-map[open] .radar-event-map-chevron svg { transform: rotate(180deg); }
+.radar-event-map-canvas {
+  height: 220px;
+  margin: 0 12px 12px;
+  border-radius: 12px;
+  overflow: hidden;
+  background: rgba(127, 127, 127, 0.12);
+}
+.radar-event-map-status {
+  margin: 0;
+  height: 100%;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  text-align: center;
+  color: var(--muted);
+  font-size: 14px;
+}
 @media (prefers-color-scheme: light) { .radar-price-free { color: #15803d; } }
 .radar-page .radar-icon-action { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
 .radar-event-card .radar-actions { align-items: stretch; }
