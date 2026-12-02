@@ -464,12 +464,13 @@ test('detail preserves full description as text and highlights paid prices',()=>
   const nodes=descendants(card),text=nodes.find(e=>e.className==='radar-event-description');
   const plain=node=>node.children?.length?node.children.map(plain).join(''):String(node.textContent||'');
   assert.equal(plain(text),description);assert.equal(text.innerHTML,undefined);
-  const mentioned=s.context.CityRadarUI.card({...event,description:'Пишите @NAGLOSTY_MANAGER, не на почту name@domain.com'},true);
+  const mentioned=s.context.CityRadarUI.card({...event,description:'Пишите @NAGLOSTY_MANAGER и https://t.me/FARRUKH_NAGLIY, не на почту name@domain.com и не пост https://t.me/example/1'},true);
   const block=descendants(mentioned).find(e=>e.className==='radar-event-description');
-  const link=descendants(block).find(e=>e.tag==='a');
-  assert.equal(link.textContent,'@NAGLOSTY_MANAGER');
-  assert.equal(link.href,'https://t.me/NAGLOSTY_MANAGER');
-  assert.equal(descendants(block).filter(e=>e.tag==='a').length,1);
+  const links=descendants(block).filter(e=>e.tag==='a');
+  assert.deepEqual(links.map(e=>e.textContent),['@NAGLOSTY_MANAGER','@FARRUKH_NAGLIY']);
+  assert.deepEqual(links.map(e=>e.href),['https://t.me/NAGLOSTY_MANAGER','https://t.me/FARRUKH_NAGLIY']);
+  assert.equal(plain(block).includes('https://t.me/example/1'),true);
+  assert.equal(plain(block).includes('name@domain.com'),true);
   const price=nodes.find(e=>e.className==='radar-event-price radar-price-free');
   assert.ok(price);
   assert.equal(price.children.find(e=>e.className==='radar-price-icon')!=null,true);

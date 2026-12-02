@@ -179,7 +179,7 @@ window.CityRadarUI = (() => {
     if (className) el.className = className;
     return el;
   };
-  const telegramMention = /(?<![A-Za-z0-9_.])@([A-Za-z][A-Za-z0-9_]{4,31})(?![A-Za-z0-9_])/g;
+  const telegramProfile = /(?<![A-Za-z0-9_.])(?:@([A-Za-z][A-Za-z0-9_]{4,31})(?![A-Za-z0-9_])|(?:https?:\/\/)?(?:www\.)?(?:t\.me|telegram\.me|telegram\.dog)\/([A-Za-z][A-Za-z0-9_]{4,31})\/?(?:\?[^\s)]*)?(?:#[^\s)]*)?(?![A-Za-z0-9_/]))/gi;
   function mentionLink(handle) {
     const href = `https://t.me/${encodeURIComponent(handle)}`;
     const link = node("a", `@${handle}`, "radar-telegram-mention");
@@ -197,12 +197,12 @@ window.CityRadarUI = (() => {
   function renderDescription(el, text) {
     const source = String(text || "");
     el.replaceChildren();
-    telegramMention.lastIndex = 0;
+    telegramProfile.lastIndex = 0;
     let cursor = 0;
     let match;
-    while ((match = telegramMention.exec(source))) {
+    while ((match = telegramProfile.exec(source))) {
       if (match.index > cursor) el.append(node("span", source.slice(cursor, match.index)));
-      el.append(mentionLink(match[1]));
+      el.append(mentionLink(match[1] || match[2]));
       cursor = match.index + match[0].length;
     }
     if (cursor < source.length) el.append(node("span", source.slice(cursor)));
