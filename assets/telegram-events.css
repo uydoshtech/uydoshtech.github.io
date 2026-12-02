@@ -134,13 +134,17 @@
   display: flex;
   gap: 8px;
   overflow-x: auto;
-  padding: 6px 0 12px;
+  padding: 4px 0 8px;
   margin: 0 -2px;
   scrollbar-width: thin;
   overscroll-behavior-x: contain;
 }
 .radar-categories button {
   flex: 0 0 auto;
+  min-height: 34px;
+  padding: 6px 12px;
+  font-size: 14px;
+  line-height: 20px;
   border-radius: 999px;
   white-space: nowrap;
 }
@@ -317,3 +321,13 @@
 .radar-tag[data-category="nightlife_and_parties"] { --category-color: #a78bfa; display: inline-flex; align-items: center; gap: 6px; }
 .radar-categories button[data-category="nightlife_and_parties"] { color: #c4b5fd; border-color: #8b5cf6; }
 .radar-categories button[data-category="nightlife_and_parties"][aria-pressed="true"] { background: #6d28d9; color: #fff; }
+
+/* Center only the loading state; errors and empty-state text keep their layout. */
+#radar-status > .uydosh-loading {
+  display: flex;
+  width: 100%;
+  min-height: 128px;
+  box-sizing: border-box;
+  align-items: center;
+  justify-content: center;
+}
