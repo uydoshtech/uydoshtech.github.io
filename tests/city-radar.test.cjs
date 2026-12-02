@@ -105,7 +105,8 @@ const event = {
 };
 test("late public responses cannot overwrite filters; pagination uses server next offset", async () => {
   const s = setup();
-  s.el("event-categories").children.at(-1).handlers.click();
+  assert.ok(s.el("event-categories").children.some(button => button.dataset.category === "nightlife_and_parties"));
+  s.el("event-categories").children.find(button => button.dataset.category === "sports_and_fitness").handlers.click();
   assert.equal(s.calls[1].options.category, "sports_and_fitness");
   s.calls[1].resolve({ events: [event], next_offset: 20 });
   await tick();

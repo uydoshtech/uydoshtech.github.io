@@ -8,6 +8,7 @@ window.CityRadarUI = (() => {
     "cinema_and_entertainment",
     "education_and_volunteering",
     "sports_and_fitness",
+    "nightlife_and_parties",
   ];
   const strings = {
     ru: {
@@ -48,6 +49,7 @@ window.CityRadarUI = (() => {
         "Кино и развлечения",
         "Образование и волонтёрство",
         "Спорт",
+        "Вечеринки и клубы",
       ],
     },
     uz: {
@@ -88,6 +90,7 @@ window.CityRadarUI = (() => {
         "Kino va ko‘ngilochar tadbirlar",
         "Ta’lim va volontyorlik",
         "Sport",
+        "Bazmlar va klublar",
       ],
     },
     en: {
@@ -128,6 +131,7 @@ window.CityRadarUI = (() => {
         "Cinema and entertainment",
         "Education and volunteering",
         "Sports",
+        "Parties and clubs",
       ],
     },
   };
@@ -191,6 +195,7 @@ window.CityRadarUI = (() => {
     const meta = node("div", null, "radar-event-meta");
     const tag = node("span", category(event.category), "radar-tag");
     tag.dataset.category = categories.includes(event.category) ? event.category : "general_events";
+    if (event.category === "nightlife_and_parties") actionIcon(tag, "discoBall");
     meta.append(tag);
     if (event.starts_at) {
       const date = new Date(event.starts_at);

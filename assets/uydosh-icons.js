@@ -18,6 +18,7 @@
  * JS call sites can instead call `iconChrome('name')` directly.
  */
 const CHROME_ICONS = {
+  discoBall: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v3"/><circle cx="12" cy="13" r="8"/><ellipse cx="12" cy="13" rx="3.5" ry="8"/><path d="M4 13h16M6 8h12M6 18h12M2 3v4M0 5h4M21 4v4M19 6h4"/></svg>',
   briefcase: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h18v13H3z M8 7V4h8v3 M3 12h18 M10 12v3h4v-3"></path></svg>',
   code: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 7-5 5 5 5 m8-10 5 5-5 5 M14 4l-4 16"></path></svg>',
   headset: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 13v-2a8 8 0 0 1 16 0v7h-4v-7h4 M4 11h4v7H4z M20 18v3h-7"></path></svg>',

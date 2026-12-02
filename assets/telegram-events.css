@@ -313,3 +313,7 @@
 .radar-page .radar-icon-action { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
 .radar-event-card .radar-actions { align-items: stretch; }
 .radar-event-card .radar-actions > a.radar-icon-action { flex: 1 1 145px; min-width: 0; }
+
+.radar-tag[data-category="nightlife_and_parties"] { --category-color: #a78bfa; display: inline-flex; align-items: center; gap: 6px; }
+.radar-categories button[data-category="nightlife_and_parties"] { color: #c4b5fd; border-color: #8b5cf6; }
+.radar-categories button[data-category="nightlife_and_parties"][aria-pressed="true"] { background: #6d28d9; color: #fff; }

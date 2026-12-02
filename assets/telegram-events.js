@@ -29,6 +29,8 @@
             "button",
             value ? R.category(value) : R.t("all"),
           );
+          if (value === "nightlife_and_parties") R.actionIcon(button, "discoBall");
+          button.dataset.category = value;
           button.type = "button";
           button.setAttribute(
             "aria-pressed",

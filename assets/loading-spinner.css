@@ -14,4 +14,3 @@
 .loading-spinner-small { width: 24px; height: 24px; vertical-align: middle; }
 .uydosh-loading { display: inline-flex; align-items: center; justify-content: center; padding: 12px; vertical-align: middle; }
 .detail-loading-label { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-@media (prefers-reduced-motion: reduce) { .loading-spinner { animation: none; } }
