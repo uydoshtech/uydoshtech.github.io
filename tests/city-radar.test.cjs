@@ -462,7 +462,14 @@ test('detail preserves full description as text and highlights paid prices',()=>
   const description='Полное описание\nВторая строка <script>alert(1)</script>';
   const card=s.context.CityRadarUI.card({...event,description,price:{amount:50000,currency:'UZS'}},true);
   const nodes=descendants(card),text=nodes.find(e=>e.className==='radar-event-description');
-  assert.equal(text.textContent,description);assert.equal(text.innerHTML,undefined);
+  const plain=node=>node.children?.length?node.children.map(plain).join(''):String(node.textContent||'');
+  assert.equal(plain(text),description);assert.equal(text.innerHTML,undefined);
+  const mentioned=s.context.CityRadarUI.card({...event,description:'Пишите @NAGLOSTY_MANAGER, не на почту name@domain.com'},true);
+  const block=descendants(mentioned).find(e=>e.className==='radar-event-description');
+  const link=descendants(block).find(e=>e.tag==='a');
+  assert.equal(link.textContent,'@NAGLOSTY_MANAGER');
+  assert.equal(link.href,'https://t.me/NAGLOSTY_MANAGER');
+  assert.equal(descendants(block).filter(e=>e.tag==='a').length,1);
   const price=nodes.find(e=>e.className==='radar-event-price radar-price-free');
   assert.ok(price);
   assert.equal(price.children.find(e=>e.className==='radar-price-icon')!=null,true);

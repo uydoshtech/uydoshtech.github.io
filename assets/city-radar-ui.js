@@ -179,6 +179,34 @@ window.CityRadarUI = (() => {
     if (className) el.className = className;
     return el;
   };
+  const telegramMention = /(?<![A-Za-z0-9_.])@([A-Za-z][A-Za-z0-9_]{4,31})(?![A-Za-z0-9_])/g;
+  function mentionLink(handle) {
+    const href = `https://t.me/${encodeURIComponent(handle)}`;
+    const link = node("a", `@${handle}`, "radar-telegram-mention");
+    link.href = href;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    link.addEventListener("click", (event) => {
+      const open = window.Telegram?.WebApp?.openTelegramLink;
+      if (typeof open !== "function") return;
+      event.preventDefault();
+      open(href);
+    });
+    return link;
+  }
+  function renderDescription(el, text) {
+    const source = String(text || "");
+    el.replaceChildren();
+    telegramMention.lastIndex = 0;
+    let cursor = 0;
+    let match;
+    while ((match = telegramMention.exec(source))) {
+      if (match.index > cursor) el.append(node("span", source.slice(cursor, match.index)));
+      el.append(mentionLink(match[1]));
+      cursor = match.index + match[0].length;
+    }
+    if (cursor < source.length) el.append(node("span", source.slice(cursor)));
+  }
   const link = (text, url) => {
     try {
       const parsed = new URL(url);
@@ -513,9 +541,12 @@ window.CityRadarUI = (() => {
     price.append(priceIcon, node("span", eventPriceText(event.price)));
     body.append(price);
     const description = detail && (event.description || shown.description)
-      ? node("p", shown.description || "", "radar-event-description")
+      ? node("p", null, "radar-event-description")
       : null;
-    if (description) body.append(description);
+    if (description) {
+      renderDescription(description, shown.description || "");
+      body.append(description);
+    }
     const mapQuery = detail ? eventMapQuery(event) : "";
     if (mapQuery) {
       const panel = node("details", null, "radar-event-map");
@@ -562,7 +593,7 @@ window.CityRadarUI = (() => {
           ? textState.cache[textState.selected]
           : { title: textState.title, description: textState.description };
         heading.textContent = current.title;
-        if (description) description.textContent = current.description;
+        if (description) renderDescription(description, current.description);
         heading.setAttribute("aria-busy", String(textState.pending));
         if (description) description.setAttribute("aria-busy", String(textState.pending));
         const active = textState.selected || (textState.pending ? textState.requested : "");
