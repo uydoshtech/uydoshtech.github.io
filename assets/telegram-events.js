@@ -101,11 +101,21 @@
       const id = new URLSearchParams(location.search).get("id");
       if (detail && !/^[1-9]\d*$/.test(id || ""))
         throw Object.assign(new Error(), { status: 404 });
-      const result = await UyDosh.cityRadarPublic(detail ? "/" + id : "", {
+      const params = {
         ...filters,
         offset,
         limit: 20,
-      });
+        language: typeof getLang === "function" ? getLang() : "ru",
+      };
+      let result;
+      try {
+        result = await UyDosh.cityRadarPublic(detail ? "/" + id : "", params);
+      } catch (error) {
+        if (error.status !== 400) throw error;
+        const withoutLanguage = { ...params };
+        delete withoutLanguage.language;
+        result = await UyDosh.cityRadarPublic(detail ? "/" + id : "", withoutLanguage);
+      }
       if (ticket !== generation) return;
       data =
         !detail && offset > 0 && data
@@ -152,7 +162,9 @@
   $("radar-retry").addEventListener("click", load);
   document.addEventListener("uydosh:langchange", () => {
     labels();
-    if (data) render();
+    offset = 0;
+    data = null;
+    load();
   });
   labels();
   load();

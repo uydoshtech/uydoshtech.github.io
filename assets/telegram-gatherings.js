@@ -124,9 +124,11 @@
     try{
       if(create){form();note('');return;}
       if(!/^[1-9]\d*$/.test(id||''))throw {status:404};
-      event=await (authenticated?UyDosh.communityEvent('/'+id):UyDosh.communityEventPublic(id));render();note('');
+      const language=typeof getLang==='function'?getLang():'ru';
+      event=await (authenticated?UyDosh.communityEvent('/'+id,{params:{language}}):UyDosh.communityEventPublic(id));render();note('');
     }catch(e){note(e.status===404?R.t('missing'):t('error'));$('radar-retry').hidden=e.status===404;}
   }
   $('radar-retry').addEventListener('click',load);
+  document.addEventListener('uydosh:langchange',()=>{if(!create)load();});
   (async()=>{UyDosh.initTelegramMiniApp?.();try{authenticated=!!await UyDosh.ensureTelegramMiniAppSession?.();}catch{}await load();})();
 })();

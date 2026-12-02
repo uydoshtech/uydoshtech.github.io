@@ -2379,5 +2379,7 @@ UyDosh.cityRadarPublic = async (path = "", params = {}) => {
   return response.json();
 };
 
-UyDosh.communityEventPublic = (id) => fetchJson(`/community-events/${encodeURIComponent(id)}`);
+UyDosh.communityEventPublic = (id) => fetchJson(`/community-events/${encodeURIComponent(id)}`, {
+  language: typeof getLang === "function" ? getLang() : "ru",
+});
 UyDosh.communityEvent = (path, options) => fetchJsonAuth(`/community-events${path}`, options);
