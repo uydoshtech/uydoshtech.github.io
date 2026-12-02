@@ -10,6 +10,17 @@ window.CityRadarUI = (() => {
     "sports_and_fitness",
     "nightlife_and_parties",
   ];
+  const categoryIcons = {
+    "": "list",
+    general_events: "mapPin",
+    tech_and_startups: "code",
+    board_games_and_social: "dice",
+    outdoor_and_travel: "foldedMap",
+    cinema_and_entertainment: "camera",
+    education_and_volunteering: "graduationCap",
+    sports_and_fitness: "dumbbell",
+    nightlife_and_parties: "discoBall",
+  };
   const strings = {
     ru: {
       company: "Собираю компанию",
@@ -157,6 +168,42 @@ window.CityRadarUI = (() => {
     }
   };
   const category = (value) => t("cats")[categories.indexOf(value)] || value;
+  const categoryIcon = (value) => categoryIcons[value] || "";
+  const eventLanguages = [
+    ["uz", "🇺🇿", "Oʻzbekcha"],
+    ["ru", "🇷🇺", "Русский"],
+    ["en", "🇬🇧", "English"],
+  ];
+  const eventTextStates = new Map();
+  function eventTextState(event) {
+    const key = `${event.source_kind || "telegram"}:${event.id}`;
+    let state = eventTextStates.get(key);
+    if (!state) {
+      state = {
+        title: String(event.title || ""),
+        description: String(event.description || ""),
+        cache: {},
+        selected: "",
+        pending: false,
+        error: "",
+      };
+      eventTextStates.set(key, state);
+    } else if (!state.selected && !state.pending) {
+      state.title = String(event.title || "");
+      state.description = String(event.description || "");
+    }
+    return state;
+  }
+  function eventTranslationMessage(key) {
+    return typeof window.t === "function" ? window.t(`detail.translation.${key}`) : "";
+  }
+  function splitEventTranslation(text, hasDescription, originalTitle) {
+    const translated = String(text || "").trim();
+    if (!hasDescription || !translated.includes("\n\n")) return { title: hasDescription ? originalTitle : translated, description: hasDescription ? translated : "" };
+    const parts = translated.split(/\n\n/);
+    const title = parts.shift().trim() || originalTitle;
+    return { title, description: parts.join("\n\n").trim() };
+  }
   function actionIcon(element, name) {
     const icon = node('span', null, 'radar-action-icon');
     icon.setAttribute('aria-hidden', 'true');
@@ -192,11 +239,18 @@ window.CityRadarUI = (() => {
     }
     const body = node("div", null, "radar-card-body");
     el.append(body);
-    const meta = node("div", null, "radar-event-meta");
+    const textState = detail ? eventTextState(event) : null;
+    const shown = textState?.selected && textState.cache[textState.selected]
+      ? textState.cache[textState.selected]
+      : { title: event.title, description: event.description };
+    const meta = node("div", null, "radar-event-meta" + (detail ? " is-detail" : ""));
     const tag = node("span", category(event.category), "radar-tag");
     tag.dataset.category = categories.includes(event.category) ? event.category : "general_events";
-    if (event.category === "nightlife_and_parties") actionIcon(tag, "discoBall");
-    meta.append(tag);
+    const tagIcon = categoryIcon(tag.dataset.category);
+    if (tagIcon) actionIcon(tag, tagIcon);
+    const metaTop = node("div", null, "radar-event-meta-top");
+    metaTop.append(tag);
+    meta.append(metaTop);
     if (event.starts_at) {
       const date = new Date(event.starts_at);
       const options = { timeZone: "Asia/Tashkent" };
@@ -226,7 +280,7 @@ window.CityRadarUI = (() => {
     body.append(meta);
     if (event.source_kind === "community") body.append(node("p", t("company"), "radar-company-label"));
     const heading = node(detail ? "h1" : "h2");
-    if (detail) heading.textContent = event.title;
+    if (detail) heading.textContent = shown.title;
     else {
       const titleLink = node("a", event.title);
       titleLink.href = event.source_kind === "community"
@@ -269,7 +323,90 @@ window.CityRadarUI = (() => {
         "radar-event-price" + (event.price != null ? " radar-price-free" : ""),
       ),
     );
-    if (detail && event.description) body.append(node("p", event.description, "radar-event-description"));
+    const description = detail && (event.description || shown.description)
+      ? node("p", shown.description || "", "radar-event-description")
+      : null;
+    if (description) body.append(description);
+    const translationStatus = detail ? node("p", "", "radar-event-translation-status") : null;
+    if (translationStatus) {
+      translationStatus.setAttribute("role", "status");
+      translationStatus.hidden = true;
+      body.append(translationStatus);
+    }
+    if (detail && (event.title || event.description)) {
+      const languages = node("div", null, "radar-event-languages");
+      languages.setAttribute("role", "group");
+      languages.setAttribute("aria-label", eventTranslationMessage("label") || "Language");
+      for (const [code, flag, name] of eventLanguages) {
+        const button = node("button", flag, "radar-event-language");
+        button.type = "button";
+        button.dataset.eventLanguage = code;
+        button.setAttribute("aria-label", name);
+        button.setAttribute("aria-pressed", "false");
+        languages.append(button);
+      }
+      metaTop.append(languages);
+      const applyTranslation = () => {
+        const current = textState.selected && textState.cache[textState.selected]
+          ? textState.cache[textState.selected]
+          : { title: textState.title, description: textState.description };
+        heading.textContent = current.title;
+        if (description) description.textContent = current.description;
+        heading.setAttribute("aria-busy", String(textState.pending));
+        if (description) description.setAttribute("aria-busy", String(textState.pending));
+        for (const button of languages.querySelectorAll("button")) {
+          button.setAttribute("aria-pressed", String(button.dataset.eventLanguage === textState.selected));
+          button.disabled = textState.pending && button.dataset.eventLanguage !== textState.selected;
+        }
+        const statusKey = textState.pending ? "loading" : textState.error;
+        if (translationStatus) {
+          translationStatus.hidden = !statusKey;
+          translationStatus.textContent = statusKey ? eventTranslationMessage(statusKey) : "";
+        }
+      };
+      applyTranslation();
+      UyDosh.fetchGeminiListingUiHidden?.().then((hidden) => { languages.hidden = hidden === true; });
+      languages.addEventListener("click", async (clickEvent) => {
+        const button = clickEvent.target.closest("[data-event-language]");
+        if (!button || textState.pending) return;
+        const code = button.dataset.eventLanguage;
+        textState.error = "";
+        if (textState.selected === code) {
+          textState.selected = "";
+          applyTranslation();
+          return;
+        }
+        if (textState.cache[code]) {
+          textState.selected = code;
+          applyTranslation();
+          return;
+        }
+        textState.pending = true;
+        textState.requested = code;
+        applyTranslation();
+        try {
+          if (!await UyDosh.ensureTelegramMiniAppSession?.()) {
+            textState.error = "auth";
+            return;
+          }
+          const source = textState.description ? `${textState.title}\n\n${textState.description}` : textState.title;
+          const result = await UyDosh.translateListingDescription(source, code);
+          const text = result?.translatedText;
+          if (typeof text !== "string" || !text.trim()) throw new Error("Empty translation");
+          textState.cache[code] = splitEventTranslation(text, Boolean(textState.description), textState.title);
+          if (textState.requested === code) textState.selected = code;
+        } catch (error) {
+          const reason = error.payload?.code;
+          textState.error = error.status === 401 ? "auth"
+            : reason === "gemini_quota_exceeded" ? "quota"
+            : reason === "gemini_listing_ui_disabled" ? "unavailable" : "error";
+          if (reason === "gemini_listing_ui_disabled") languages.hidden = true;
+        } finally {
+          textState.pending = false;
+          applyTranslation();
+        }
+      });
+    }
     const actions = node("div", null, "radar-actions");
     if (detail) {
       for (const [label, url, icon] of [
@@ -304,5 +441,5 @@ window.CityRadarUI = (() => {
       "Не удалось выполнить операцию. Проверьте заполненные поля и повторите."
     );
   }
-  return { categories, t, node, link, category, card, error, actionIcon, loading };
+  return { categories, categoryIcon, t, node, link, category, card, error, actionIcon, loading };
 })();

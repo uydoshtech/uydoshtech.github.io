@@ -199,11 +199,15 @@
   padding: 4px 8px;
   border-radius: 999px;
 }
-.radar-event-card h2,
 .radar-event-card h1 {
   margin: 14px 0 10px;
   font-size: 23px;
   line-height: 1.25;
+}
+.radar-event-card h2 {
+  margin: 10px 0 8px;
+  font-size: 18px;
+  line-height: 1.3;
 }
 .radar-event-venue {
   display: flex;
@@ -270,6 +274,29 @@
 }
 .radar-meta-icon svg { color: inherit; stroke: currentColor; }
 .radar-event-schedule { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; }
+.radar-event-meta.is-detail { flex-direction: column; align-items: stretch; gap: 8px; }
+.radar-event-meta-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; }
+.radar-event-meta.is-detail .radar-event-meta-top { width: 100%; }
+.radar-event-languages { display: flex; flex: 0 0 auto; gap: 4px; margin-left: auto; }
+.radar-event-languages[hidden] { display: none; }
+.radar-page .radar-event-languages button {
+  width: 34px;
+  height: 34px;
+  min-height: 34px;
+  padding: 0;
+  border-radius: 999px;
+  background: transparent;
+  font-size: 18px;
+  line-height: 1;
+}
+.radar-page .radar-event-languages button[aria-pressed="true"] {
+  border-color: var(--brand2, #38bdf8);
+  background: color-mix(in srgb, var(--brand2, #38bdf8) 18%, transparent);
+}
+.radar-page .radar-event-languages button:disabled { opacity: 0.55; cursor: wait; }
+.radar-page .radar-event-languages button:focus-visible { outline: 2px solid var(--brand2, #38bdf8); outline-offset: 2px; }
+.radar-event-translation-status { margin: 0 0 12px; font-size: 13px; color: var(--muted); }
+.radar-event-translation-status[hidden] { display: none; }
 .radar-price-free { color: var(--price-green, #34d399); }
 
 .radar-page .radar-delete-event {
@@ -318,9 +345,42 @@
 .radar-event-card .radar-actions { align-items: stretch; }
 .radar-event-card .radar-actions > a.radar-icon-action { flex: 1 1 145px; min-width: 0; }
 
-.radar-tag[data-category="nightlife_and_parties"] { --category-color: #a78bfa; display: inline-flex; align-items: center; gap: 6px; }
-.radar-categories button[data-category="nightlife_and_parties"] { color: #c4b5fd; border-color: #8b5cf6; }
-.radar-categories button[data-category="nightlife_and_parties"][aria-pressed="true"] { background: #6d28d9; color: #fff; }
+.radar-tag[data-category="nightlife_and_parties"] { --category-color: #a78bfa; }
+.radar-event-meta .radar-tag.radar-icon-action { display: inline-flex; align-items: center; gap: 6px; }
+.radar-categories button .radar-action-icon,
+.radar-event-meta .radar-tag .radar-action-icon { width: 16px; height: 16px; flex-basis: 16px; }
+
+.radar-categories button[data-category] {
+  --chip-ink: #7dd3fc;
+  --chip-border: #38bdf8;
+  --chip-fill: #075985;
+  color: var(--chip-ink);
+  border-color: var(--chip-border);
+}
+.radar-categories button[data-category="general_events"] { --chip-ink: #fca5a5; --chip-border: #f87171; --chip-fill: #b91c1c; }
+.radar-categories button[data-category="tech_and_startups"] { --chip-ink: #93c5fd; --chip-border: #60a5fa; --chip-fill: #1d4ed8; }
+.radar-categories button[data-category="board_games_and_social"] { --chip-ink: #d8b4fe; --chip-border: #c084fc; --chip-fill: #7e22ce; }
+.radar-categories button[data-category="outdoor_and_travel"] { --chip-ink: #5eead4; --chip-border: #2dd4bf; --chip-fill: #0f766e; }
+.radar-categories button[data-category="cinema_and_entertainment"] { --chip-ink: #f9a8d4; --chip-border: #f472b6; --chip-fill: #be185d; }
+.radar-categories button[data-category="education_and_volunteering"] { --chip-ink: #fcd34d; --chip-border: #fbbf24; --chip-fill: #b45309; }
+.radar-categories button[data-category="sports_and_fitness"] { --chip-ink: #bef264; --chip-border: #a3e635; --chip-fill: #4d7c0f; }
+.radar-categories button[data-category="nightlife_and_parties"] { --chip-ink: #c4b5fd; --chip-border: #8b5cf6; --chip-fill: #6d28d9; }
+.radar-categories button[data-category][aria-pressed="true"] {
+  background: var(--chip-fill);
+  border-color: var(--chip-fill);
+  color: #fff;
+}
+@media (prefers-color-scheme: light) {
+  .radar-categories button[data-category] { --chip-ink: #0369a1; }
+  .radar-categories button[data-category="general_events"] { --chip-ink: #b91c1c; }
+  .radar-categories button[data-category="tech_and_startups"] { --chip-ink: #1d4ed8; }
+  .radar-categories button[data-category="board_games_and_social"] { --chip-ink: #7e22ce; }
+  .radar-categories button[data-category="outdoor_and_travel"] { --chip-ink: #0f766e; }
+  .radar-categories button[data-category="cinema_and_entertainment"] { --chip-ink: #be185d; }
+  .radar-categories button[data-category="education_and_volunteering"] { --chip-ink: #b45309; }
+  .radar-categories button[data-category="sports_and_fitness"] { --chip-ink: #4d7c0f; }
+  .radar-categories button[data-category="nightlife_and_parties"] { --chip-ink: #6d28d9; }
+}
 
 /* Center only the loading state; errors and empty-state text keep their layout. */
 #radar-status > .uydosh-loading {

@@ -29,7 +29,8 @@
             "button",
             value ? R.category(value) : R.t("all"),
           );
-          if (value === "nightlife_and_parties") R.actionIcon(button, "discoBall");
+          const icon = R.categoryIcon(value);
+          if (icon) R.actionIcon(button, icon);
           button.dataset.category = value;
           button.type = "button";
           button.setAttribute(
