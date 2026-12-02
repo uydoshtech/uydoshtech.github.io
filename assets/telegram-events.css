@@ -215,9 +215,14 @@
 .radar-feed .radar-event-card h2 {
   margin-top: 18px;
 }
-.radar-feed .radar-event-card .radar-actions > a {
-  min-height: 36px;
-  padding: 6px 12px;
+.radar-feed .radar-event-card {
+  position: relative;
+  cursor: pointer;
+}
+.radar-feed .radar-event-card h2 a::after {
+  content: "";
+  position: absolute;
+  inset: 0;
 }
 .radar-event-venue {
   display: flex;
@@ -424,7 +429,8 @@
   align-items: center;
   justify-content: center;
 }
-.radar-feed #radar-status > .uydosh-loading {
+.radar-feed #radar-status > .uydosh-loading,
+.radar-detail #radar-status > .uydosh-loading {
   position: fixed;
   z-index: 3;
   left: 0;
@@ -436,4 +442,7 @@
   margin: 0;
   padding: 0;
   pointer-events: none;
+}
+.radar-detail #radar-status > .uydosh-loading {
+  bottom: 0;
 }
