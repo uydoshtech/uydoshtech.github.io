@@ -220,7 +220,7 @@ window.CityRadarUI = (() => {
   function actionIcon(element, name) {
     const icon = node('span', null, 'radar-action-icon');
     icon.setAttribute('aria-hidden', 'true');
-    icon.innerHTML = name === 'trash' ? UyDosh.iconTrash?.() || '' : UyDosh.iconChrome?.(name) || '';
+    icon.innerHTML = UyDosh.iconChrome?.(name) || (name === 'trash' ? UyDosh.iconTrash?.() || '' : '');
     element.prepend(icon);
     element.className = `${element.className || ''} radar-icon-action`.trim();
     return element;

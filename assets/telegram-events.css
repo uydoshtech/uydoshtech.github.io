@@ -300,11 +300,25 @@
 .radar-price-free { color: var(--price-green, #34d399); }
 
 .radar-page .radar-delete-event {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
   color: #f87171;
   border-color: rgba(248, 113, 113, 0.45);
   background: rgba(248, 113, 113, 0.08);
   width: 100%;
 }
+.radar-page .radar-delete-event .radar-action-icon,
+.radar-page .radar-delete-event .icon {
+  display: inline-flex;
+  flex: 0 0 18px;
+  width: 18px;
+  height: 18px;
+  color: inherit;
+}
+.radar-page .radar-delete-event svg { width: 18px; height: 18px; display: block; }
+.radar-page .radar-delete-event svg * { stroke: currentColor; fill: none; }
 
 .radar-gathering-description { white-space: pre-wrap; overflow-wrap: anywhere; }
 
