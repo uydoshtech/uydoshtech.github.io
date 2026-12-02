@@ -223,6 +223,9 @@
 .radar-feed .radar-card-body {
   padding: 12px;
 }
+.radar-detail .radar-card-body {
+  padding: 14px;
+}
 .radar-feed .radar-event-card h2 {
   margin-top: 18px;
 }
