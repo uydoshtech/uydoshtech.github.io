@@ -654,14 +654,13 @@ window.CityRadarUI = (() => {
         const a = link(label, url);
         if (a) actions.append(actionIcon(a, icon));
       }
+      if (actions.children.length) body.append(actions);
     } else {
-      const more = node("a", t("details"));
-      more.href = event.source_kind === "community"
-        ? `/telegram/gathering.html?id=${encodeURIComponent(String(event.id).replace(/^community:/, ""))}`
-        : `/telegram/event.html?id=${encodeURIComponent(event.id)}`;
-      actions.append(actionIcon(more, "list"));
+      const chevron = node("span", null, "radar-event-chevron");
+      chevron.setAttribute("aria-hidden", "true");
+      chevron.innerHTML = UyDosh.iconChrome?.("chevronRight") || "";
+      el.append(chevron);
     }
-    body.append(actions);
     return el;
   }
   function feedTranslationPayload(titles) {

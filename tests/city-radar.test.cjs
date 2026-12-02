@@ -318,8 +318,10 @@ test('community feed cards route to the gathering instead of a Telegram event', 
   const s=setup();
   const card=s.context.CityRadarUI.card({...event,id:'community:42',source_kind:'community'});
   const links=descendants(card).filter(e=>e.tag==='a');
-  assert.equal(links.length,2);
-  for(const link of links)assert.equal(link.href,'/telegram/gathering.html?id=42');
+  assert.equal(links.length,1);
+  assert.equal(links[0].href,'/telegram/gathering.html?id=42');
+  assert.equal(descendants(card).some(e=>String(e.className).includes('radar-event-chevron')), true);
+  assert.equal(descendants(card).some(e=>e.textContent==='Подробнее'), false);
 });
 test('gathering form sends a private address separately and preserves Tashkent time', async()=>{
   const s=setup({gathering:true,createGathering:true});await tick();
