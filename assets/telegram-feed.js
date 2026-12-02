@@ -1477,15 +1477,15 @@ function listingCardHtml(listing) {
     const line = UyDosh.resolveMetroLine(listing);
     metaParts.push(`<span>${UyDosh.iconMetro(line)}${UyDosh.escapeHtml(metro)}</span>`);
   }
-  if (Number.isFinite(rooms) && rooms > 0) {
-    metaParts.push(`<span>${rooms} ${UyDosh.escapeHtml(UyDosh.t('card.rooms'))}</span>`);
-  }
+  const roomsHtml = Number.isFinite(rooms) && rooms > 0
+    ? `<span class="rooms-badge">${rooms} ${UyDosh.escapeHtml(UyDosh.t('card.rooms'))}</span>`
+    : '';
   const privateRoomHtml = listing.private_room
     ? `<div class="meta meta-private-room"><span>${UyDosh.iconLock()}${UyDosh.escapeHtml(UyDosh.t('card.privateRoom'))}</span></div>`
     : '';
   const priceHtml = price ? `<div class="price">${price}<small>${UyDosh.escapeHtml(UyDosh.t('card.perMonth'))}</small></div>` : '';
-  const priceColHtml = (priceHtml || privateRoomHtml)
-    ? `<div class="price-col">${priceHtml}${privateRoomHtml}</div>`
+  const priceColHtml = (priceHtml || roomsHtml || privateRoomHtml)
+    ? `<div class="price-col">${priceHtml}${roomsHtml}${privateRoomHtml}</div>`
     : '';
 
   const featured = UyDosh.isFeatured(listing)
