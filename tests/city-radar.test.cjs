@@ -28,6 +28,15 @@ class Element {
   addEventListener(key, fn) {
     this.handlers[key] = fn;
   }
+  querySelectorAll(selector) {
+    const walk = (node) => [node, ...(node.children || []).flatMap(walk)];
+    const all = walk(this).slice(1);
+    if (selector === "button") return all.filter((node) => node.tag === "button");
+    if (selector === "a[data-original-title]") {
+      return all.filter((node) => node.tag === "a" && node.dataset.originalTitle != null);
+    }
+    return [];
+  }
   reportValidity() {
     return true;
   }
@@ -351,6 +360,34 @@ test('gathering cover uploads after creation and a failed upload retries the sam
   assert.equal(s.calls.length,3);assert.equal(s.calls[2].path,'/42/photo');
   s.calls[2].resolve({photo_url:'/community-events/42/photo'});await second;
   assert.equal(s.context.location.href,'/telegram/gathering.html?id=42');
+});
+
+test("detail adds a call button when the text contains a phone", () => {
+  const s = setup();
+  const ui = s.context.CityRadarUI;
+  assert.equal(ui.eventPhoneNumber("Все вопросы по телефону +998 90 097\n19 41"), "+998900971941");
+  assert.equal(ui.eventPhoneNumber("998 90 097 19 41"), "+998900971941");
+  assert.equal(ui.eventPhoneNumber("Начало в 19:00, билет 50 000 сум"), "");
+  const card = ui.card({ ...event, description: "Звоните +998 90 097 19 41" }, true);
+  const call = descendants(card).find((node) => String(node.className).includes("radar-call"));
+  assert.equal(call.tag, "button");
+  assert.equal(call.textContent, "Позвонить");
+  const opened = [];
+  s.context.open = (url) => opened.push(url);
+  call.handlers.click();
+  assert.deepEqual(opened, ["tel:+998900971941"]);
+  assert.equal(
+    descendants(ui.card({ ...event, description: "Звоните +998 90 097 19 41" }, false)).some((node) =>
+      String(node.className).includes("radar-call"),
+    ),
+    false,
+  );
+  assert.equal(
+    descendants(ui.card({ ...event, description: "Начало в 19:00" }, true)).some((node) =>
+      String(node.className).includes("radar-call"),
+    ),
+    false,
+  );
 });
 
 test('detail preserves full description as text and highlights paid prices',()=>{

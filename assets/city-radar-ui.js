@@ -51,6 +51,7 @@ window.CityRadarUI = (() => {
       venue: "Место уточняется",
       source: "Пост в Telegram",
       register: "Регистрация",
+      call: "Позвонить",
       rescheduled: "Дата изменена",
       cats: [
         "Городские события",
@@ -92,6 +93,7 @@ window.CityRadarUI = (() => {
       venue: "Joy aniqlashtirilmoqda",
       source: "Telegram posti",
       register: "Ro‘yxatdan o‘tish",
+      call: "Qo‘ng‘iroq",
       rescheduled: "Sana o‘zgardi",
       cats: [
         "Shahar tadbirlari",
@@ -133,6 +135,7 @@ window.CityRadarUI = (() => {
       venue: "Venue to be confirmed",
       source: "Telegram post",
       register: "Register",
+      call: "Call",
       rescheduled: "Date changed",
       cats: [
         "City events",
@@ -223,6 +226,38 @@ window.CityRadarUI = (() => {
     const parts = translated.split(/\n\n/);
     const title = parts.shift().trim() || originalTitle;
     return { title, description: parts.join("\n\n").trim() };
+  }
+  function eventPhoneNumber(text) {
+    const source = String(text || "");
+    const localPrefix = /^(?:90|91|93|94|95|97|98|99|33|88|77|50)/;
+    for (let i = 0; i < source.length; i++) {
+      const start = source[i];
+      if (start !== "+" && !/\d/.test(start)) continue;
+      if (start !== "+" && i > 0 && /\d/.test(source[i - 1])) continue;
+      let digits = "";
+      let gap = 0;
+      let newlines = 0;
+      for (let j = start === "+" ? i + 1 : i; j < source.length; j++) {
+        const ch = source[j];
+        if (/\d/.test(ch)) {
+          digits += ch;
+          gap = 0;
+          if (digits.length > 15) break;
+          continue;
+        }
+        if (/[\s().-]/.test(ch)) {
+          if (ch === "\n" || ch === "\r") newlines += 1;
+          gap += 1;
+          if (gap > 3 || newlines > 1) break;
+          continue;
+        }
+        break;
+      }
+      if (start === "+" && digits.length >= 10 && digits.length <= 15) return `+${digits}`;
+      if (digits.startsWith("998") && digits.length === 12) return `+${digits}`;
+      if (digits.length === 9 && localPrefix.test(digits)) return `+998${digits}`;
+    }
+    return "";
   }
   function actionIcon(element, name) {
     const icon = node('span', null, 'radar-action-icon');
@@ -458,6 +493,21 @@ window.CityRadarUI = (() => {
     }
     const actions = node("div", null, "radar-actions");
     if (detail) {
+      const phone = eventPhoneNumber(`${event.title || ""}\n${event.description || ""}`);
+      if (phone) {
+        const call = node("button", t("call"), "radar-call");
+        call.type = "button";
+        const icon = node("span", null, "radar-action-icon");
+        icon.setAttribute("aria-hidden", "true");
+        icon.innerHTML = UyDosh.iconPhone?.() || "";
+        call.prepend(icon);
+        call.className = `${call.className} radar-icon-action`.trim();
+        call.addEventListener("click", () => {
+          if (typeof UyDosh.openPhoneContact === "function") UyDosh.openPhoneContact(phone);
+          else window.open(`tel:${phone}`, "_blank");
+        });
+        actions.append(call);
+      }
       for (const [label, url, icon] of [
         [t("register"), event.registration_url, "checkCircle"],
         [t("source"), event.source_url, "paperPlane"],
@@ -572,5 +622,5 @@ window.CityRadarUI = (() => {
       "Не удалось выполнить операцию. Проверьте заполненные поля и повторите."
     );
   }
-  return { categories, categoryIcon, t, node, link, category, card, error, actionIcon, loading, localizeFeed };
+  return { categories, categoryIcon, t, node, link, category, card, error, actionIcon, loading, localizeFeed, eventPhoneNumber };
 })();

@@ -275,6 +275,27 @@
   color: #fff;
   font-weight: 600;
 }
+.radar-event-card .radar-actions > .radar-call {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  flex: 1 1 145px;
+  background: #1fae60;
+  border-color: #25c06d;
+  color: #fff;
+  font-weight: 600;
+}
+.radar-call .icon,
+.radar-call .icon svg {
+  width: 20px;
+  height: 20px;
+  display: block;
+}
+.radar-call .icon svg * {
+  stroke: currentColor;
+  fill: none;
+}
 .radar-page details {
   margin: 16px 0;
 }
