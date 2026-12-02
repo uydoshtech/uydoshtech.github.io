@@ -1269,15 +1269,68 @@ function bindMiniAppBackButtonSync() {
   });
 }
 
+function resetMiniAppBackSwipe() {
+  const layer = document.body;
+  if (!layer) return;
+  layer.style.transition = "";
+  layer.style.transform = "";
+  document.documentElement.classList.remove("is-back-swiping");
+}
+
+function moveMiniAppBackSwipe(offset, animate) {
+  const layer = document.body;
+  if (!layer) return;
+  const distance = Math.max(0, Math.min(offset, window.innerWidth));
+  layer.style.transition = animate
+    ? "transform 260ms cubic-bezier(0.22, 1, 0.36, 1)"
+    : "none";
+  if (distance > 0) {
+    document.documentElement.classList.add("is-back-swiping");
+    layer.style.transform = `translate3d(${distance}px, 0, 0)`;
+    return;
+  }
+  if (!animate) {
+    resetMiniAppBackSwipe();
+    return;
+  }
+  layer.style.transform = "translate3d(0, 0, 0)";
+  const done = (event) => {
+    if (event.propertyName !== "transform") return;
+    layer.removeEventListener("transitionend", done);
+    resetMiniAppBackSwipe();
+  };
+  layer.addEventListener("transitionend", done);
+}
+
 function bindMiniAppBackSwipe() {
   if (document.documentElement.dataset.uydoshBackSwipeBound) return;
   document.documentElement.dataset.uydoshBackSwipeBound = "1";
   bindMiniAppBackButtonSync();
+  window.addEventListener("pageshow", resetMiniAppBackSwipe);
 
   let startX = 0;
   let startY = 0;
   let startedAt = 0;
   let tracking = false;
+  let axis = "";
+  let offset = 0;
+
+  const finishBackSwipe = () => {
+    const layer = document.body;
+    const width = window.innerWidth;
+    layer.style.transition = "transform 220ms cubic-bezier(0.22, 1, 0.36, 1)";
+    layer.style.transform = `translate3d(${width}px, 0, 0)`;
+    let left = false;
+    const go = () => {
+      if (left) return;
+      left = true;
+      fireMiniAppHapticProfile("light");
+      if (window.history.length > 1) window.history.back();
+      else location.href = MINI_APP_FEED_PATH;
+    };
+    layer.addEventListener("transitionend", go, { once: true });
+    setTimeout(go, 280);
+  };
 
   document.addEventListener(
     "touchstart",
@@ -1288,6 +1341,8 @@ function bindMiniAppBackSwipe() {
         return;
       }
       tracking = touch.clientX <= MINI_APP_BACK_SWIPE_EDGE_PX;
+      axis = "";
+      offset = 0;
       startX = touch.clientX;
       startY = touch.clientY;
       startedAt = Date.now();
@@ -1296,26 +1351,61 @@ function bindMiniAppBackSwipe() {
   );
 
   document.addEventListener(
+    "touchmove",
+    (event) => {
+      if (!tracking) return;
+      const touch = event.touches[0];
+      if (!touch || event.touches.length !== 1) return;
+      const horizontalDistance = touch.clientX - startX;
+      const verticalDistance = Math.abs(touch.clientY - startY);
+      if (!axis) {
+        if (horizontalDistance < 8 && verticalDistance < 8) return;
+        if (verticalDistance > horizontalDistance || horizontalDistance <= 0) {
+          tracking = false;
+          return;
+        }
+        axis = "h";
+      }
+      if (event.cancelable) event.preventDefault();
+      offset = Math.max(0, horizontalDistance);
+      moveMiniAppBackSwipe(offset, false);
+    },
+    { passive: false },
+  );
+
+  document.addEventListener(
     "touchend",
     (event) => {
       if (!tracking) return;
       tracking = false;
       const touch = event.changedTouches[0];
-      if (!touch || Date.now() - startedAt > 900) return;
-      const horizontalDistance = touch.clientX - startX;
-      const verticalDistance = Math.abs(touch.clientY - startY);
-      if (
-        horizontalDistance < MINI_APP_BACK_SWIPE_MIN_DISTANCE_PX ||
-        verticalDistance > MINI_APP_BACK_SWIPE_MAX_VERTICAL_DRIFT_PX
-      )
+      const horizontalDistance = touch ? touch.clientX - startX : offset;
+      const verticalDistance = touch ? Math.abs(touch.clientY - startY) : 0;
+      const completed =
+        touch &&
+        Date.now() - startedAt <= 900 &&
+        horizontalDistance >= MINI_APP_BACK_SWIPE_MIN_DISTANCE_PX &&
+        verticalDistance <= MINI_APP_BACK_SWIPE_MAX_VERTICAL_DRIFT_PX;
+      axis = "";
+      if (!completed) {
+        moveMiniAppBackSwipe(0, offset > 0);
+        offset = 0;
         return;
-
-      fireMiniAppHapticProfile("light");
-      if (window.history.length > 1) window.history.back();
-      else location.href = MINI_APP_FEED_PATH;
+      }
+      offset = 0;
+      finishBackSwipe();
     },
     { passive: true },
   );
+
+  document.addEventListener("touchcancel", () => {
+    if (!tracking && offset <= 0) return;
+    tracking = false;
+    axis = "";
+    const dragged = offset > 0;
+    offset = 0;
+    moveMiniAppBackSwipe(0, dragged);
+  });
 }
 
 function ensureMiniAppSafeAreaStyles() {
@@ -1326,6 +1416,15 @@ function ensureMiniAppSafeAreaStyles() {
     document.head.appendChild(style);
   }
   style.textContent = `
+    html.mini-app.is-back-swiping {
+      background: #02060d;
+      overflow: hidden;
+    }
+    html.mini-app.is-back-swiping body {
+      min-height: 100dvh;
+      background: var(--bg, #061525);
+      box-shadow: -20px 0 40px rgba(0, 0, 0, 0.45);
+    }
     html.mini-app {
       --bg: var(--tg-bg, #061525);
       --fg: var(--tg-fg, rgba(255, 255, 255, 0.92));
