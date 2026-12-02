@@ -197,6 +197,19 @@ window.CityRadarUI = (() => {
   function eventTranslationMessage(key) {
     return typeof window.t === "function" ? window.t(`detail.translation.${key}`) : "";
   }
+  function eventUiLanguage() {
+    const code = typeof UyDosh.getLang === "function" ? UyDosh.getLang() : "ru";
+    return eventLanguages.some(([lang]) => lang === code) ? code : "ru";
+  }
+  function eventTextMatchesLanguage(text, language) {
+    const cyrillic = text.match(/\p{Script=Cyrillic}/gu)?.length ?? 0;
+    const latin = text.match(/\p{Script=Latin}/gu)?.length ?? 0;
+    const uzbek = /o['’ʻʼ]|g['’ʻʼ]|(\b(?:ning|uchun|bilan)\b)/iu.test(text);
+    if (cyrillic + latin < 3) return true;
+    if (language === "ru") return cyrillic > 0 && cyrillic >= latin;
+    if (language === "uz") return latin >= cyrillic && uzbek;
+    return latin > cyrillic && !uzbek;
+  }
   function splitEventTranslation(text, hasDescription, originalTitle) {
     const translated = String(text || "").trim();
     if (!hasDescription || !translated.includes("\n\n")) return { title: hasDescription ? originalTitle : translated, description: hasDescription ? translated : "" };
@@ -354,9 +367,10 @@ window.CityRadarUI = (() => {
         if (description) description.textContent = current.description;
         heading.setAttribute("aria-busy", String(textState.pending));
         if (description) description.setAttribute("aria-busy", String(textState.pending));
+        const active = textState.selected || (textState.pending ? textState.requested : "");
         for (const button of languages.querySelectorAll("button")) {
-          button.setAttribute("aria-pressed", String(button.dataset.eventLanguage === textState.selected));
-          button.disabled = textState.pending && button.dataset.eventLanguage !== textState.selected;
+          button.setAttribute("aria-pressed", String(button.dataset.eventLanguage === active));
+          button.disabled = textState.pending && button.dataset.eventLanguage !== active;
         }
         const statusKey = textState.pending ? "loading" : textState.error;
         if (translationStatus) {
@@ -364,15 +378,12 @@ window.CityRadarUI = (() => {
           translationStatus.textContent = statusKey ? eventTranslationMessage(statusKey) : "";
         }
       };
-      applyTranslation();
-      UyDosh.fetchGeminiListingUiHidden?.().then((hidden) => { languages.hidden = hidden === true; });
-      languages.addEventListener("click", async (clickEvent) => {
-        const button = clickEvent.target.closest("[data-event-language]");
-        if (!button || textState.pending) return;
-        const code = button.dataset.eventLanguage;
+      async function translateTo(code) {
         textState.error = "";
-        if (textState.selected === code) {
-          textState.selected = "";
+        const sourceText = `${textState.title}\n${textState.description}`;
+        if (eventTextMatchesLanguage(sourceText, code)) {
+          textState.cache[code] = { title: textState.title, description: textState.description };
+          textState.selected = code;
           applyTranslation();
           return;
         }
@@ -405,6 +416,28 @@ window.CityRadarUI = (() => {
           textState.pending = false;
           applyTranslation();
         }
+      }
+      applyTranslation();
+      UyDosh.fetchGeminiListingUiHidden?.().then((hidden) => {
+        languages.hidden = hidden === true;
+        if (hidden === true) return;
+        const uiLang = eventUiLanguage();
+        if (textState.autoFor !== uiLang && !textState.pending) {
+          textState.autoFor = uiLang;
+          translateTo(uiLang);
+        }
+      });
+      languages.addEventListener("click", (clickEvent) => {
+        const button = clickEvent.target.closest("[data-event-language]");
+        if (!button || textState.pending) return;
+        const code = button.dataset.eventLanguage;
+        if (textState.selected === code) {
+          textState.selected = "";
+          textState.error = "";
+          applyTranslation();
+          return;
+        }
+        translateTo(code);
       });
     }
     const actions = node("div", null, "radar-actions");
