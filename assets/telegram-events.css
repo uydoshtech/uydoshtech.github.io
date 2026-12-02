@@ -391,3 +391,16 @@
   align-items: center;
   justify-content: center;
 }
+.radar-feed #radar-status > .uydosh-loading {
+  position: fixed;
+  z-index: 3;
+  left: 0;
+  right: 0;
+  top: 0;
+  bottom: calc(var(--uydosh-tabbar-height, 58px) + max(env(safe-area-inset-bottom, 0px), var(--uydosh-tg-inset-bottom, 0px)));
+  width: auto;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  pointer-events: none;
+}
