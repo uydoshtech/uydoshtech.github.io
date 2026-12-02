@@ -1203,8 +1203,17 @@ function preventMiniAppDoubleTapZoom() {
 }
 
 const MINI_APP_BACK_SWIPE_EDGE_PX = 28;
-const MINI_APP_BACK_SWIPE_MIN_DISTANCE_PX = 78;
-const MINI_APP_BACK_SWIPE_MAX_VERTICAL_DRIFT_PX = 56;
+const MINI_APP_BACK_SWIPE_COMMIT_RATIO = 0.2;
+const MINI_APP_BACK_SWIPE_FLICK_PX = 48;
+const MINI_APP_BACK_SWIPE_FLICK_VELOCITY = 0.55;
+
+function miniAppBackSwipeShouldComplete(horizontal, vertical, elapsed, width) {
+  if (horizontal <= 0) return false;
+  if (vertical > Math.max(72, horizontal * 0.85)) return false;
+  if (horizontal >= Math.max(width, 1) * MINI_APP_BACK_SWIPE_COMMIT_RATIO) return true;
+  const velocity = horizontal / Math.max(elapsed, 1);
+  return horizontal >= MINI_APP_BACK_SWIPE_FLICK_PX && velocity >= MINI_APP_BACK_SWIPE_FLICK_VELOCITY;
+}
 
 function isMiniAppRootRoute() {
   const path = location.pathname || "";
@@ -1218,7 +1227,8 @@ function isMiniAppRootRoute() {
 /**
  * iPhone-style back navigation for nested Mini App screens. It begins only
  * from the left edge, so normal horizontal gestures within maps, carousels,
- * filters, and form controls remain untouched.
+ * filters, and form controls remain untouched. Releasing after about a fifth
+ * of the screen, or a short flick, goes back.
  */
 /**
  * Telegram keeps the header BackButton in whatever state the previous page
@@ -1383,9 +1393,12 @@ function bindMiniAppBackSwipe() {
       const verticalDistance = touch ? Math.abs(touch.clientY - startY) : 0;
       const completed =
         touch &&
-        Date.now() - startedAt <= 900 &&
-        horizontalDistance >= MINI_APP_BACK_SWIPE_MIN_DISTANCE_PX &&
-        verticalDistance <= MINI_APP_BACK_SWIPE_MAX_VERTICAL_DRIFT_PX;
+        miniAppBackSwipeShouldComplete(
+          horizontalDistance,
+          verticalDistance,
+          Date.now() - startedAt,
+          window.innerWidth,
+        );
       axis = "";
       if (!completed) {
         moveMiniAppBackSwipe(0, offset > 0);
