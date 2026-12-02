@@ -10,7 +10,8 @@
   let section = "sources",
     offset = 0,
     generation = 0,
-    busy = false;
+    busy = false,
+    sourceRows = [];
   const statuses = {
     pending: "Ожидает проверки",
     approved: "Разрешено",
@@ -57,6 +58,121 @@
       note(e.payload?.error || e.payload?.result?.code || e.message || R.error(e));
     } finally {
       busy = false;
+    }
+  }
+  // Telegram allows one event-channel read about every 30 seconds. A second
+  // collect in that window is rejected, so the all-channels run walks the
+  // list and waits out that pause instead of firing every channel at once.
+  const TELEGRAM_GAP_MS = 31000;
+  const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+  function errorText(error) {
+    return error?.payload?.error || error?.payload?.result?.code || error?.message || "";
+  }
+  function telegramBusy(error) {
+    const message = error?.payload?.error || "";
+    return message === "Telegram is cooling down" || message === "Telegram collector is busy";
+  }
+  function rememberRevision(source, revision) {
+    if (!Number.isInteger(revision)) return;
+    source.revision = revision;
+    const shown = sourceRows.find((row) => row.id === source.id);
+    if (shown && shown !== source) shown.revision = revision;
+  }
+  async function listAllSources() {
+    const all = [];
+    for (let pageOffset = 0; ; pageOffset += 100) {
+      const result = await api("/sources", { params: { limit: 100, offset: pageOffset } });
+      const batch = result.sources || [];
+      all.push(...batch);
+      if (batch.length < 100) return all;
+    }
+  }
+  function readyToParse(source) {
+    if (!source.enabled || source.collection_permission !== "approved") return false;
+    return !(source.next_poll_at && new Date(source.next_poll_at).getTime() > Date.now());
+  }
+  async function collectSource(source) {
+    for (let attempt = 0; attempt < 3; attempt++) {
+      try {
+        return {
+          result: await api(`/sources/${source.id}/collect`, {
+            method: "POST",
+            body: { expected_revision: source.revision, limit: PARSE_LIMIT },
+          }),
+        };
+      } catch (error) {
+        if (!telegramBusy(error) || attempt === 2) return { error };
+        note(`Telegram занят. Повтор @${source.handle} через 30 секунд…`);
+        await sleep(TELEGRAM_GAP_MS);
+      }
+    }
+    return { error: new Error("Telegram is cooling down") };
+  }
+  async function parseAllSources() {
+    if (busy || section !== "sources") return;
+    const parseAllButton = $("radar-parse-all");
+    busy = true;
+    if (parseAllButton) parseAllButton.disabled = true;
+    let read = 0;
+    let received = 0;
+    let changed = 0;
+    let skipped = 0;
+    let failed = 0;
+    try {
+      note("Собираем список каналов…");
+      const sources = await listAllSources();
+      const ready = sources.filter(readyToParse);
+      skipped = sources.length - ready.length;
+      if (!ready.length) {
+        note(
+          sources.length
+            ? "Сейчас нет каналов, которые можно читать: они выключены, без разрешения или на паузе."
+            : "Каналов нет.",
+        );
+        return;
+      }
+      for (let index = 0; index < ready.length; index++) {
+        const source = ready[index];
+        note(
+          `Канал ${index + 1} из ${ready.length}: читаем ${postsLabel(PARSE_LIMIT)} @${source.handle}…`,
+        );
+        const outcome = await collectSource(source);
+        if (outcome.error) {
+          const message = outcome.error.payload?.error || "";
+          if (
+            outcome.error.status === 401 ||
+            outcome.error.status === 403 ||
+            message === "Event collection is disabled" ||
+            telegramBusy(outcome.error)
+          ) {
+            throw outcome.error;
+          }
+          if (outcome.error.status === 409 || message === "Source is cooling down") skipped++;
+          else failed++;
+          continue;
+        }
+        const result = outcome.result;
+        if (result?.ok === false) {
+          failed++;
+          continue;
+        }
+        read++;
+        received += result?.received ?? 0;
+        changed += result?.changed ?? 0;
+        rememberRevision(source, result?.revision);
+      }
+      const summary = [
+        `Готово: прочитано ${read} из ${ready.length}.`,
+        `Получено ${postsLabel(received)}, новых ${changed}.`,
+      ];
+      if (skipped) summary.push(`Пропущено ${skipped}.`);
+      if (failed) summary.push(`Ошибок ${failed}.`);
+      note(summary.join(" "));
+    } catch (error) {
+      note(errorText(error) || R.error(error));
+    } finally {
+      busy = false;
+      if (parseAllButton) parseAllButton.disabled = false;
     }
   }
   const button = (label, fn) => {
@@ -571,7 +687,9 @@
     audit(panel, detail.history);
   }
   async function load() {
+    if (busy) return;
     const ticket = ++generation;
+    $("radar-parse-all-wrap").hidden = section !== "sources";
     R.loading($("radar-status"));
     $("radar-list").replaceChildren();
     $("radar-editor").replaceChildren();
@@ -593,6 +711,7 @@
       });
       if (ticket !== generation) return;
       const rows = result[section];
+      if (section === "sources") sourceRows = rows;
       for (const row of rows) {
         const card = R.node("article", null, "radar-card");
         card.append(
@@ -635,21 +754,26 @@
   }
   document.querySelectorAll("[data-section]").forEach((b) =>
     b.addEventListener("click", () => {
+      if (busy) return;
       section = b.dataset.section;
       offset = 0;
       load();
     }),
   );
   $("draft-filter").addEventListener("change", () => {
+    if (busy) return;
     offset = 0;
     load();
   });
   $("radar-retry").addEventListener("click", load);
+  $("radar-parse-all").addEventListener("click", parseAllSources);
   $("radar-prev").addEventListener("click", () => {
+    if (busy) return;
     offset = Math.max(0, offset - 20);
     load();
   });
   $("radar-next").addEventListener("click", () => {
+    if (busy) return;
     offset += 20;
     load();
   });
