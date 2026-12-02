@@ -88,7 +88,7 @@
       data = null;
       $("radar-list").replaceChildren();
     }
-    $("radar-status").textContent = R.t("loading");
+    R.loading($("radar-status"));
     $("radar-retry").hidden = true;
     if (!detail) {
       $("radar-next").hidden = true;

@@ -98,7 +98,7 @@
       function renderComplaintLoading() {
         const lang = UyDosh.getLang();
         complaintBackdropEl.innerHTML = complaintSheetShellHtml(`
-          <div class="complaint-status">${UyDosh.escapeHtml(UyDosh.t('complaint.loadingReasons', lang))}</div>
+          <div class="complaint-status">${UyDosh.loadingMarkup(UyDosh.t('complaint.loadingReasons', lang))}</div>
         `);
         bindComplaintCloseHandlers();
       }
@@ -456,7 +456,7 @@
       function renderComplaintsListLoading() {
         listingComplaintsBackdropEl.innerHTML = complaintsListSheetShellHtml(`
           <div class="complaint-body">
-            <div class="complaints-list-status">${UyDosh.escapeHtml(UyDosh.t('complaints.loading'))}</div>
+            <div class="complaints-list-status">${UyDosh.loadingMarkup(UyDosh.t('complaints.loading'))}</div>
           </div>
         `);
         bindComplaintsListCloseHandlers();

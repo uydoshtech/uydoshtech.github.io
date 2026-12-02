@@ -36,7 +36,8 @@
     list.setAttribute('aria-busy', String(phase === 'loading'));
     pagination.hidden = phase !== 'ready' || (!result?.items.length && page === 0);
     if (phase !== 'ready') {
-      status.textContent = t(phase === 'loading' ? 'loading' : 'error');
+      if (phase === 'loading') status.innerHTML = UyDosh.loadingMarkup(t('loading'));
+      else status.textContent = t('error');
       list.innerHTML = '';
       return;
     }

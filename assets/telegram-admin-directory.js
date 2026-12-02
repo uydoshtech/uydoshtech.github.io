@@ -105,7 +105,8 @@
 
   function showStatus(status, message, { error = false, retry = null } = {}) {
     status.hidden = false;
-    status.textContent = message;
+    if (message === text("admin.loading")) status.innerHTML = UyDosh.loadingMarkup(message);
+    else status.textContent = message;
     const button = status.querySelector("button");
     if (button) button.remove();
     if (retry) {

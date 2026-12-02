@@ -279,10 +279,13 @@ window.CityRadarUI = (() => {
       more.href = event.source_kind === "community"
         ? `/telegram/gathering.html?id=${encodeURIComponent(String(event.id).replace(/^community:/, ""))}`
         : `/telegram/event.html?id=${encodeURIComponent(event.id)}`;
-      actions.append(more);
+      actions.append(actionIcon(more, "list"));
     }
     body.append(actions);
     return el;
+  }
+  function loading(element) {
+    element.innerHTML = UyDosh.loadingMarkup(t('loading'));
   }
   function error(error) {
     return (
@@ -296,5 +299,5 @@ window.CityRadarUI = (() => {
       "Не удалось выполнить операцию. Проверьте заполненные поля и повторите."
     );
   }
-  return { categories, t, node, link, category, card, error, actionIcon };
+  return { categories, t, node, link, category, card, error, actionIcon, loading };
 })();

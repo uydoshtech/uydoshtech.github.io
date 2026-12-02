@@ -68,6 +68,7 @@ function setup({ admin = false, allowed = true, detail = false, gathering = fals
     UyDosh: {
       getLang: () => "ru",
       initTelegramMiniApp() {},
+      loadingMarkup(){return '<span class="loading-spinner"></span>';},
       ensureTelegramMiniAppSession: async () => allowed,
       isAdmin: () => allowed,
     },
@@ -325,7 +326,7 @@ test('gathering form sends a private address separately and preserves Tashkent t
 });
 test('requesting to join refreshes membership instead of granting immediate admission',async()=>{
   const s=setup({gathering:true});await tick();
-  const detail={...event,description:'Мафия с друзьями',owner_name:'Организатор',capacity:6,spots_left:5,status:'published',is_owner:false,can_manage:false,my_status:null,private_location:null};
+  const detail={...event,starts_at:new Date(Date.now()+86400000).toISOString(),description:'Мафия с друзьями',owner_name:'Организатор',capacity:6,spots_left:5,status:'published',is_owner:false,can_manage:false,my_status:null,private_location:null};
   s.calls[0].resolve(detail);await tick();
   const join=descendants(s.el('radar-list')).find(e=>e.textContent==='Хочу с вами');
   const action=join.handlers.click();assert.equal(s.calls[1].path,'/1/join');

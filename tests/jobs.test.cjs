@@ -11,7 +11,7 @@ function setup() {
     return elements.get(id);
   };
   const ctx = vm.createContext({
-    UyDosh: { initTelegramMiniApp() {}, applyI18n() {}, API_BASE: 'https://api.example', getLang: () => 'en', t: key => key, escapeHtml: x => x.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('"', '&quot;') },
+    UyDosh: { formatAmount: value => new Intl.NumberFormat('en').format(value), loadingMarkup(){return '<span class="loading-spinner"></span>';}, initTelegramMiniApp() {}, applyI18n() {}, API_BASE: 'https://api.example', getLang: () => 'en', t: key => key, escapeHtml: x => x.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('"', '&quot;') },
     document: { getElementById: element, addEventListener: (name, fn) => events[name] = fn },
     window: { scrollTo() {} }, location: {}, URL, AbortController, Intl,
     setTimeout: () => 1, clearTimeout() {},

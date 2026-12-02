@@ -540,7 +540,7 @@
   }
   async function load() {
     const ticket = ++generation;
-    note("Загружаем…");
+    R.loading($("radar-status"));
     $("radar-list").replaceChildren();
     $("radar-editor").replaceChildren();
     $("radar-prev").disabled = true;

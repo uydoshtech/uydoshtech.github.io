@@ -82,7 +82,7 @@
       <div data-shortlist-details><div data-shortlist-body></div></div>
     </section>` : ''}
     ${group && isHousing ? `<section class="map-section map-section-static discovery-section" data-group-save>
-      <h2>${e(t('saveForGroup'))}</h2><div data-group-save-body role="status">${e(t('loading'))}</div>
+      <h2>${e(t('saveForGroup'))}</h2><div data-group-save-body role="status">${UyDosh.loadingMarkup(t('loading'))}</div>
     </section>` : ''}`;
   }
   function errorText(error) {

@@ -68,7 +68,7 @@
     const submit=decorateButton(R.node('button',t('publish')),'paperPlane','purple');submit.type='submit';f.append(submit);
     const requestId=crypto.randomUUID();
     f.addEventListener('submit',async e=>{
-      e.preventDefault();if(busy||!f.reportValidity())return;busy=true;submit.disabled=true;note(R.t('loading'));
+      e.preventDefault();if(busy||!f.reportValidity())return;busy=true;submit.disabled=true;R.loading($('radar-status'));
       try{
         const imageData=await photo.read();
         const starts_at=`${date.value}:00+05:00`;
@@ -120,7 +120,7 @@
     $('radar-list').replaceChildren(panel);
   }
   async function load(){
-    note(R.t('loading'));$('radar-retry').hidden=true;
+    R.loading($('radar-status'));$('radar-retry').hidden=true;
     try{
       if(create){form();note('');return;}
       if(!/^[1-9]\d*$/.test(id||''))throw {status:404};

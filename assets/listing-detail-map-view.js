@@ -33,7 +33,7 @@
         if (!container || state.mapLoaded) return Promise.resolve();
         state.mapLoading = true;
         mapMountPromise = (async () => {
-          container.innerHTML = `<div class="map-section-status">${UyDosh.escapeHtml(UyDosh.t('map.loading'))}</div>`;
+          container.innerHTML = `<div class="map-section-status">${UyDosh.loadingMarkup(UyDosh.t('map.loading'))}</div>`;
           try {
             await UyDosh.waitForElementLayout(container);
             const mapModule = await UyDosh.withTimeout(

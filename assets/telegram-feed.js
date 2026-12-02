@@ -1673,7 +1673,7 @@ function clearStatus() {
 }
 
 function showLoadingMore() {
-  statusEl.textContent = UyDosh.t('feed.loading');
+  statusEl.innerHTML = UyDosh.loadingMarkup(UyDosh.t('feed.loading'));
 }
 
 function updatePagination(data, listings, page) {

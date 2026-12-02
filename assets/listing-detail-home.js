@@ -11,7 +11,7 @@
     const today = () => new Date().toLocaleDateString('en-CA');
     function message(text) { host.querySelector('[data-home-status]').textContent = text; }
     async function refresh() {
-      host.innerHTML = `<p role="status">${e(t('loading'))}</p>`;
+      host.innerHTML = `<p role="status">${UyDosh.loadingMarkup(t('loading'))}</p>`;
       try { data = await request(); paint(); }
       catch { host.innerHTML = `<p role="status">${e(t('error'))}</p><button class="btn" data-home-retry>${e(t('retry'))}</button>`; host.querySelector('button').onclick = refresh; }
     }

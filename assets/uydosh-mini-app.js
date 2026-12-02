@@ -2956,3 +2956,8 @@ Object.assign(window.UyDosh, {
   showToast: showMiniAppToast,
   hideToast: hideMiniAppToast,
 });
+
+/** Shared branded loading state; the label remains available to screen readers. */
+UyDosh.loadingMarkup = function(label = UyDosh.t('feed.loading')) {
+  return `<span class="uydosh-loading" role="status" aria-label="${UyDosh.escapeHtml(label)}"><span class="loading-spinner" aria-hidden="true"></span></span>`;
+};

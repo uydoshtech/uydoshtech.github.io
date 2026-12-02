@@ -1091,7 +1091,7 @@ async function mountDistrictSelectionPreview() {
   if (!container) return;
   const status = stepPanelsEl.querySelector('#district-selection-map-status');
   const token = ++districtSelectionLoadToken;
-  status.textContent = UyDosh.t('map.loading');
+  status.innerHTML = UyDosh.loadingMarkup(UyDosh.t('map.loading'));
   try {
     const module = await UyDosh.loadYandexMapModule();
     if (token !== districtSelectionLoadToken || !container.isConnected) return;
@@ -1171,7 +1171,7 @@ async function bindUniversityArea() {
   retry.addEventListener('click', () => renderStep());
   if (areaUniversities) { paint(); return; }
   select.disabled = true;
-  status.textContent = UyDosh.t('map.loading', lang);
+  status.innerHTML = UyDosh.loadingMarkup(UyDosh.t('map.loading', lang));
   try {
     if (!areaUniversitiesPromise) areaUniversitiesPromise = UyDosh.fetchUniversitiesAll(lang).then(data => {
       if (!Array.isArray(data?.universities)) throw new Error('Invalid university response');
