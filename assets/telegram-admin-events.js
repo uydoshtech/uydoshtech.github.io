@@ -28,6 +28,37 @@
     cancelled: "Отменено",
     unknown: "Неизвестно",
   };
+  const PARSE_LIMIT = 10;
+  function postsLabel(count) {
+    const mod10 = count % 10;
+    const mod100 = count % 100;
+    const word =
+      mod10 === 1 && mod100 !== 11
+        ? "пост"
+        : mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)
+          ? "поста"
+          : "постов";
+    return `${count} ${word}`;
+  }
+  async function parseSource(source) {
+    if (busy) return;
+    busy = true;
+    note(`Читаем ${postsLabel(PARSE_LIMIT)} @${source.handle}…`);
+    try {
+      const result = await api(`/sources/${source.id}/collect`, {
+        method: "POST",
+        body: { expected_revision: source.revision, limit: PARSE_LIMIT },
+      });
+      if (Number.isInteger(result?.revision)) source.revision = result.revision;
+      note(
+        `@${source.handle}: получено ${postsLabel(result?.received ?? 0)}, новых ${result?.changed ?? 0}.`,
+      );
+    } catch (e) {
+      note(e.payload?.error || e.payload?.result?.code || e.message || R.error(e));
+    } finally {
+      busy = false;
+    }
+  }
   const button = (label, fn) => {
     const b = R.node("button", label);
     b.type = "button";
@@ -201,6 +232,7 @@
         "PATCH",
       );
     });
+    panel.append(button(`Спарсить ${postsLabel(PARSE_LIMIT)}`, () => parseSource(s)));
     panel.append(
       R.node("h3", "Разрешение на публикацию"),
       R.node(
@@ -577,7 +609,8 @@
               : `#${row.id} · ${statuses[row.status]}${section === "events" ? " · " + (row.visible ? "Виден" : "Скрыт") : ""}`,
           ),
         );
-        card.append(
+        const actions = R.node("div", null, "radar-actions");
+        actions.append(
           button("Открыть", () =>
             section === "sources"
               ? sourceEditor(row)
@@ -586,6 +619,10 @@
                 : publicationEditor(row.id),
           ),
         );
+        if (section === "sources") {
+          actions.append(button(`Спарсить ${postsLabel(PARSE_LIMIT)}`, () => parseSource(row)));
+        }
+        card.append(actions);
         $("radar-list").append(card);
       }
       note(rows.length ? "" : "В этом разделе пока нет записей.");
