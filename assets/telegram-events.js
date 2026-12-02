@@ -82,8 +82,20 @@
       });
       $("radar-list").append(remove);
     }
-    $("radar-status").textContent =
-      !detail && !data.events.length ? R.t("empty") : "";
+    if (!detail && !data.events.length) {
+      const box = R.node("div", null, "radar-empty");
+      const icon = R.node("span", null, "radar-empty-icon");
+      icon.setAttribute("aria-hidden", "true");
+      icon.innerHTML = UyDosh.iconChrome?.("sparkles") || "";
+      box.append(
+        icon,
+        R.node("p", R.t("emptyTitle"), "radar-empty-title"),
+        R.node("p", R.t("empty"), "radar-empty-text"),
+      );
+      $("radar-status").replaceChildren(box);
+    } else {
+      $("radar-status").textContent = "";
+    }
     if (!detail && data?.events?.length) R.localizeFeed($("radar-list"));
   }
   async function load() {
