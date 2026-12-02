@@ -160,6 +160,19 @@ window.CityRadarUI = (() => {
   };
   const lang = () => (strings[UyDosh.getLang?.()] ? UyDosh.getLang() : "ru");
   const t = (key) => strings[lang()][key];
+  function eventPriceText(price) {
+    if (price == null || price.amount == null || price.amount === "") return t("unknown");
+    const amount = Number(price.amount);
+    if (!Number.isFinite(amount)) return t("unknown");
+    if (amount === 0) return t("free");
+    const currency = String(price.currency || "").trim().toUpperCase();
+    if (currency === "UZS") {
+      const whole = Math.round(amount);
+      const digits = String(Math.abs(whole)).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+      return `${whole < 0 ? "-" : ""}${digits} UZS`;
+    }
+    return `${new Intl.NumberFormat(lang()).format(amount)}${currency ? ` ${currency}` : ""}`;
+  }
   const node = (tag, text, className) => {
     const el = document.createElement(tag);
     if (text != null) el.textContent = text;
@@ -493,17 +506,12 @@ window.CityRadarUI = (() => {
             }).format(new Date(event.ends_at)),
         ),
       );
-    body.append(
-      node(
-        "strong",
-        event.price == null
-          ? t("unknown")
-          : Number(event.price.amount) === 0
-            ? t("free")
-            : `${new Intl.NumberFormat(lang()).format(event.price.amount)} ${event.price.currency}`,
-        "radar-event-price radar-price-free",
-      ),
-    );
+    const price = node("strong", null, "radar-event-price radar-price-free");
+    const priceIcon = node("span", null, "radar-price-icon");
+    priceIcon.setAttribute("aria-hidden", "true");
+    priceIcon.innerHTML = UyDosh.iconChrome?.("banknote") || "";
+    price.append(priceIcon, node("span", eventPriceText(event.price)));
+    body.append(price);
     const description = detail && (event.description || shown.description)
       ? node("p", shown.description || "", "radar-event-description")
       : null;

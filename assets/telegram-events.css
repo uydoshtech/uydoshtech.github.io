@@ -350,8 +350,20 @@
 }
 .radar-location-icon svg { stroke: currentColor; }
 .radar-event-price {
-  display: block;
+  display: flex;
+  align-items: center;
+  gap: 6px;
   font-size: 16px;
+}
+.radar-price-icon {
+  flex: 0 0 18px;
+  width: 18px;
+  height: 18px;
+}
+.radar-price-icon svg {
+  display: block;
+  width: 18px;
+  height: 18px;
 }
 .radar-event-card .radar-actions > a {
   background: #075985;

@@ -463,6 +463,10 @@ test('detail preserves full description as text and highlights paid prices',()=>
   const card=s.context.CityRadarUI.card({...event,description,price:{amount:50000,currency:'UZS'}},true);
   const nodes=descendants(card),text=nodes.find(e=>e.className==='radar-event-description');
   assert.equal(text.textContent,description);assert.equal(text.innerHTML,undefined);
-  assert.ok(nodes.find(e=>e.className==='radar-event-price radar-price-free'));
+  const price=nodes.find(e=>e.className==='radar-event-price radar-price-free');
+  assert.ok(price);
+  assert.equal(price.children.find(e=>e.className==='radar-price-icon')!=null,true);
+  assert.equal(price.children.find(e=>e.tag==='span'&&e.textContent)?.textContent,'50.000 UZS');
+  assert.equal(descendants(s.context.CityRadarUI.card({...event,price:{amount:1500000,currency:'UZS'}},false)).find(e=>e.textContent==='1.500.000 UZS')!=null,true);
   assert.equal(descendants(s.context.CityRadarUI.card({...event,description},false)).some(e=>e.className==='radar-event-description'),false);
 });
