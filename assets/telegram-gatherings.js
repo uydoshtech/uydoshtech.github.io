@@ -1,9 +1,9 @@
 (() => {
   const R=CityRadarUI,$=id=>document.getElementById(id),create=/\/create-gathering\.html$/.test(location.pathname);
   const copy={
-    ru:{title:'Собираю компанию',intro:'Придумай план — найдём тех, кто пойдёт с тобой.',name:'Название встречи',nameHint:'Мафия у меня дома',description:'Что будем делать?',descriptionHint:'Какая игра или куда идём? Что взять с собой? Не указывайте здесь точный домашний адрес.',category:'Категория',date:'Дата и время · Ташкент (UTC+5)',venue:'Район или публичное место',venueHint:'Ташкент, Юнусабад',private:'Точный адрес и детали для участников',privateHint:'Увидят только принятые участники.',capacity:'Всего мест, включая вас',price:'Стоимость участия, сум',priceHint:'0 — бесплатно, пусто — пока неизвестно',publish:'Опубликовать встречу',login:'Откройте Mini App в Telegram, чтобы создать встречу или подать заявку.',join:'Хочу с вами',pending:'Заявка отправлена. Ждём решения организатора.',approved:'Вы в компании! До встречи.',rejected:'Организатор отклонил заявку.',leave:'Отозвать заявку / выйти',closed:'Встреча завершена или удалена.',full:'Свободных мест пока нет',requests:'Заявки и участники',empty:'Заявок пока нет. Поделитесь ссылкой на встречу.',approve:'Принять',reject:'Отклонить',remove:'Убрать участника',confirmed:'Принят',waiting:'Ожидает',organizer:'Организатор',places:'Свободных мест',refresh:'Обновить',shared:'Ссылка скопирована',share:'Поделиться встречей',address:'Место встречи · для участников',removeConfirm:'Удалить встречу из афиши?',error:'Не удалось выполнить действие. Обновите страницу и попробуйте ещё раз.',saved:'Встреча удалена из афиши.',joinInfo:'Присоединение по заявке. Точный адрес откроется после одобрения.',edit:'Редактировать',editTitle:'Редактировать встречу',save:'Сохранить',cancel:'Отмена'},
-    en:{title:'Find your people',intro:'Make a plan and find someone to join you.',name:'Gathering title',nameHint:'Mafia night at my place',description:'What is the plan?',descriptionHint:'What will you play or where will you go? Keep your exact home address private.',category:'Category',date:'Date and time · Tashkent (UTC+5)',venue:'Area or public venue',venueHint:'Tashkent, Yunusabad',private:'Exact address and participant details',privateHint:'Only approved participants can see this.',capacity:'Total places, including you',price:'Price per person, UZS',priceHint:'0 = free; leave empty if unknown',publish:'Publish gathering',login:'Open the Mini App in Telegram to create a gathering or request to join.',join:'Count me in',pending:'Request sent. Waiting for the organizer.',approved:'You are in! See you there.',rejected:'The organizer declined your request.',leave:'Withdraw request / leave',closed:'This gathering has ended or been removed.',full:'No places available',requests:'Requests and participants',empty:'No requests yet. Share your gathering link.',approve:'Accept',reject:'Decline',remove:'Remove participant',confirmed:'Accepted',waiting:'Pending',organizer:'Organizer',places:'Places available',refresh:'Refresh',shared:'Link copied',share:'Share gathering',address:'Meeting place · participants only',removeConfirm:'Remove this gathering from the feed?',error:'Could not complete the action. Refresh and try again.',saved:'Gathering removed from the feed.',joinInfo:'The organizer approves requests. The exact address is shown after approval.',edit:'Edit',editTitle:'Edit gathering',save:'Save',cancel:'Cancel'},
-    uz:{title:'Birga boramiz',intro:'Reja tuzing va sizga qo‘shiladiganlarni toping.',name:'Uchrashuv nomi',nameHint:'Uyimda mafiya o‘yini',description:'Nima qilamiz?',descriptionHint:'Qaysi o‘yin yoki qayerga boramiz? Aniq uy manzilini bu yerga yozmang.',category:'Turkum',date:'Sana va vaqt · Toshkent (UTC+5)',venue:'Tuman yoki jamoat joyi',venueHint:'Toshkent, Yunusobod',private:'Aniq manzil va ishtirokchilar uchun tafsilotlar',privateHint:'Faqat tasdiqlangan ishtirokchilar ko‘radi.',capacity:'Jami joylar, siz bilan birga',price:'Ishtirok narxi, so‘m',priceHint:'0 — bepul, noma’lum bo‘lsa bo‘sh qoldiring',publish:'Uchrashuvni e’lon qilish',login:'Uchrashuv yaratish yoki ariza yuborish uchun Telegram Mini App’ni oching.',join:'Qo‘shilmoqchiman',pending:'Ariza yuborildi. Tashkilotchi javobini kuting.',approved:'Siz qabul qilindingiz!',rejected:'Tashkilotchi arizani rad etdi.',leave:'Arizani bekor qilish / chiqish',closed:'Uchrashuv tugagan yoki o‘chirilgan.',full:'Bo‘sh joy yo‘q',requests:'Arizalar va ishtirokchilar',empty:'Hozircha arizalar yo‘q. Havolani ulashing.',approve:'Qabul qilish',reject:'Rad etish',remove:'Ishtirokchini chiqarish',confirmed:'Qabul qilindi',waiting:'Kutilmoqda',organizer:'Tashkilotchi',places:'Bo‘sh joylar',refresh:'Yangilash',shared:'Havola nusxalandi',share:'Uchrashuvni ulashish',address:'Uchrashuv joyi · ishtirokchilar uchun',removeConfirm:'Uchrashuv afishadan o‘chirilsinmi?',error:'Amal bajarilmadi. Sahifani yangilab qayta urinib ko‘ring.',saved:'Uchrashuv afishadan o‘chirildi.',joinInfo:'Qo‘shilish ariza orqali. Aniq manzil tasdiqlangandan keyin ko‘rinadi.',edit:'Tahrirlash',editTitle:'Uchrashuvni tahrirlash',save:'Saqlash',cancel:'Bekor qilish'}
+    ru:{title:'Собираю компанию',intro:'Придумай план — найдём тех, кто пойдёт с тобой.',name:'Название встречи',nameHint:'Мафия у меня дома',description:'Что будем делать?',descriptionHint:'Какая игра или куда идём? Что взять с собой? Не указывайте здесь точный домашний адрес.',category:'Категория',date:'Дата и время · Ташкент (UTC+5)',venue:'Район или публичное место',venueHint:'Ташкент, Юнусабад',private:'Точный адрес и детали для участников',privateHint:'Увидят только принятые участники.',capacity:'Всего мест, включая вас',price:'Стоимость участия, сум',priceHint:'0 — бесплатно, пусто — пока неизвестно',publish:'Опубликовать встречу',login:'Откройте Mini App в Telegram, чтобы создать встречу или подать заявку.',join:'Хочу с вами',pending:'Заявка отправлена. Ждём решения организатора.',approved:'Вы в компании! До встречи.',rejected:'Организатор отклонил заявку.',leave:'Отозвать заявку / выйти',closed:'Встреча завершена или удалена.',full:'Свободных мест пока нет',requests:'Заявки и участники',empty:'Заявок пока нет. Поделитесь ссылкой на встречу.',approve:'Принять',reject:'Отклонить',remove:'Убрать участника',confirmed:'Принят',waiting:'Ожидает',organizer:'Организатор',places:'Свободных мест',refresh:'Обновить',shared:'Ссылка скопирована',share:'Поделиться встречей',address:'Место встречи · для участников',removeConfirm:'Удалить встречу из афиши?',error:'Не удалось выполнить действие. Обновите страницу и попробуйте ещё раз.',saved:'Встреча удалена из афиши.',joinInfo:'Присоединение по заявке. Точный адрес откроется после одобрения.',edit:'Редактировать',editTitle:'Редактировать встречу',save:'Сохранить',cancel:'Отмена',about:'Описание',people:'Участники',addressSearching:'Ищем адрес…',addressEmpty:'Адрес не найден'},
+    en:{title:'Find your people',intro:'Make a plan and find someone to join you.',name:'Gathering title',nameHint:'Mafia night at my place',description:'What is the plan?',descriptionHint:'What will you play or where will you go? Keep your exact home address private.',category:'Category',date:'Date and time · Tashkent (UTC+5)',venue:'Area or public venue',venueHint:'Tashkent, Yunusabad',private:'Exact address and participant details',privateHint:'Only approved participants can see this.',capacity:'Total places, including you',price:'Price per person, UZS',priceHint:'0 = free; leave empty if unknown',publish:'Publish gathering',login:'Open the Mini App in Telegram to create a gathering or request to join.',join:'Count me in',pending:'Request sent. Waiting for the organizer.',approved:'You are in! See you there.',rejected:'The organizer declined your request.',leave:'Withdraw request / leave',closed:'This gathering has ended or been removed.',full:'No places available',requests:'Requests and participants',empty:'No requests yet. Share your gathering link.',approve:'Accept',reject:'Decline',remove:'Remove participant',confirmed:'Accepted',waiting:'Pending',organizer:'Organizer',places:'Places available',refresh:'Refresh',shared:'Link copied',share:'Share gathering',address:'Meeting place · participants only',removeConfirm:'Remove this gathering from the feed?',error:'Could not complete the action. Refresh and try again.',saved:'Gathering removed from the feed.',joinInfo:'The organizer approves requests. The exact address is shown after approval.',edit:'Edit',editTitle:'Edit gathering',save:'Save',cancel:'Cancel',about:'Details',people:'People',addressSearching:'Looking up the address…',addressEmpty:'No address found'},
+    uz:{title:'Birga boramiz',intro:'Reja tuzing va sizga qo‘shiladiganlarni toping.',name:'Uchrashuv nomi',nameHint:'Uyimda mafiya o‘yini',description:'Nima qilamiz?',descriptionHint:'Qaysi o‘yin yoki qayerga boramiz? Aniq uy manzilini bu yerga yozmang.',category:'Turkum',date:'Sana va vaqt · Toshkent (UTC+5)',venue:'Tuman yoki jamoat joyi',venueHint:'Toshkent, Yunusobod',private:'Aniq manzil va ishtirokchilar uchun tafsilotlar',privateHint:'Faqat tasdiqlangan ishtirokchilar ko‘radi.',capacity:'Jami joylar, siz bilan birga',price:'Ishtirok narxi, so‘m',priceHint:'0 — bepul, noma’lum bo‘lsa bo‘sh qoldiring',publish:'Uchrashuvni e’lon qilish',login:'Uchrashuv yaratish yoki ariza yuborish uchun Telegram Mini App’ni oching.',join:'Qo‘shilmoqchiman',pending:'Ariza yuborildi. Tashkilotchi javobini kuting.',approved:'Siz qabul qilindingiz!',rejected:'Tashkilotchi arizani rad etdi.',leave:'Arizani bekor qilish / chiqish',closed:'Uchrashuv tugagan yoki o‘chirilgan.',full:'Bo‘sh joy yo‘q',requests:'Arizalar va ishtirokchilar',empty:'Hozircha arizalar yo‘q. Havolani ulashing.',approve:'Qabul qilish',reject:'Rad etish',remove:'Ishtirokchini chiqarish',confirmed:'Qabul qilindi',waiting:'Kutilmoqda',organizer:'Tashkilotchi',places:'Bo‘sh joylar',refresh:'Yangilash',shared:'Havola nusxalandi',share:'Uchrashuvni ulashish',address:'Uchrashuv joyi · ishtirokchilar uchun',removeConfirm:'Uchrashuv afishadan o‘chirilsinmi?',error:'Amal bajarilmadi. Sahifani yangilab qayta urinib ko‘ring.',saved:'Uchrashuv afishadan o‘chirildi.',joinInfo:'Qo‘shilish ariza orqali. Aniq manzil tasdiqlangandan keyin ko‘rinadi.',edit:'Tahrirlash',editTitle:'Uchrashuvni tahrirlash',save:'Saqlash',cancel:'Bekor qilish',about:'Tavsif',people:'Ishtirokchilar',addressSearching:'Manzil qidirilmoqda…',addressEmpty:'Manzil topilmadi'}
   };
   const t=key=>(copy[UyDosh.getLang?.()]||copy.ru)[key];
   const photoCopy={ru:{choose:'Добавить обложку',replace:'Заменить обложку',hint:'JPEG, PNG или WebP · до 8 МБ. Обложка видна всем.',error:'Не удалось загрузить обложку. Выберите JPEG, PNG или WebP до 8 МБ и попробуйте снова.',clear:'Убрать выбранную картинку'},en:{choose:'Add cover',replace:'Replace cover',hint:'JPEG, PNG or WebP · up to 8 MB. The cover is public.',error:'Could not upload the cover. Choose a JPEG, PNG or WebP up to 8 MB and try again.',clear:'Remove selected image'},uz:{choose:'Muqova qo‘shish',replace:'Muqovani almashtirish',hint:'JPEG, PNG yoki WebP · 8 MB gacha. Muqova hammaga ko‘rinadi.',error:'Muqova yuklanmadi. 8 MB gacha JPEG, PNG yoki WebP tanlab qayta urinib ko‘ring.',clear:'Tanlangan rasmni olib tashlash'}};
@@ -47,7 +47,7 @@
     });
     card.append(input,btn);
   }
-  let authenticated=false,busy=false,event=null;
+  let authenticated=false,busy=false,event=null,detailTab='about';
   const id=new URLSearchParams(location.search).get('id');
   const note=text=>{$('radar-status').textContent=text;};
   function decorateButton(b,icon,tone){
@@ -66,6 +66,67 @@
     catch{note(t('error'));}
     finally{busy=false;buttons.forEach(b=>b.disabled=false);}
   }
+  function attachAddressSuggestions(input){
+    input.autocomplete='off';
+    input.setAttribute('autocorrect','off');
+    input.setAttribute('autocapitalize','off');
+    input.spellcheck=false;
+    const parent=input.parentElement;
+    if(!parent?.insertBefore||typeof UyDosh.fetchGeosuggest!=='function')return;
+    const wrap=R.node('div',null,'radar-address');
+    const panel=R.node('div',null,'radar-address-suggestions');
+    panel.hidden=true;
+    parent.insertBefore(wrap,input);
+    wrap.append(input,panel);
+    let timer=0,requestId=0,items=[],session='';
+    const token=()=>{
+      if(!session){
+        const bytes=crypto.getRandomValues(new Uint8Array(16));
+        session=Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('');
+      }
+      return session;
+    };
+    const hide=()=>{panel.hidden=true;panel.replaceChildren();};
+    const escape=value=>UyDosh.escapeHtml?UyDosh.escapeHtml(String(value??'')):String(value??'');
+    const paint=(next,{loading=false,empty=false}={})=>{
+      items=next;
+      if(document.activeElement!==input)return hide();
+      if(loading)panel.innerHTML=`<div class="radar-address-status">${escape(t('addressSearching'))}</div>`;
+      else if(empty)panel.innerHTML=`<div class="radar-address-status">${escape(t('addressEmpty'))}</div>`;
+      else panel.innerHTML=next.map((item,index)=>`<button type="button" class="radar-address-suggestion" data-address-suggestion="${index}">${UyDosh.iconPin?.()||''}<span class="radar-address-copy"><span class="radar-address-title">${escape(item.displayText)}</span>${item.subtitle?`<span class="radar-address-subtitle">${escape(item.subtitle)}</span>`:''}</span></button>`).join('');
+      panel.hidden=!loading&&!empty&&!next.length;
+    };
+    const search=async()=>{
+      const query=input.value.trim();
+      const ticket=++requestId;
+      if(query.length<2)return hide();
+      paint([],{loading:true});
+      try{
+        const data=await UyDosh.fetchGeosuggest({text:query,sessionToken:token(),lang:UyDosh.getLang?.()||'ru',results:6});
+        if(ticket!==requestId)return;
+        const parsed=(Array.isArray(data?.results)?data.results:[]).flatMap(item=>{
+          const displayText=String(item?.address?.formatted_address||item?.title?.text||'').trim();
+          const subtitle=String(item?.subtitle?.text||'').trim();
+          return displayText?[{displayText,subtitle}]:[];
+        });
+        paint(parsed,{empty:!parsed.length});
+      }catch{if(ticket===requestId)hide();}
+    };
+    input.addEventListener('input',()=>{clearTimeout(timer);timer=setTimeout(search,350);});
+    input.addEventListener('focus',()=>{if(input.value.trim().length>=2)search();});
+    input.addEventListener('blur',()=>{setTimeout(hide,180);});
+    panel.addEventListener('mousedown',event=>event.preventDefault());
+    panel.addEventListener('click',event=>{
+      const button=event.target.closest?.('[data-address-suggestion]');
+      if(!button)return;
+      const item=items[Number(button.dataset.addressSuggestion)];
+      if(!item)return;
+      input.value=item.displayText;
+      session='';
+      hide();
+      UyDosh.haptic?.selection?.();
+    });
+  }
   function form(){
     const wrap=R.node('section',null,'radar-card');
     wrap.append(R.node('h1',t('title')),R.node('p',t('intro')));
@@ -81,8 +142,8 @@
     const description=field(t('description'),'textarea',null,3000,t('descriptionHint'));description.required=true;description.minLength=10;
     const category=field(t('category'),'select');for(const c of R.categories){const o=R.node('option',R.category(c));o.value=c;category.append(o);}category.value='board_games_and_social';
     const date=field(t('date'),'input','datetime-local');date.required=true;
-    const venue=field(t('venue'),'input','text',200,t('venueHint'));venue.required=true;venue.minLength=2;
-    const privateLocation=field(t('private'),'textarea',null,500,t('privateHint'));
+    const venue=field(t('venue'),'input','text',200,t('venueHint'));venue.required=true;venue.minLength=2;attachAddressSuggestions(venue);
+    const privateLocation=field(t('private'),'textarea',null,500,t('privateHint'));attachAddressSuggestions(privateLocation);
     const capacity=field(t('capacity'),'input','number');capacity.min=2;capacity.max=50;capacity.step=1;capacity.value=6;capacity.required=true;
     const price=field(t('price'),'input','number');price.min=0;price.max=1000000000;price.step='any';price.placeholder=t('priceHint');
     f.append(R.node('p',t('joinInfo'),'radar-muted'));
@@ -138,8 +199,8 @@
     for(const c of R.categories){const o=R.node('option',R.category(c));o.value=c;category.append(o);}
     if(R.categories.includes(source.category))category.value=source.category;
     const date=field(t('date'),'input','datetime-local');date.required=true;date.value=String(source.starts_at||'').slice(0,16);
-    const venue=field(t('venue'),'input','text',200,t('venueHint'));venue.required=true;venue.minLength=2;venue.value=source.venue||'';
-    const privateLocation=field(t('private'),'textarea',null,500,t('privateHint'));privateLocation.value=source.private_location||'';
+    const venue=field(t('venue'),'input','text',200,t('venueHint'));venue.required=true;venue.minLength=2;venue.value=source.venue||'';attachAddressSuggestions(venue);
+    const privateLocation=field(t('private'),'textarea',null,500,t('privateHint'));privateLocation.value=source.private_location||'';attachAddressSuggestions(privateLocation);
     const taken=Math.max(0,Number(source.capacity)-1-Number(source.spots_left));
     const capacity=field(t('capacity'),'input','number');capacity.min=Math.max(2,taken+1);capacity.max=50;capacity.step=1;capacity.required=true;capacity.value=source.capacity??6;
     const price=field(t('price'),'input','number');price.min=0;price.max=1000000000;price.step='any';price.placeholder=t('priceHint');
@@ -284,40 +345,69 @@
     if(event.can_manage&&!event.requests?.length)section.append(R.node('p',t('empty'),'group-section-status'));
     return section;
   }
+  function detailTabButton(key,label,iconName){
+    const tab=R.node('button',null,'view-tab');
+    tab.type='button';
+    tab.dataset.gatheringTab=key;
+    tab.setAttribute('role','tab');
+    tab.setAttribute('aria-selected',String(detailTab===key));
+    tab.setAttribute('data-haptic','selection');
+    const icon=R.node('span',null,'view-tab-icon');
+    icon.setAttribute('aria-hidden','true');
+    icon.innerHTML=UyDosh.iconChrome?.(iconName)||'';
+    tab.append(icon,R.node('span',label));
+    tab.addEventListener('click',()=>{
+      if(detailTab===key)return;
+      detailTab=key;
+      UyDosh.haptic?.selection?.();
+      render();
+    });
+    return tab;
+  }
   function render(){
-    const panel=R.node('section');
-    const card=R.card(event,true);panel.append(card);
+    const panel=R.node('section','','gathering-detail');
+    const tabs=R.node('div',null,'view-tabs gathering-tabs');
+    tabs.setAttribute('role','tablist');
+    tabs.append(detailTabButton('about',t('about'),'list'),detailTabButton('people',t('people'),'users'));
+    const about=R.node('div',null,'gathering-tab');
+    const people=R.node('div',null,'gathering-tab');
+    about.hidden=detailTab!=='about';
+    people.hidden=detailTab!=='people';
+    const card=R.card(event,true);about.append(card);
     if(event.is_owner&&event.status==='published')coverEdit(card);
-    if(event.private_location)panel.append(R.node('h2',t('address')),R.node('p',event.private_location,'radar-gathering-description'));
+    if(event.private_location)about.append(R.node('h2',t('address')),R.node('p',event.private_location,'radar-gathering-description'));
     const open=event.status==='published'&&Date.parse(event.starts_at)>Date.now();
-    panel.append(peopleBlock(open));
+    people.append(peopleBlock(open));
     const actions=R.node('div',null,'radar-actions');
-    if(!open)panel.append(R.node('p',t('closed')));
-    else if(!authenticated)panel.append(R.node('p',t('login')));
+    if(!open)about.append(R.node('p',t('closed')));
+    else if(!authenticated)about.append(R.node('p',t('login')));
     else if(!event.is_owner){
       if(['pending','approved'].includes(event.my_status)){
-        panel.append(R.node('p',t(event.my_status)));
+        about.append(R.node('p',t(event.my_status)));
         actions.append(button(t('leave'),()=>mutate(`/${id}/leave`,{}),'','personMinus','red'));
-      }else if(event.my_status==='rejected')panel.append(R.node('p',t('rejected')));
-      else if(event.spots_left>0){panel.append(R.node('p',t('joinInfo')));actions.append(button(t('join'),()=>mutate(`/${id}/join`,{}),'','users','purple'));}
-      else panel.append(R.node('p',t('full')));
+      }else if(event.my_status==='rejected')about.append(R.node('p',t('rejected')));
+      else if(event.spots_left>0){about.append(R.node('p',t('joinInfo')));actions.append(button(t('join'),()=>mutate(`/${id}/join`,{}),'','users','purple'));}
+      else about.append(R.node('p',t('full')));
     }
-    if(event.conversation_id){
-      const href=UyDosh.chatPageUrl(event.conversation_id,{backTo:`${location.pathname}${location.search}`});
-      const chat=decorateButton(R.node('a',UyDosh.t('detail.group.openChat'),'radar-event-chat'),'chatBubble','purple');
-      chat.href=href;
-      actions.append(chat);
-    }
-    if(actions.childElementCount)panel.append(actions);
-    if(event.is_owner&&event.status==='published')panel.append(button(t('edit'),()=>editForm(),'radar-edit-event','pencil','blue'));
+    if(actions.childElementCount)about.append(actions);
+    if(event.is_owner&&event.status==='published')about.append(button(t('edit'),()=>editForm(),'radar-edit-event','pencil','blue'));
     if(event.can_delete||event.can_manage){
-      if(event.status==='published')panel.append(button(R.t('deleteEvent'),async()=>{
+      if(event.status==='published')about.append(button(R.t('deleteEvent'),async()=>{
         if(busy||!confirm(t('removeConfirm')))return;busy=true;
         try{await UyDosh.communityEvent(`/${id}/withdraw`,{method:'POST',body:{expected_revision:event.revision}});event=null;$('radar-list').replaceChildren();note(t('saved'));}
         catch{note(t('error'));}finally{busy=false;}
       },'radar-delete-event','trash','red'));
     }
-    panel.append(button(t('share'),async()=>{try{await navigator.clipboard.writeText(location.href);note(t('shared'));}catch{note(location.href);}},'radar-share-event','share','purple'));
+    about.append(button(t('share'),async()=>{try{await navigator.clipboard.writeText(location.href);note(t('shared'));}catch{note(location.href);}},'radar-share-event','share','purple'));
+    if(event.conversation_id){
+      const href=UyDosh.chatPageUrl(event.conversation_id,{backTo:`${location.pathname}${location.search}`});
+      const chat=decorateButton(R.node('a',UyDosh.t('detail.group.openChat'),'radar-event-chat'),'chatBubble','purple');
+      chat.href=href;
+      const chatRow=R.node('div',null,'radar-actions');
+      chatRow.append(chat);
+      people.append(chatRow);
+    }
+    panel.append(tabs,about,people);
     $('radar-list').replaceChildren(panel);
   }
   async function load(){

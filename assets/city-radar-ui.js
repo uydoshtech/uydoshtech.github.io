@@ -577,6 +577,7 @@ window.CityRadarUI = (() => {
     }
     body.append(heading);
     const mapQuery = detail ? eventMapQuery(event) : "";
+    let locationNode = null;
     if (mapQuery) {
       const panel = node("details", null, "radar-event-map");
       const summary = node("summary");
@@ -603,7 +604,7 @@ window.CityRadarUI = (() => {
         panel.dataset.loaded = "1";
         mountEventMap(canvas, mapQuery);
       });
-      body.append(panel);
+      locationNode = panel;
     } else {
       const venue = node("p", null, "radar-event-venue");
       const venueText = event.venue || t("venue");
@@ -614,8 +615,9 @@ window.CityRadarUI = (() => {
         venue.append(pin);
       }
       venue.append(node("span", venueText));
-      body.append(venue);
+      locationNode = venue;
     }
+    if (!detail && locationNode) body.append(locationNode);
     if (event.announcement_status === "rescheduled")
       body.append(node("p", t("rescheduled"), "radar-tag"));
     if (detail && event.ends_at)
@@ -635,7 +637,7 @@ window.CityRadarUI = (() => {
     priceIcon.setAttribute("aria-hidden", "true");
     priceIcon.innerHTML = UyDosh.iconChrome?.("banknote") || "";
     price.append(priceIcon, node("span", eventPriceText(event.price)));
-    body.append(price);
+    if (!detail) body.append(price);
     const description = detail && (event.description || shown.description)
       ? node("p", null, "radar-event-description")
       : null;
@@ -648,6 +650,10 @@ window.CityRadarUI = (() => {
       translationStatus.setAttribute("role", "status");
       translationStatus.hidden = true;
       body.append(translationStatus);
+    }
+    if (detail) {
+      body.append(price);
+      if (locationNode) body.append(locationNode);
     }
     if (detail && (event.title || event.description)) {
       const languages = node("div", null, "radar-event-languages");

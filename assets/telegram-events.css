@@ -756,6 +756,9 @@
 
 .radar-company-label { color: #c084fc; font-size: 13px; font-weight: 600; margin-bottom: 0; }
 
+.gathering-tabs { margin: 0 0 14px; }
+.gathering-tab[hidden] { display: none !important; }
+.gathering-tab .group-section { margin-top: 0; }
 .radar-page .group-section {
   --accent: #22c55e;
   border-radius: 14px;
@@ -885,7 +888,46 @@
 .radar-photo-picker input[hidden], .radar-photo-picker [hidden] { display: none; }
 .radar-photo-picker p { flex-basis: 100%; margin: 0; font-size: 13px; }
 .radar-photo-preview { width: 100%; max-height: 240px; object-fit: contain; border-radius: 12px; background: var(--card); }
-.radar-event-description { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.6; margin: 20px 0; }
+.radar-event-description { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.6; margin: 16px 0 8px; }
+.radar-card-body > .radar-event-price { margin-top: 4px; }
+.radar-card-body > .radar-event-map { margin: 16px 0 0; }
+.radar-address { position: relative; }
+.radar-address-suggestions {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(100% + 4px);
+  z-index: 30;
+  max-height: 240px;
+  overflow: auto;
+  background: var(--bg);
+  border: 1px solid var(--stroke);
+  border-radius: 12px;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.28);
+}
+.radar-address-suggestions[hidden] { display: none !important; }
+.radar-page .radar-address-suggestion {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  width: 100%;
+  min-height: 0;
+  margin: 0;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 0;
+  border-top: 1px solid var(--stroke);
+  background: transparent;
+  color: var(--fg);
+  text-align: left;
+  font-size: 14px;
+}
+.radar-page .radar-address-suggestion:first-child { border-top: 0; }
+.radar-page .radar-address-suggestion:active { background: rgba(127, 127, 127, 0.12); }
+.radar-address-copy { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.radar-address-title { font-weight: 600; overflow-wrap: anywhere; }
+.radar-address-subtitle { color: var(--muted); font-size: 12px; font-weight: 500; }
+.radar-address-status { padding: 12px; text-align: center; color: var(--muted); font-size: 13px; }
 .radar-telegram-mention {
   color: var(--brand2, #60a5fa);
   font-weight: 600;

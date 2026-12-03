@@ -400,6 +400,21 @@ test("detail keeps a collapsed map for the event address", () => {
   );
 });
 
+test("event detail puts the price under the description and the place under that", () => {
+  const card = setup().context.CityRadarUI.card({
+    ...event,
+    description: "Играем дома",
+    venue: "Учтепа 26",
+    price: { amount: 0, currency: "UZS" },
+  }, true);
+  const body = descendants(card).find((node) => String(node.className).includes("radar-card-body"));
+  const index = (className) => body.children.findIndex((node) => String(node.className).includes(className));
+  const descriptionAt = index("radar-event-description");
+  const priceAt = index("radar-event-price");
+  const mapAt = index("radar-event-map");
+  assert.ok(descriptionAt >= 0 && descriptionAt < priceAt && priceAt < mapAt);
+});
+
 test("detail registration button uses a website instead of a Telegram link", () => {
   const ui = setup().context.CityRadarUI;
   const anchors = (card) => descendants(card).filter((node) => node.tag === "a" && String(node.className).includes("radar-icon-action"));
@@ -574,4 +589,37 @@ test("the organizer can edit the gathering and a guest cannot", async () => {
   s.calls[3].resolve({ ...detail, title: "DOTA вечером", revision: 4 });
   await saving;
   assert.equal(descendants(s.el("radar-list")).some((node) => node.textContent === "DOTA вечером"), true);
+});
+
+test("gathering detail keeps participants and the group chat on the second tab", async () => {
+  const s = setup({ gathering: true });
+  s.context.UyDosh.t = (key) => (key === "detail.group.openChat" ? "Групповой чат" : key);
+  s.context.UyDosh.chatPageUrl = (chatId) => `/telegram/chat.html?id=${chatId}`;
+  await tick();
+  s.calls[0].resolve({
+    ...event,
+    title: "DOTA по сетке",
+    description: "Играем в Доту дома.",
+    starts_at: "2026-12-25T19:00:00+05:00",
+    venue: "Учтепа 26",
+    status: "published",
+    is_owner: true,
+    can_manage: true,
+    conversation_id: 22,
+    requests: [{ user_id: 2, name: "Vano", status: "approved" }],
+  });
+  await tick();
+  const nodes = () => descendants(s.el("radar-list"));
+  const panels = () => nodes().filter((node) => String(node.className).split(/\s+/).includes("gathering-tab"));
+  assert.equal(panels()[0].hidden, false);
+  assert.equal(panels()[1].hidden, true);
+  assert.equal(nodes().some((node) => node.textContent === "DOTA по сетке"), true);
+  assert.equal(nodes().some((node) => node.textContent === "Vano"), true);
+  nodes().find((node) => node.dataset.gatheringTab === "people").handlers.click();
+  const after = descendants(s.el("radar-list"));
+  const shown = after.filter((node) => String(node.className).split(/\s+/).includes("gathering-tab"));
+  assert.equal(shown[0].hidden, true);
+  assert.equal(shown[1].hidden, false);
+  assert.equal(after.some((node) => node.textContent === "Групповой чат"), true);
+  assert.equal(after.find((node) => String(node.className).split(/\s+/).includes("radar-event-chat")).href, "/telegram/chat.html?id=22");
 });
