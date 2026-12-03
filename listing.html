@@ -25,7 +25,7 @@
 
     <link rel="stylesheet" href="assets/loading-spinner.css?v=20261001-small-spinner" />
 
-    <link rel="stylesheet" href="assets/listing-detail.css?v=20261127-group-organizer" />
+    <link rel="stylesheet" href="assets/listing-detail.css?v=20261203-tg-back" />
     <link rel="stylesheet" href="assets/landlord-invite.css?v=20261001-invite-btn-icons" />
     <link rel="stylesheet" href="assets/listing-rating.css?v=20261002-summary-names" />
   </head>
@@ -85,23 +85,8 @@
 
     <div id="detail-contact-bar" class="detail-contact-bar" hidden aria-hidden="true"></div>
 
-    <!-- Mini App only — extra always-visible way back to the feed alongside the
-         Telegram header BackButton, kept clear of the sticky contact bar above
-         (see .detail-back-fab / html.has-detail-contact in listing-detail.css). -->
-    <button
-      type="button"
-      id="detail-back-fab"
-      class="detail-back-fab"
-      hidden
-      data-icon="chevronLeft"
-      data-i18n="create.back"
-      data-i18n-attr="aria-label"
-      aria-label="Back"
-    ></button>
-
-    <!-- Admin-only "Edit (admin)" FAB — icon-only, stacked directly above
-         detail-back-fab (see .detail-admin-edit-fab in listing-detail.css
-         and its bind/show logic in listing-detail.js). -->
+    <!-- Admin-only "Edit (admin)" FAB — icon-only (see .detail-admin-edit-fab
+         in listing-detail.css and its bind/show logic in listing-detail.js). -->
     <button
       type="button"
       id="detail-admin-edit-fab"
@@ -138,6 +123,6 @@
     <script src="assets/listing-detail-discovery.js?v=20261002-contact-row" defer></script>
     <script src="assets/listing-detail-home.js?v=20261002-home-btn-icon" defer></script>
     <script src="assets/landlord-invite.js?v=20261001-invite-btn-icons" defer></script>
-    <script src="assets/listing-detail.js?v=20261127-group-organizer" defer></script>
+    <script src="assets/listing-detail.js?v=20261203-tg-back" defer></script>
   </body>
 </html>

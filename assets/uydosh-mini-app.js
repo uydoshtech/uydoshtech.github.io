@@ -1258,6 +1258,8 @@ function syncMiniAppBackButton() {
     /\/telegram\/hostel-create\.html$/i.test(path) ||
     /\/telegram\/admin-(?:users|locations|events)\.html$/i.test(path) ||
     /\/telegram\/event\.html$/i.test(path) ||
+    /\/telegram\/gathering\.html$/i.test(path) ||
+    /\/telegram\/create-gathering\.html$/i.test(path) ||
     /\/telegram\/concierge\.html$/i.test(path) ||
     (/\/telegram\/account\.html$/i.test(path) && hasBack);
   try {

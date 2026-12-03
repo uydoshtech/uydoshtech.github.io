@@ -419,10 +419,8 @@
   async function startHistory(root, telegramUserId) {
     const status = root.querySelector("[data-admin-status]");
     const list = root.querySelector("[data-admin-list]");
-    const back = root.querySelector("[data-admin-back]");
     const title = root.querySelector("h1");
     const shell = root.querySelector("[data-admin-history]");
-    if (back) back.hidden = true;
     list.hidden = true;
     document.body.classList.add("admin-history-open");
 

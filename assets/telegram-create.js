@@ -132,7 +132,6 @@ const stepTitleEl = document.getElementById('step-title');
 const progressEl = document.getElementById('progress');
 const formErrorEl = document.getElementById('form-error');
 const wizardFooterEl = document.getElementById('wizard-footer');
-const wizardBackBtn = document.getElementById('wizard-back');
 const wizardNextBtn = document.getElementById('wizard-next');
 const wizardNextLabelEl = document.getElementById('wizard-next-label');
 const wizardNextIconEl = document.getElementById('wizard-next-icon');
@@ -887,8 +886,7 @@ function updateTelegramBackButton() {
     webApp.BackButton.hide();
     return;
   }
-  if (state.step <= 0) webApp.BackButton.show();
-  else webApp.BackButton.hide();
+  webApp.BackButton.show();
 }
 
 function updateWizardFooter() {
@@ -902,11 +900,9 @@ function updateWizardFooter() {
 
   wizardFooterEl.hidden = false;
   const lang = UyDosh.getLang();
-  const isFirst = state.step <= 0;
   const isLast = state.step >= STEP_COUNT - 1;
 
-  wizardBackBtn.hidden = isFirst;
-  wizardNextBtn.classList.toggle('full', isFirst);
+  wizardNextBtn.classList.add('full');
 
   const isEdit = Boolean(state.editingListingId);
   const nextKey = state.submitting
@@ -917,7 +913,6 @@ function updateWizardFooter() {
   wizardNextLabelEl.textContent = UyDosh.t(nextKey, lang);
   wizardNextLabelEl.removeAttribute('data-i18n');
 
-  wizardBackBtn.disabled = state.submitting;
   wizardNextBtn.disabled = state.submitting || state.form.listingTypeId === null || (state.step === 0 && (state.form.locationMode === LOCATION_MODE_RADIUS || state.form.locationMode === LOCATION_MODE_UNIVERSITY) && !state.searchAreaMapReady);
   wizardNextSpinnerEl.hidden = !state.submitting;
   wizardNextIconEl.hidden = state.submitting || isLast;
@@ -3979,9 +3974,9 @@ function goNext() {
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
-// Shared by the DOM "Back" button (which opts out of the auto tap-feedback
-// binder via data-haptic="none" to avoid a double buzz) and Telegram's native
-// BackButton (not a DOM element, so it needs this explicit call).
+// Telegram's header BackButton is not a DOM element, so the haptic has to be
+// fired here. On the first step it leaves the wizard; after that it returns
+// to the previous step.
 function goBack() {
   if (state.dictationState === 'recording') cancelActiveDictation();
   haptic();
@@ -4034,10 +4029,6 @@ async function boot() {
     updateWizardFooter();
   });
 
-  wizardBackBtn.addEventListener('click', () => {
-    if (state.submitting || state.step <= 0) return;
-    goBack();
-  });
   wizardNextBtn.addEventListener('click', () => {
     if (state.submitting) return;
     goNext();
@@ -4046,7 +4037,8 @@ async function boot() {
   const webApp = tg();
   hideTelegramMainButton();
   webApp?.BackButton?.onClick(() => {
-    if (state.step <= 0) goBack();
+    if (state.submitting) return;
+    goBack();
   });
 
   const initData = UyDosh.getTelegramInitData();

@@ -261,5 +261,12 @@
   }
   $('radar-retry').addEventListener('click',load);
   document.addEventListener('uydosh:langchange',()=>{if(!create)load();});
-  (async()=>{UyDosh.initTelegramMiniApp?.();try{authenticated=!!await UyDosh.ensureTelegramMiniAppSession?.();}catch{}await load();})();
+  (async()=>{
+    UyDosh.initTelegramMiniApp?.();
+    const back=window.Telegram?.WebApp?.BackButton;
+    back?.show();
+    back?.onClick(()=>{location.href='/telegram/events.html';});
+    try{authenticated=!!await UyDosh.ensureTelegramMiniAppSession?.();}catch{}
+    await load();
+  })();
 })();

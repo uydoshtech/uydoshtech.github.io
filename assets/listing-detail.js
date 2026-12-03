@@ -44,24 +44,6 @@
         });
       }
 
-      // Floating "back" button — an extra, always-visible way back alongside
-      // the Telegram header BackButton above (some clients make the header
-      // easy to miss once you've scrolled into a long description). Mirrors
-      // the header BackButton's own handler exactly, including the room-scan
-      // overlay guard. Kept clear of the sticky contact bar via
-      // html.has-detail-contact in listing-detail.css, not JS.
-      const detailBackFabEl = document.getElementById('detail-back-fab');
-      if (UyDosh.isMiniApp() && detailBackFabEl) {
-        detailBackFabEl.addEventListener('click', () => {
-          if (typeof closeRoomScanFullscreenIfOpen === 'function' && closeRoomScanFullscreenIfOpen()) return;
-          location.href = UyDosh.miniAppBackTargetFromUrl();
-        });
-      }
-      function setDetailBackFabShown(shown) {
-        if (!detailBackFabEl || !UyDosh.isMiniApp()) return;
-        detailBackFabEl.hidden = !shown;
-      }
-
       // Owner-only "views" toolbar (see `ownerToolbarHtml`/`loadOwnerViewCount`) needs
       // the viewer's own app user id up front — resolved as a side effect of
       // establishing the Mini App session, which also lets the fetch below carry a
@@ -72,7 +54,7 @@
       }
 
       const detailContactBarEl = document.getElementById('detail-contact-bar');
-      // Admin-only "Edit (admin)" FAB — icon-only, stacked above detail-back-fab
+      // Admin-only "Edit (admin)" FAB — icon-only
       // (see .detail-admin-edit-fab in listing-detail.css). Independent of the
       // contact bar below: shown whenever the viewer is an admin who isn't the
       // owner, regardless of whether the listing has contact info to show there.
@@ -237,7 +219,6 @@
 
 
       function renderNotFound() {
-        setDetailBackFabShown(false);
         hideDetailContactBar();
         rootEl.innerHTML = `
           <div class="status-page">
@@ -248,7 +229,6 @@
       }
 
       function renderError(retry) {
-        setDetailBackFabShown(false);
         hideDetailContactBar();
         rootEl.innerHTML = `
           <div class="status-page">
@@ -587,7 +567,6 @@
           loadCompatibilityTile(l, isOwner);
         }
         if (isMiniApp) loadGroupJoinRequests();
-        setDetailBackFabShown(true);
         mountLandlordInviteBanner(l);
       }
 
@@ -697,7 +676,6 @@
           else renderError(() => {
             // Branded spinner (same as the initial load) instead of a plain
             // "Loading…" text line while the retry is in flight.
-            setDetailBackFabShown(false);
             rootEl.innerHTML = `<div class="detail-loading" role="status" aria-busy="true" aria-live="polite">
               <span class="loading-spinner" aria-hidden="true"></span>
               <p class="detail-loading-label">${UyDosh.escapeHtml(UyDosh.t('detail.loading'))}</p>
