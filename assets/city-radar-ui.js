@@ -450,6 +450,22 @@ window.CityRadarUI = (() => {
         /* Text-only card when a cover is unavailable. */
       }
     }
+    if (!detail && event.source_kind === "community") {
+      const handle = String(event.owner_telegram_username || "").trim().replace(/^@+/, "");
+      const avatar = node("span", null, "radar-event-owner");
+      avatar.setAttribute("aria-hidden", "true");
+      avatar.innerHTML = UyDosh.iconChrome?.("person") || "";
+      const photo = handle && UyDosh.telegramAvatarUrl?.(handle);
+      if (photo) {
+        const img = node("img");
+        img.alt = "";
+        img.referrerPolicy = "no-referrer";
+        img.src = photo;
+        img.addEventListener("error", () => img.remove());
+        avatar.append(img);
+      }
+      el.append(avatar);
+    }
     const body = node("div", null, "radar-card-body");
     el.append(body);
     const textState = detail ? eventTextState(event) : null;

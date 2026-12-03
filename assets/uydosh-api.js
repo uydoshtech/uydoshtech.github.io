@@ -1859,7 +1859,7 @@ function fetchListingsForMap({
   return fetchJson("/listings/map", params);
 }
 
-const ASSET_CACHE_VERSION = window.UYDOSH_BUILD?.id || "20260930-pin-repaint";
+const ASSET_CACHE_VERSION = window.UYDOSH_BUILD?.id || "20261203-event-pins";
 const classicScriptLoads = new Map();
 
 function assetScriptUrl(fileName) {

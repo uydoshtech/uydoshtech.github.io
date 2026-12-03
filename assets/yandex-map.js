@@ -1250,7 +1250,7 @@
   }
 
   function placemarkIconOptions(pin, visualCtx = pinVisualContext()) {
-    const customIcon = window.UyDosh?.createMapPinIcon?.(pin, visualCtx);
+    const customIcon = pin.plainIcon ? null : window.UyDosh?.createMapPinIcon?.(pin, visualCtx);
     const interaction = mapObjectInteractionOptions();
     if (customIcon?.href) {
       return {
@@ -1265,13 +1265,14 @@
     return {
       ...interaction,
       preset: 'islands#circleIcon',
-      iconColor: pinColor(pin.listing_type_id),
+      iconColor: pin.iconColor || pinColor(pin.listing_type_id),
       zIndex: isPinSelected(pin, visualCtx) ? 1000 : 100,
     };
   }
 
   function groupPlacemarkIconOptions(group, visualCtx = pinVisualContext()) {
-    const customIcon = window.UyDosh?.createMapGroupPinIcon?.(group, visualCtx);
+    const plain = group.pins.every((pin) => pin.plainIcon);
+    const customIcon = plain ? null : window.UyDosh?.createMapGroupPinIcon?.(group, visualCtx);
     const interaction = mapObjectInteractionOptions();
     if (customIcon?.href) {
       return {
@@ -1283,11 +1284,18 @@
         zIndex: customIcon.zIndex ?? (isGroupSelected(group, visualCtx) ? 1000 : 100),
       };
     }
-    return {
-      ...interaction,
-      preset: 'islands#blueCircleIcon',
-      zIndex: isGroupSelected(group, visualCtx) ? 1000 : 100,
-    };
+    return plain
+      ? {
+          ...interaction,
+          preset: 'islands#circleIcon',
+          iconColor: group.pins[0]?.iconColor || '#7c3aed',
+          zIndex: isGroupSelected(group, visualCtx) ? 1000 : 100,
+        }
+      : {
+          ...interaction,
+          preset: 'islands#blueCircleIcon',
+          zIndex: isGroupSelected(group, visualCtx) ? 1000 : 100,
+        };
   }
 
   // Yandex's `islands#*Icon` preset family (used below for `standardIcon`) renders a
@@ -1931,7 +1939,7 @@
     return count > 999 ? '999+' : String(count);
   }
 
-  function attachResultsCountTile(container, total) {
+  function attachResultsCountTile(container, total, iconSvg = RESULTS_COUNT_ICON_SVG) {
     if (!container) return;
     const existing = container.querySelector(`.${RESULTS_COUNT_TILE_CLASS}`);
     const count = Number(total);
@@ -1951,7 +1959,7 @@
       tile.setAttribute('role', 'status');
       container.appendChild(tile);
     }
-    tile.innerHTML = `${RESULTS_COUNT_ICON_SVG}<span>${resultsCountLabel(count)}</span>`;
+    tile.innerHTML = `${iconSvg || RESULTS_COUNT_ICON_SVG}<span>${resultsCountLabel(count)}</span>`;
     tile.setAttribute(
       'aria-label',
       window.UyDosh?.t?.('map.resultsCountAria')?.replace('{count}', String(count)) ??
@@ -2195,7 +2203,7 @@
       }
       const pin = group.pins[0];
       const listingId = Number(pin.id);
-      if (listingId <= 0) continue;
+      if (!Number.isFinite(listingId) || listingId <= 0) continue;
       features.push({
         type: 'Feature',
         id: listingId,
@@ -3058,6 +3066,7 @@
     initialMetroLayerMode = 'off',
     initialDistrictLayerVisible = false,
     showLayerControls = true,
+    resultsCountIconSvg = null,
     onMetroLayerModeChange,
     onDistrictLayerVisibleChange,
     // Caller-supplied "is this call still the latest user action" check (see
@@ -3184,7 +3193,7 @@
       onUnavailable: onLocationUnavailable,
       onResolved: onLocationResolved,
     });
-    attachResultsCountTile(container, total ?? validPins.length);
+    attachResultsCountTile(container, total ?? validPins.length, resultsCountIconSvg);
     if (showLayerControls) attachLayerControls(container, mapInstance, {
       onMetroModeChange: onMetroLayerModeChange,
       onDistrictVisibleChange: onDistrictLayerVisibleChange,

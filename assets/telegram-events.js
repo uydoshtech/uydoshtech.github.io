@@ -166,10 +166,23 @@
     }
     await Promise.all(Array.from({ length: Math.min(4, unique.length) }, worker));
     if (ticket !== mapGeneration || view !== "map") return;
-    const pins = queries.flatMap((item) => {
+    const EVENT_PIN_COLOR = "#7c3aed";
+    const EVENT_COUNT_ICON = `<svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <rect x="4" y="5" width="16" height="15" rx="2" stroke="currentColor" stroke-width="2"></rect>
+      <path d="M8 3.5V7M16 3.5V7M4 10h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path>
+    </svg>`;
+    const pins = [];
+    for (const item of queries) {
       const point = points.get(item.query);
-      return point ? [{ ...point, href: eventHref(item.event) }] : [];
-    });
+      if (!point) continue;
+      pins.push({
+        id: pins.length + 1,
+        ...point,
+        href: eventHref(item.event),
+        plainIcon: true,
+        iconColor: EVENT_PIN_COLOR,
+      });
+    }
     try {
       const mapModule = window.UyDoshMap || await UyDosh.loadYandexMapModule();
       if (ticket !== mapGeneration || view !== "map") return;
@@ -177,6 +190,7 @@
         pins,
         lang: typeof getLang === "function" ? getLang() : "ru",
         showLayerControls: false,
+        resultsCountIconSvg: EVENT_COUNT_ICON,
         onPinClick: (pin) => {
           const target = Array.isArray(pin) ? pin[0] : pin;
           if (target?.href) location.href = target.href;

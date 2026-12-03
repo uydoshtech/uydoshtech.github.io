@@ -173,12 +173,42 @@
     line.append(R.node('div',name,'group-request-name'));
     if(open){
       const controls=R.node('div',null,'group-request-actions');
-      if(r.status==='pending')controls.append(button(t('approve'),()=>mutate(`/${id}/requests/${r.user_id}`,{decision:'approved'}),'','check','green'));
-      controls.append(button(t(r.status==='approved'?'remove':'reject'),()=>mutate(`/${id}/requests/${r.user_id}`,{decision:'rejected'}),'','minus','red'));
+      if(r.status==='pending')controls.append(button(t('approve'),()=>mutate(`/${id}/requests/${r.user_id}`,{decision:'approved'}),'','checkCircle','green'));
+      controls.append(button(t(r.status==='approved'?'remove':'reject'),()=>mutate(`/${id}/requests/${r.user_id}`,{decision:'rejected'}),'',r.status==='approved'?'personMinus':'xCircle','red'));
       line.append(controls);
     }
     body.append(line,R.node('p',t(r.status==='approved'?'confirmed':'waiting'),'group-request-note'));
     row.append(body);
+    return row;
+  }
+  function spotsLabel(){
+    const left=Number(event.spots_left);
+    const total=Number(event.capacity)-1;
+    const lang=UyDosh.getLang?.()||'ru';
+    if(lang==='en')return `${left} of ${total} places left`;
+    if(lang==='uz')return `${left} ta bo‘sh joy, jami ${total}`;
+    return `свободных мест ${left} из ${total}`;
+  }
+  function organizerRow(){
+    const owner=event._owner||{name:event.owner_name};
+    const row=R.node('article',null,'group-request-card');
+    row.append(avatarNode(owner));
+    const body=R.node('div',null,'group-request-body');
+    const line=R.node('div',null,'group-request-row');
+    const handle=String(owner.telegram_username||owner.telegram||'').trim().replace(/^@+/,'');
+    const name=owner.name||t('organizer');
+    const nameEl=handle?R.node('a',name,'group-request-name'):R.node('div',name,'group-request-name');
+    if(handle){
+      const href=typeof UyDosh.telegramUserUrl==='function'?UyDosh.telegramUserUrl(handle):`https://t.me/${encodeURIComponent(handle)}`;
+      nameEl.href=href;nameEl.rel='noopener noreferrer';
+      nameEl.addEventListener('click',ev=>{
+        const tg=window.Telegram?.WebApp;
+        if(!href||typeof tg?.openTelegramLink!=='function')return;
+        ev.preventDefault();UyDosh.haptic?.light?.();tg.openTelegramLink(href);
+      });
+    }
+    line.append(nameEl,R.node('span',t('organizer'),'group-role-badge'));
+    body.append(line);row.append(body);
     return row;
   }
   function peopleBlock(open){
@@ -186,36 +216,15 @@
     const head=R.node('div',null,'group-section-head');
     if(event.can_manage)head.append(R.node('h2',t('requests')));
     const meta=R.node('div',null,'group-section-meta');
-    const spots=R.node('span',`${t('places')} ${event.spots_left}/${event.capacity-1}`,'group-section-spots');
-    meta.append(spots);head.append(meta);section.append(head);
-    const owner=event._owner||{name:event.owner_name};
-    const organizer=R.node('p',null,'group-organizer');
-    organizer.append(R.node('span',t('organizer'),'group-organizer-label'));
-    const person=R.node('span',null,'group-organizer-person');
-    person.append(avatarNode(owner));
-    const handle=String(owner.telegram_username||owner.telegram||'').trim().replace(/^@+/,'');
-    const name=owner.name||t('organizer');
-    const nameEl=handle?R.node('a',name,'group-organizer-handle'):R.node('strong',name,'group-organizer-name');
-    if(handle){
-      const href=typeof UyDosh.telegramUserUrl==='function'?UyDosh.telegramUserUrl(handle):`https://t.me/${encodeURIComponent(handle)}`;
-      nameEl.href=href;nameEl.rel='noopener noreferrer';
-      const icon=R.node('span',null,'radar-action-icon');icon.setAttribute('aria-hidden','true');icon.innerHTML=UyDosh.iconChrome?.('paperPlane')||'';
-      nameEl.prepend(icon);
-      nameEl.addEventListener('click',ev=>{
-        const tg=window.Telegram?.WebApp;
-        if(!href||typeof tg?.openTelegramLink!=='function')return;
-        ev.preventDefault();UyDosh.haptic?.light?.();tg.openTelegramLink(href);
-      });
+    meta.append(R.node('span',spotsLabel(),'group-section-spots'));
+    head.append(meta);section.append(head);
+    const list=R.node('div',null,'group-requests');
+    list.append(organizerRow());
+    if(event.can_manage&&event.requests?.length){
+      for(const r of event.requests)list.append(participantRow(r,open));
     }
-    person.append(nameEl);organizer.append(person);section.append(organizer);
-    if(event.can_manage){
-      if(!event.requests?.length)section.append(R.node('p',t('empty'),'group-section-status'));
-      else{
-        const list=R.node('div',null,'group-requests');
-        for(const r of event.requests)list.append(participantRow(r,open));
-        section.append(list);
-      }
-    }
+    section.append(list);
+    if(event.can_manage&&!event.requests?.length)section.append(R.node('p',t('empty'),'group-section-status'));
     return section;
   }
   function render(){
