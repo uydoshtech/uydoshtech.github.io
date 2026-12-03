@@ -108,24 +108,37 @@
       ? `/telegram/gathering.html?id=${encodeURIComponent(id.replace(/^community:/, ""))}`
       : `/telegram/event.html?id=${encodeURIComponent(id)}`;
   }
-  async function geocodeVenue(query, preferApi) {
-    if (geoCache.has(query)) return geoCache.get(query);
-    const lang = typeof getLang === "function" ? getLang() : "ru";
-    const pending = (async () => {
-      if (preferApi) {
-        try {
-          const result = await UyDosh.fetchGeocodeAddress?.({ text: query, lang });
-          const latitude = Number(result?.latitude);
-          const longitude = Number(result?.longitude);
-          if (Number.isFinite(latitude) && Number.isFinite(longitude)) return { latitude, longitude };
-        } catch { /* The map script's geocoder covers a missing session. */ }
-      }
+  async function geocodeWithYmaps(query, lang) {
+    try {
       const mapModule = window.UyDoshMap || await UyDosh.loadYandexMapModule();
       const ymaps = await mapModule.loadYandexScript(lang);
       const found = await ymaps?.geocode?.(query, { results: 1 });
       const coordinates = found?.geoObjects?.get?.(0)?.geometry?.getCoordinates?.();
       if (!Array.isArray(coordinates) || coordinates.length < 2) return null;
-      return { latitude: coordinates[0], longitude: coordinates[1] };
+      return R.eventMapPoint(coordinates[0], coordinates[1]);
+    } catch {
+      return null;
+    }
+  }
+  async function geocodeVenue(query, preferApi) {
+    if (geoCache.has(query)) return geoCache.get(query);
+    const lang = typeof getLang === "function" ? getLang() : "ru";
+    const pending = (async () => {
+      const candidates = R.eventGeocodeCandidates(query);
+      if (preferApi) {
+        for (const candidate of candidates) {
+          try {
+            const result = await UyDosh.fetchGeocodeAddress?.({ text: candidate, lang });
+            const point = R.eventMapPoint(result?.latitude, result?.longitude);
+            if (point) return point;
+          } catch { /* The next wording, then the map script, can still place it. */ }
+        }
+      }
+      for (const candidate of candidates) {
+        const point = await geocodeWithYmaps(candidate, lang);
+        if (point) return point;
+      }
+      return null;
     })();
     geoCache.set(query, pending);
     try {
@@ -237,36 +250,54 @@
   const eventPinIconCache = new Map();
   const EVENT_PIN_CANVAS = 40;
   const EVENT_PIN_CENTER = 18;
+  const CATEGORY_PIN_COLOR = {
+    general_events: ["#f87171", "#b91c1c"],
+    tech_and_startups: ["#60a5fa", "#1d4ed8"],
+    board_games_and_social: ["#c084fc", "#7e22ce"],
+    outdoor_and_travel: ["#2dd4bf", "#0f766e"],
+    cinema_and_entertainment: ["#f472b6", "#be185d"],
+    education_and_volunteering: ["#fbbf24", "#b45309"],
+    sports_and_fitness: ["#a3e635", "#4d7c0f"],
+    nightlife_and_parties: ["#8b5cf6", "#6d28d9"],
+  };
   function eventCategoryGlyphName(category) {
     return R.categoryIcon(category) || "mapPin";
   }
-  function eventGlyphUrl(name) {
+  function eventPinColors(category) {
+    return CATEGORY_PIN_COLOR[category] || ["#c084fc", "#7e22ce"];
+  }
+  function eventGlyphUrl(name, color) {
     const raw = UyDosh.iconChrome?.(name) || UyDosh.iconChrome?.("mapPin") || "";
     if (!raw) return "";
     const svg = raw
       .replace("<svg ", '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" ')
-      .replace(/currentColor/g, "#5b21b6");
+      .replace(/currentColor/g, color);
     return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
   }
   function warmEventPinIcons() {
-    const names = new Set(["mapPin", ...R.categories.map((category) => eventCategoryGlyphName(category))]);
-    return Promise.all([...names].map((name) => {
-      if (eventPinImages.has(name) || !eventGlyphUrl(name)) return Promise.resolve();
+    const jobs = R.categories.map((category) => {
+      const name = eventCategoryGlyphName(category);
+      const color = eventPinColors(category)[1];
+      return { key: `${name}:${color}`, url: eventGlyphUrl(name, color) };
+    });
+    return Promise.all(jobs.map(({ key, url }) => {
+      if (eventPinImages.has(key) || !url) return Promise.resolve();
       return new Promise((resolve) => {
         const image = new Image();
         image.onload = () => {
-          eventPinImages.set(name, image);
+          eventPinImages.set(key, image);
           resolve();
         };
         image.onerror = () => resolve();
-        image.src = eventGlyphUrl(name);
+        image.src = url;
       });
     }));
   }
   function eventMapPinIcon(category, count) {
     const total = Math.max(1, Number(count) || 1);
     const name = eventCategoryGlyphName(category);
-    const key = `${name}:${total > 9 ? "9+" : total}`;
+    const [ring, glyphColor] = eventPinColors(category);
+    const key = `${name}:${glyphColor}:${total > 9 ? "9+" : total}`;
     const cached = eventPinIconCache.get(key);
     if (cached) return cached;
     const canvas = document.createElement("canvas");
@@ -279,9 +310,9 @@
     ctx.fillStyle = "#ffffff";
     ctx.fill();
     ctx.lineWidth = 2.5;
-    ctx.strokeStyle = "#7c3aed";
+    ctx.strokeStyle = ring;
     ctx.stroke();
-    const glyph = eventPinImages.get(name);
+    const glyph = eventPinImages.get(`${name}:${glyphColor}`);
     if (glyph) {
       const glyphSize = 16;
       ctx.drawImage(glyph, EVENT_PIN_CENTER - glyphSize / 2, EVENT_PIN_CENTER - glyphSize / 2, glyphSize, glyphSize);
@@ -292,7 +323,7 @@
       const label = total > 9 ? "9+" : String(total);
       ctx.beginPath();
       ctx.arc(badgeX, badgeY, 8, 0, Math.PI * 2);
-      ctx.fillStyle = "#6d28d9";
+      ctx.fillStyle = glyphColor;
       ctx.fill();
       ctx.lineWidth = 1.5;
       ctx.strokeStyle = "#ffffff";
@@ -364,7 +395,7 @@
     try {
       const mapModule = window.UyDoshMap || await UyDosh.loadYandexMapModule();
       if (ticket !== mapGeneration || view !== "map") return;
-      await mapModule.renderPinsMap(canvas, {
+      const map = await mapModule.renderPinsMap(canvas, {
         pins,
         lang: typeof getLang === "function" ? getLang() : "ru",
         showLayerControls: false,
@@ -373,14 +404,13 @@
         onMapClick: hideEventPinTooltip,
         isStale: () => ticket !== mapGeneration || view !== "map",
       });
+      if (ticket !== mapGeneration) return;
+      if (map && pins.length) showMapStatus("hide");
+      else showMapStatus("message", events.length ? R.t("mapMissing") : R.t("empty"));
     } catch {
       if (ticket !== mapGeneration) return;
       showMapStatus("message", R.t("mapMissing"));
-      return;
     }
-    if (ticket !== mapGeneration) return;
-    if (pins.length) showMapStatus("hide");
-    else showMapStatus("message", events.length ? R.t("mapMissing") : R.t("empty"));
     scheduleEventMapHeight();
   }
   let mapHeightFrame = 0;
@@ -446,6 +476,7 @@
       $("radar-list").replaceChildren();
     }
     R.loading($("radar-status"));
+    if (!detail && view === "map") showMapStatus("loading");
     $("radar-retry").hidden = true;
     if (!detail) {
       $("radar-next").hidden = true;
@@ -502,6 +533,7 @@
             : "error",
       );
       $("radar-retry").hidden = error.status === 404;
+      if (!detail && view === "map") showMapStatus("hide");
     } finally {
       if (ticket === generation) loading = false;
     }

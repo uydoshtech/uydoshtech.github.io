@@ -540,6 +540,34 @@ test("event cards count calendar days in Tashkent and color them by urgency", ()
   assert.equal(whenBadge(ui.card({ ...event, starts_at: null })), undefined);
 });
 
+test("a vague venue still becomes a point inside Uzbekistan", () => {
+  const s = setup();
+  const ui = s.context.CityRadarUI;
+  assert.equal(ui.eventMapQuery({ venue: "Заамин" }), "Заамин");
+  assert.equal(ui.eventMapQuery({ venue: "Ташкент, офлайн" }), "Ташкент, офлайн");
+  assert.equal(ui.eventMapPoint(null, null), null);
+  assert.equal(ui.eventMapPoint(0, 0), null);
+  const point = ui.eventMapPoint(41.31, 69.28);
+  assert.equal(point.latitude, 41.31);
+  assert.equal(point.longitude, 69.28);
+  const school = "Школа имени Аль-Хорезми (Ташкент, ул. Махтумкули, 28)";
+  assert.equal(ui.eventGeocodeCandidates(school)[0], "Ташкент, ул. Махтумкули, 28");
+  assert.equal(ui.eventGeocodeCandidates("Ташкент, офлайн").at(-1), "Ташкент");
+  const parking = ui.eventGeocodeCandidates("парковка сзади гостиницы Le Grand Plaza (бывшая Тата), Ташкент");
+  assert.equal(parking[0].includes("Le Grand Plaza"), true);
+  assert.equal(parking.includes("бывшая Тата"), false);
+});
+
+test("a gathering card says how many people are going", () => {
+  const s = setup();
+  const ui = s.context.CityRadarUI;
+  const label = (card) => descendants(card).find((node) => String(node.className).split(/\s+/).includes("radar-event-going"))
+    ?.children.find((node) => node.tag === "span" && node.className !== "radar-meta-icon")?.textContent;
+  assert.equal(label(ui.card({ ...event, source_kind: "community", capacity: 6, spots_left: 3 }, false)), "Идут 3");
+  assert.equal(label(ui.card({ ...event, source_kind: "community", going_count: 1 }, true)), "Идёт 1");
+  assert.equal(label(ui.card({ ...event, source_kind: "telegram" }, false)), undefined);
+});
+
 test("the organizer can edit the gathering and a guest cannot", async () => {
   const detail = {
     ...event,

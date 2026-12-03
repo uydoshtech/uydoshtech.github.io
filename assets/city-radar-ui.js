@@ -197,6 +197,25 @@ window.CityRadarUI = (() => {
     if (days === 1) return { text: t("tomorrow"), tone: "soon" };
     return { text: inDays(days), tone: days <= 2 ? "soon" : "later" };
   }
+  function eventGoingCount(event) {
+    if (event?.source_kind !== "community") return null;
+    const direct = Number(event.going_count);
+    if (Number.isFinite(direct) && direct >= 1) return direct;
+    const capacity = Number(event.capacity);
+    const left = Number(event.spots_left);
+    if (Number.isFinite(capacity) && Number.isFinite(left)) return Math.max(1, capacity - left);
+    return null;
+  }
+  function goingText(count) {
+    const n = Math.abs(Number(count));
+    const code = lang();
+    if (code === "en") return n === 1 ? "1 going" : `${n} going`;
+    if (code === "uz") return `${n} kishi boradi`;
+    const mod10 = n % 10;
+    const mod100 = n % 100;
+    if (mod10 === 1 && mod100 !== 11) return `Идёт ${n}`;
+    return `Идут ${n}`;
+  }
   function eventWhenBadge(countdown) {
     const badge = node("div", null, `radar-event-when radar-event-when--${countdown.tone}`);
     const icon = node("span", null, "radar-meta-icon");
@@ -338,25 +357,67 @@ window.CityRadarUI = (() => {
   function eventMapQuery(event) {
     const raw = addressFromText(event?.description) || String(event?.venue || "").trim();
     if (!raw) return "";
-    return /ташкент|toshkent|tashkent/i.test(raw) ? raw : `${raw}, Ташкент`;
+    if (/ташкент|toshkent|tashkent/i.test(raw)) return raw;
+    if (/заамин|zaamin|самарканд|samarqand|samarkand|бухар|buxoro|bukhara|хива|xiva|khiva|нукус|nukus|андиж|andijon|andijan|ферган|farg['’ʻ]?ona|fergana|наманган|namangan|карши|qarshi|термез|termiz|термиз|чирчик|chirchiq|навои|navoiy|ургенч|urgench|коканд|qo['’ʻ]?qon|kokand|чарвак|chorvoq|charvak|чимган|chimgan/i.test(raw)) return raw;
+    return `${raw}, Ташкент`;
+  }
+  function eventMapPoint(latitude, longitude) {
+    const lat = Number(latitude);
+    const lon = Number(longitude);
+    if (!Number.isFinite(lat) || !Number.isFinite(lon)) return null;
+    if (Math.abs(lat) < 0.01 && Math.abs(lon) < 0.01) return null;
+    if (lat < 37 || lat > 46 || lon < 55 || lon > 74) return null;
+    return { latitude: lat, longitude: lon };
+  }
+  function eventGeocodeCandidates(query) {
+    const raw = String(query || "").trim();
+    if (!raw) return [];
+    const looksLikeAddress = (text) => /(?:\bул\.?\b|улиц|просп|пр-т|проезд|махал|р-н|район|ташкент|tashkent|toshkent|\d)/i.test(text);
+    const parenthetical = [...raw.matchAll(/\(([^)]{4,160})\)/g)]
+      .map((match) => match[1].replace(/\s+/g, " ").trim())
+      .filter(looksLikeAddress);
+    const stripped = raw.replace(/\([^)]*\)/g, " ").replace(/\s+/g, " ").trim();
+    const withoutMode = stripped
+      .replace(/(^|[\s,])(?:офлайн|онлайн|online|offline)(?=$|[\s,.])/gi, "$1")
+      .replace(/\s+/g, " ")
+      .replace(/^[,\s]+|[,\s.]+$/g, "")
+      .replace(/,\s*,/g, ",")
+      .trim();
+    const ordered = [...parenthetical, raw, stripped, withoutMode];
+    if (/ташкент|toshkent|tashkent/i.test(raw)) ordered.push("Ташкент");
+    const seen = new Set();
+    return ordered.filter((item) => {
+      const key = item.toLowerCase();
+      if (!item || item.length < 2 || seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
   }
   async function eventCoordinates(query) {
-    try {
-      if (await UyDosh.ensureTelegramMiniAppSession?.()) {
-        const result = await UyDosh.fetchGeocodeAddress?.({ text: query, lang: lang() });
-        const latitude = Number(result?.latitude);
-        const longitude = Number(result?.longitude);
-        if (Number.isFinite(latitude) && Number.isFinite(longitude)) return { latitude, longitude };
+    const candidates = eventGeocodeCandidates(query);
+    let session = false;
+    try { session = Boolean(await UyDosh.ensureTelegramMiniAppSession?.()); } catch { /* anonymous geocoding */ }
+    if (session) {
+      for (const candidate of candidates) {
+        try {
+          const result = await UyDosh.fetchGeocodeAddress?.({ text: candidate, lang: lang() });
+          const point = eventMapPoint(result?.latitude, result?.longitude);
+          if (point) return point;
+        } catch { /* Try the next wording before the map script. */ }
       }
-    } catch {
-      /* A missing session falls through to the map script's own geocoder. */
     }
-    const mapModule = window.UyDoshMap || await UyDosh.loadYandexMapModule?.();
-    const ymaps = await mapModule?.loadYandexScript(lang());
-    const found = await ymaps?.geocode?.(query, { results: 1 });
-    const coordinates = found?.geoObjects?.get?.(0)?.geometry?.getCoordinates?.();
-    if (!Array.isArray(coordinates) || coordinates.length < 2) return null;
-    return { latitude: coordinates[0], longitude: coordinates[1] };
+    try {
+      const mapModule = window.UyDoshMap || await UyDosh.loadYandexMapModule?.();
+      const ymaps = await mapModule?.loadYandexScript(lang());
+      for (const candidate of candidates) {
+        const found = await ymaps?.geocode?.(candidate, { results: 1 });
+        const coordinates = found?.geoObjects?.get?.(0)?.geometry?.getCoordinates?.();
+        if (!Array.isArray(coordinates) || coordinates.length < 2) continue;
+        const point = eventMapPoint(coordinates[0], coordinates[1]);
+        if (point) return point;
+      }
+    } catch { /* Neither geocoder could place this venue. */ }
+    return null;
   }
   async function mountEventMap(canvas, query) {
     const status = (text) => {
@@ -573,6 +634,15 @@ window.CityRadarUI = (() => {
         schedule.append(time);
       }
       meta.append(schedule);
+    }
+    const going = eventGoingCount(event);
+    if (going != null) {
+      const row = node("p", null, "radar-event-going");
+      const icon = node("span", null, "radar-meta-icon");
+      icon.setAttribute("aria-hidden", "true");
+      icon.innerHTML = UyDosh.iconChrome?.("users") || "";
+      row.append(icon, node("span", goingText(going)));
+      meta.append(row);
     }
     body.append(meta);
     if (event.source_kind === "community") body.append(node("p", t("company"), "radar-company-label"));
@@ -890,5 +960,5 @@ window.CityRadarUI = (() => {
       "Не удалось выполнить операцию. Проверьте заполненные поля и повторите."
     );
   }
-  return { categories, categoryIcon, t, node, link, category, card, error, actionIcon, loading, localizeFeed, eventPhoneNumber, eventMapQuery, eventRegistrationUrl };
+  return { categories, categoryIcon, t, node, link, category, card, error, actionIcon, loading, localizeFeed, eventPhoneNumber, eventMapQuery, eventMapPoint, eventGeocodeCandidates, eventRegistrationUrl };
 })();
