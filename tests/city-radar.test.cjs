@@ -74,6 +74,7 @@ function setup({ admin = false, allowed = true, detail = false, gathering = fals
         selector === "[data-section]" ? sections : [],
       addEventListener: (key, fn) => (events[key] = fn),
     },
+    addEventListener() {},
     UyDosh: {
       getLang: () => "ru",
       initTelegramMiniApp() {},
@@ -525,6 +526,10 @@ test("event cards count calendar days in Tashkent and color them by urgency", ()
   assert.match(shown(3).className, /radar-event-when--later/);
   assert.match(shown(-1).className, /radar-event-when--past/);
   assert.equal(shown(2).className.includes("is-overlay"), false);
+  const row = descendants(shown(1).card).find((node) => String(node.className).includes("radar-event-meta-top"));
+  assert.equal(String(row.children[0].className).includes("radar-event-meta-lead"), true);
+  assert.equal(row.children[0].children.some((node) => String(node.className).includes("radar-tag")), true);
+  assert.equal(String(row.children.at(-1).className).includes("is-end"), true);
   const covered = shown(4, { photo_url: "/events/1/photo" });
   assert.match(covered.className, /is-overlay/);
   assert.equal(covered.card.children.some((node) => String(node.className).includes("radar-event-when")), true);

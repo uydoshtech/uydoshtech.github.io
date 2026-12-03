@@ -1249,7 +1249,43 @@
     };
   }
 
+  function dominantEventCategory(pins) {
+    const counts = new Map();
+    for (const pin of pins) {
+      const key = pin?.eventCategory || "";
+      counts.set(key, (counts.get(key) || 0) + 1);
+    }
+    let best = pins[0]?.eventCategory || "";
+    let bestCount = -1;
+    for (const [key, count] of counts) {
+      if (count > bestCount) {
+        best = key;
+        bestCount = count;
+      }
+    }
+    return best;
+  }
+
+  function eventMarkerOptions(icon, selected) {
+    if (!icon?.href) return null;
+    return {
+      ...mapObjectInteractionOptions(),
+      iconLayout: "default#image",
+      iconImageHref: icon.href,
+      iconImageSize: icon.size,
+      iconImageOffset: icon.offset,
+      zIndex: selected ? 1000 : 100,
+    };
+  }
+
   function placemarkIconOptions(pin, visualCtx = pinVisualContext()) {
+    if (pin.eventPin) {
+      const eventIcon = eventMarkerOptions(
+        window.UyDosh?.eventMapPinIcon?.(pin.eventCategory, 1),
+        isPinSelected(pin, visualCtx),
+      );
+      if (eventIcon) return eventIcon;
+    }
     const customIcon = pin.plainIcon ? null : window.UyDosh?.createMapPinIcon?.(pin, visualCtx);
     const interaction = mapObjectInteractionOptions();
     if (customIcon?.href) {
@@ -1271,6 +1307,13 @@
   }
 
   function groupPlacemarkIconOptions(group, visualCtx = pinVisualContext()) {
+    if (group.pins.every((pin) => pin.eventPin)) {
+      const eventIcon = eventMarkerOptions(
+        window.UyDosh?.eventMapPinIcon?.(dominantEventCategory(group.pins), group.pins.length),
+        isGroupSelected(group, visualCtx),
+      );
+      if (eventIcon) return eventIcon;
+    }
     const plain = group.pins.every((pin) => pin.plainIcon);
     const customIcon = plain ? null : window.UyDosh?.createMapGroupPinIcon?.(group, visualCtx);
     const interaction = mapObjectInteractionOptions();

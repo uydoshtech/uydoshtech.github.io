@@ -1,5 +1,6 @@
 .radar-page {
-  max-width: 860px;
+  max-width: min(860px, 100%);
+  min-width: 0;
   margin: auto;
   padding: 20px 18px calc(100px + env(safe-area-inset-bottom));
   color: var(--fg);
@@ -199,7 +200,7 @@
   display: flex;
   gap: 8px;
   overflow-x: auto;
-  padding: 4px 0 8px;
+  padding: 0 0 8px;
   margin: 0 -2px;
   scrollbar-width: thin;
   overscroll-behavior-x: contain;
@@ -218,8 +219,15 @@
   border-color: #38bdf8;
   color: #fff;
 }
-.radar-feed .view-tabs { margin: 2px 0 12px; }
+.radar-feed .view-tabs {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  margin: 2px 0 8px;
+}
 .radar-page .view-tab {
+  flex: 1 1 0;
+  min-width: 0;
   min-height: 30px;
   height: 30px;
   padding: 0 10px;
@@ -266,11 +274,22 @@ html.mini-app body.view-map .wrap {
 }
 body.view-map .radar-feed {
   flex: 1 1 auto;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
   min-height: 0;
+  margin-left: 0;
+  margin-right: 0;
   display: flex;
   flex-direction: column;
   overflow: hidden;
   padding-bottom: 0;
+}
+body.view-map .radar-feed-map,
+body.view-map .radar-feed-map-canvas {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
 }
 body.view-map .radar-feed-map {
   flex: 1 1 auto;
@@ -492,9 +511,18 @@ body.view-map #radar-status:empty {
 .radar-cover {
   display: block;
   width: 100%;
+  max-width: 100%;
   aspect-ratio: 16 / 10;
   object-fit: cover;
   background: var(--stroke);
+}
+.gathering-detail .radar-cover,
+.radar-detail .radar-cover {
+  aspect-ratio: 2 / 1;
+}
+.gathering-detail .radar-cover + .radar-card-body,
+.radar-detail .radar-cover + .radar-card-body {
+  padding-top: 12px;
 }
 .radar-feed .radar-event-owner {
   position: absolute;
@@ -728,6 +756,23 @@ body.view-map #radar-status:empty {
   top: 8px;
   left: 8px;
   z-index: 2;
+}
+.radar-feed .radar-event-meta-top { width: 100%; }
+.radar-feed .radar-event-meta-lead { flex: 1 1 auto; min-width: 0; }
+.radar-feed .radar-event-meta-lead .radar-tag {
+  min-width: 0;
+  overflow: hidden;
+}
+.radar-feed .radar-event-when.is-end {
+  margin-left: auto;
+  flex: 0 0 auto;
+}
+.radar-feed .radar-event-when.is-overlay {
+  left: auto;
+  right: 8px;
+}
+.radar-feed .radar-event-card:has(.radar-event-owner) .radar-event-when.is-overlay {
+  right: 52px;
 }
 .radar-event-when--today { --when-ink: #f87171; }
 .radar-event-when--soon { --when-ink: #fbbf24; }

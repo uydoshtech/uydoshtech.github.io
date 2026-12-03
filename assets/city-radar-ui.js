@@ -525,7 +525,19 @@ window.CityRadarUI = (() => {
     if (tagIcon) actionIcon(tag, tagIcon);
     const metaTop = node("div", null, "radar-event-meta-top");
     const metaLead = node("div", null, "radar-event-meta-lead");
-    if (when && cover) {
+    metaLead.append(tag);
+    if (!detail && when) {
+      when.className += " is-end";
+      if (cover) {
+        when.className += " is-overlay";
+        el.append(when);
+        cover.addEventListener("error", () => {
+          cover.hidden = true;
+          when.className = when.className.replace(/\s*is-overlay\b/, "");
+          metaTop.append(when);
+        });
+      } else metaTop.append(when);
+    } else if (when && cover) {
       when.className += " is-overlay";
       el.append(when);
       cover.addEventListener("error", () => {
@@ -533,9 +545,8 @@ window.CityRadarUI = (() => {
         when.className = when.className.replace(/\s*is-overlay\b/, "");
         metaLead.prepend(when);
       });
-    } else if (when) metaLead.append(when);
-    metaLead.append(tag);
-    metaTop.append(metaLead);
+    } else if (when) metaLead.prepend(when);
+    metaTop.prepend(metaLead);
     meta.append(metaTop);
     if (event.starts_at) {
       const date = new Date(event.starts_at);

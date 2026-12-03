@@ -34,6 +34,10 @@ header {
   box-sizing: border-box;
 }
 
+.view-tabs + .feed-sticky,
+html.mini-app .view-tabs + .feed-sticky {
+  padding-top: 0;
+}
 .feed-sticky {
   position: sticky;
   top: var(

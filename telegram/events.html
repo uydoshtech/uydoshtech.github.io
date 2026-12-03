@@ -12,17 +12,12 @@
     <script src="https://telegram.org/js/telegram-web-app.js" defer></script>
     <link rel="stylesheet" href="../assets/loading-spinner.css" />
     <link rel="stylesheet" href="../assets/telegram-shared.css?v=20261203-brand-bg" />
-    <link rel="stylesheet" href="../assets/telegram-events.css?v=20261203-map-fit" />
+    <link rel="stylesheet" href="../assets/telegram-events.css?v=20261203-when-end" />
   </head>
   <body>
     <div class="wrap">
       <header data-uydosh-mini-app-header></header>
       <main class="radar-page radar-feed" aria-label="Афиша">
-        <nav
-          id="event-categories"
-          class="radar-categories"
-          aria-label="Категории мероприятий"
-        ></nav>
         <div class="view-tabs" id="event-view-tabs" role="tablist" aria-label="Вид">
           <button type="button" class="view-tab" role="tab" data-event-view="list" data-haptic="selection" aria-selected="true">
             <span class="view-tab-icon" aria-hidden="true" data-icon="list"></span>
@@ -33,6 +28,11 @@
             <span data-i18n="view.map">Карта</span>
           </button>
         </div>
+        <nav
+          id="event-categories"
+          class="radar-categories"
+          aria-label="Категории мероприятий"
+        ></nav>
         <div id="radar-status" role="status" aria-live="polite"></div>
         <button id="radar-retry" hidden data-radar-label="retry">
           Повторить
@@ -52,10 +52,10 @@
     </div>
     <script src="../assets/uydosh-core.js"></script>
     <script src="../assets/uydosh-i18n.js"></script>
-    <script src="../assets/uydosh-api.js" defer></script>
+    <script src="../assets/uydosh-api.js?v=20261203-pin-icon" defer></script>
     <script src="../assets/uydosh-icons.js?v=20261203-price-dots" defer></script>
     <script src="../assets/uydosh-mini-app.js?v=20261203-brand-bg" defer></script>
-    <script src="../assets/city-radar-ui.js?v=20261203-when" defer></script>
-    <script src="../assets/telegram-events.js?v=20261203-map-fit" defer></script>
+    <script src="../assets/city-radar-ui.js?v=20261203-when-end" defer></script>
+    <script src="../assets/telegram-events.js?v=20261203-pin-icon" defer></script>
   </body>
 </html>

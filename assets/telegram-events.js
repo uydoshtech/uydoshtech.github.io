@@ -233,12 +233,94 @@
     }
     status.textContent = message || "";
   }
+  const eventPinImages = new Map();
+  const eventPinIconCache = new Map();
+  const EVENT_PIN_CANVAS = 40;
+  const EVENT_PIN_CENTER = 18;
+  function eventCategoryGlyphName(category) {
+    return R.categoryIcon(category) || "mapPin";
+  }
+  function eventGlyphUrl(name) {
+    const raw = UyDosh.iconChrome?.(name) || UyDosh.iconChrome?.("mapPin") || "";
+    if (!raw) return "";
+    const svg = raw
+      .replace("<svg ", '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" ')
+      .replace(/currentColor/g, "#5b21b6");
+    return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+  }
+  function warmEventPinIcons() {
+    const names = new Set(["mapPin", ...R.categories.map((category) => eventCategoryGlyphName(category))]);
+    return Promise.all([...names].map((name) => {
+      if (eventPinImages.has(name) || !eventGlyphUrl(name)) return Promise.resolve();
+      return new Promise((resolve) => {
+        const image = new Image();
+        image.onload = () => {
+          eventPinImages.set(name, image);
+          resolve();
+        };
+        image.onerror = () => resolve();
+        image.src = eventGlyphUrl(name);
+      });
+    }));
+  }
+  function eventMapPinIcon(category, count) {
+    const total = Math.max(1, Number(count) || 1);
+    const name = eventCategoryGlyphName(category);
+    const key = `${name}:${total > 9 ? "9+" : total}`;
+    const cached = eventPinIconCache.get(key);
+    if (cached) return cached;
+    const canvas = document.createElement("canvas");
+    canvas.width = EVENT_PIN_CANVAS;
+    canvas.height = EVENT_PIN_CANVAS;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return null;
+    ctx.beginPath();
+    ctx.arc(EVENT_PIN_CENTER, EVENT_PIN_CENTER, 14, 0, Math.PI * 2);
+    ctx.fillStyle = "#ffffff";
+    ctx.fill();
+    ctx.lineWidth = 2.5;
+    ctx.strokeStyle = "#7c3aed";
+    ctx.stroke();
+    const glyph = eventPinImages.get(name);
+    if (glyph) {
+      const glyphSize = 16;
+      ctx.drawImage(glyph, EVENT_PIN_CENTER - glyphSize / 2, EVENT_PIN_CENTER - glyphSize / 2, glyphSize, glyphSize);
+    }
+    if (total > 1) {
+      const badgeX = EVENT_PIN_CENTER + 10;
+      const badgeY = EVENT_PIN_CENTER + 10;
+      const label = total > 9 ? "9+" : String(total);
+      ctx.beginPath();
+      ctx.arc(badgeX, badgeY, 8, 0, Math.PI * 2);
+      ctx.fillStyle = "#6d28d9";
+      ctx.fill();
+      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = "#ffffff";
+      ctx.stroke();
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "700 9px system-ui, -apple-system, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(label, badgeX, badgeY + 0.5);
+    }
+    let href = "";
+    try { href = canvas.toDataURL("image/png"); } catch { return null; }
+    const icon = {
+      href,
+      size: [EVENT_PIN_CANVAS, EVENT_PIN_CANVAS],
+      offset: [-EVENT_PIN_CENTER, -EVENT_PIN_CENTER],
+    };
+    if (glyph) eventPinIconCache.set(key, icon);
+    return icon;
+  }
+  UyDosh.eventMapPinIcon = eventMapPinIcon;
   async function renderEventMap() {
     const panel = $("event-map-panel");
     const canvas = $("event-map");
     if (!panel || !canvas || view !== "map") return;
     const ticket = ++mapGeneration;
     const events = data?.events || [];
+    const iconsReady = warmEventPinIcons();
     showMapStatus("loading");
     const queries = events
       .map((event) => ({ event, query: R.eventMapQuery(event) }))
@@ -256,9 +338,8 @@
         points.set(query, await geocodeVenue(query, preferApi));
       }
     }
-    await Promise.all(Array.from({ length: Math.min(4, unique.length) }, worker));
+    await Promise.all([...Array.from({ length: Math.min(4, unique.length) }, worker), iconsReady]);
     if (ticket !== mapGeneration || view !== "map") return;
-    const EVENT_PIN_COLOR = "#7c3aed";
     const EVENT_COUNT_ICON = `<svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
       <rect x="4" y="5" width="16" height="15" rx="2" stroke="currentColor" stroke-width="2"></rect>
       <path d="M8 3.5V7M16 3.5V7M4 10h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path>
@@ -275,8 +356,8 @@
         venue: item.event.venue,
         starts_at: item.event.starts_at,
         photo_url: item.event.photo_url,
-        plainIcon: true,
-        iconColor: EVENT_PIN_COLOR,
+        eventPin: true,
+        eventCategory: item.event.category,
       });
     }
     hideEventPinTooltip();
