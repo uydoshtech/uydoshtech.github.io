@@ -56,6 +56,9 @@ window.CityRadarUI = (() => {
       map: "Карта",
       mapMissing: "Не удалось показать точку на карте",
       rescheduled: "Дата изменена",
+      today: "Сегодня",
+      tomorrow: "Завтра",
+      past: "Уже прошло",
       cats: [
         "Городские события",
         "IT и стартапы",
@@ -101,6 +104,9 @@ window.CityRadarUI = (() => {
       map: "Xarita",
       mapMissing: "Nuqtani xaritada ko‘rsatib bo‘lmadi",
       rescheduled: "Sana o‘zgardi",
+      today: "Bugun",
+      tomorrow: "Ertaga",
+      past: "O‘tib ketdi",
       cats: [
         "Shahar tadbirlari",
         "IT va startaplar",
@@ -146,6 +152,9 @@ window.CityRadarUI = (() => {
       map: "Map",
       mapMissing: "Couldn't place this event on the map",
       rescheduled: "Date changed",
+      today: "Today",
+      tomorrow: "Tomorrow",
+      past: "Already happened",
       cats: [
         "City events",
         "Tech and startups",
@@ -160,6 +169,42 @@ window.CityRadarUI = (() => {
   };
   const lang = () => (strings[UyDosh.getLang?.()] ? UyDosh.getLang() : "ru");
   const t = (key) => strings[lang()][key];
+  function tashkentDayIndex(date) {
+    const parts = new Intl.DateTimeFormat("en-US", {
+      timeZone: "Asia/Tashkent", year: "numeric", month: "2-digit", day: "2-digit",
+    }).formatToParts(date);
+    const value = (type) => Number(parts.find((part) => part.type === type)?.value);
+    return Math.floor(Date.UTC(value("year"), value("month") - 1, value("day")) / 86400000);
+  }
+  function inDays(days) {
+    if (lang() === "uz") return `${days} kundan keyin`;
+    if (lang() === "en") return `In ${days} day${days === 1 ? "" : "s"}`;
+    const mod10 = days % 10;
+    const mod100 = days % 100;
+    const word = mod10 === 1 && mod100 !== 11
+      ? "день"
+      : mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)
+        ? "дня"
+        : "дней";
+    return `Через ${days} ${word}`;
+  }
+  function eventCountdown(startsAt) {
+    const start = new Date(startsAt);
+    if (!startsAt || Number.isNaN(start.getTime())) return null;
+    const days = tashkentDayIndex(start) - tashkentDayIndex(new Date());
+    if (days < 0) return { text: t("past"), tone: "past" };
+    if (days === 0) return { text: t("today"), tone: "today" };
+    if (days === 1) return { text: t("tomorrow"), tone: "soon" };
+    return { text: inDays(days), tone: days <= 2 ? "soon" : "later" };
+  }
+  function eventWhenBadge(countdown) {
+    const badge = node("div", null, `radar-event-when radar-event-when--${countdown.tone}`);
+    const icon = node("span", null, "radar-meta-icon");
+    icon.setAttribute("aria-hidden", "true");
+    icon.innerHTML = UyDosh.iconClock?.() || "";
+    badge.append(icon, node("span", countdown.text));
+    return badge;
+  }
   function eventPriceText(price) {
     if (price == null || price.amount == null || price.amount === "") return t("unknown");
     const amount = Number(price.amount);
@@ -427,6 +472,9 @@ window.CityRadarUI = (() => {
   }
   function card(event, detail = false) {
     const el = node("article", null, "radar-card radar-event-card");
+    const countdown = eventCountdown(event.starts_at);
+    const when = countdown ? eventWhenBadge(countdown) : null;
+    let cover = null;
     if (event.photo_url) {
       try {
         const base = new URL(UyDosh.API_BASE || "https://api.uydosh.com");
@@ -441,9 +489,7 @@ window.CityRadarUI = (() => {
           img.alt = event.title;
           img.loading = "lazy";
           img.decoding = "async";
-          img.addEventListener("error", () => {
-            img.hidden = true;
-          });
+          cover = img;
           el.append(img);
         }
       } catch {
@@ -478,7 +524,18 @@ window.CityRadarUI = (() => {
     const tagIcon = categoryIcon(tag.dataset.category);
     if (tagIcon) actionIcon(tag, tagIcon);
     const metaTop = node("div", null, "radar-event-meta-top");
-    metaTop.append(tag);
+    const metaLead = node("div", null, "radar-event-meta-lead");
+    if (when && cover) {
+      when.className += " is-overlay";
+      el.append(when);
+      cover.addEventListener("error", () => {
+        cover.hidden = true;
+        when.className = when.className.replace(/\s*is-overlay\b/, "");
+        metaLead.prepend(when);
+      });
+    } else if (when) metaLead.append(when);
+    metaLead.append(tag);
+    metaTop.append(metaLead);
     meta.append(metaTop);
     if (event.starts_at) {
       const date = new Date(event.starts_at);

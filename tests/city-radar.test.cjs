@@ -478,3 +478,44 @@ test('detail preserves full description as text and highlights paid prices',()=>
   assert.equal(descendants(s.context.CityRadarUI.card({...event,price:{amount:1500000,currency:'UZS'}},false)).find(e=>e.textContent==='1.500.000 UZS')!=null,true);
   assert.equal(descendants(s.context.CityRadarUI.card({...event,description},false)).some(e=>e.className==='radar-event-description'),false);
 });
+
+function tashkentStart(dayOffset) {
+  const today = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Tashkent", year: "numeric", month: "2-digit", day: "2-digit",
+  }).format(new Date());
+  const [year, month, day] = today.split("-").map(Number);
+  return new Date(Date.UTC(year, month - 1, day + dayOffset, 13, 0, 0)).toISOString();
+}
+function whenBadge(card) {
+  return descendants(card).find((node) => String(node.className).includes("radar-event-when"));
+}
+function whenLabel(card) {
+  const badge = whenBadge(card);
+  return badge?.children.find((node) => node.tag === "span" && node.className !== "radar-meta-icon")?.textContent;
+}
+test("event cards count calendar days in Tashkent and color them by urgency", () => {
+  const s = setup();
+  const ui = s.context.CityRadarUI;
+  const shown = (dayOffset, extra = {}) => {
+    const card = ui.card({ ...event, starts_at: tashkentStart(dayOffset), ...extra });
+    return { text: whenLabel(card), className: whenBadge(card).className, card };
+  };
+  assert.deepEqual(
+    [0, 1, 2, 3, 5, 21, -1].map((day) => shown(day).text),
+    ["Сегодня", "Завтра", "Через 2 дня", "Через 3 дня", "Через 5 дней", "Через 21 день", "Уже прошло"],
+  );
+  assert.match(shown(0).className, /radar-event-when--today/);
+  assert.match(shown(1).className, /radar-event-when--soon/);
+  assert.match(shown(2).className, /radar-event-when--soon/);
+  assert.match(shown(3).className, /radar-event-when--later/);
+  assert.match(shown(-1).className, /radar-event-when--past/);
+  assert.equal(shown(2).className.includes("is-overlay"), false);
+  const covered = shown(4, { photo_url: "/events/1/photo" });
+  assert.match(covered.className, /is-overlay/);
+  assert.equal(covered.card.children.some((node) => String(node.className).includes("radar-event-when")), true);
+  s.context.UyDosh.getLang = () => "en";
+  assert.equal(shown(2).text, "In 2 days");
+  s.context.UyDosh.getLang = () => "uz";
+  assert.equal(shown(5).text, "5 kundan keyin");
+  assert.equal(whenBadge(ui.card({ ...event, starts_at: null })), undefined);
+});

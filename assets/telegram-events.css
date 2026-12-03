@@ -535,6 +535,38 @@
 .radar-event-schedule { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; }
 .radar-event-meta.is-detail { flex-direction: column; align-items: stretch; gap: 8px; }
 .radar-event-meta-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; }
+.radar-event-meta-lead { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; }
+.radar-event-when {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  margin: 0;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: rgba(6, 21, 37, 0.72);
+  border: 1px solid color-mix(in srgb, var(--when-ink) 55%, transparent);
+  color: var(--when-ink);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.2;
+  pointer-events: none;
+}
+.radar-event-when.is-overlay {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  z-index: 2;
+}
+.radar-event-when--today { --when-ink: #f87171; }
+.radar-event-when--soon { --when-ink: #fbbf24; }
+.radar-event-when--later { --when-ink: #4ade80; }
+.radar-event-when--past { --when-ink: #94a3b8; }
+.radar-event-when .radar-meta-icon,
+.radar-event-when .icon { width: 14px; height: 14px; }
+.radar-event-when .icon svg,
+.radar-event-when .radar-meta-icon svg { width: 14px; height: 14px; display: block; }
+.radar-event-when svg * { stroke: currentColor; fill: none; }
 .radar-event-meta.is-detail .radar-event-meta-top { width: 100%; }
 .radar-event-languages { display: flex; flex: 0 0 auto; gap: 4px; margin-left: auto; }
 .radar-event-languages[hidden] { display: none; }
