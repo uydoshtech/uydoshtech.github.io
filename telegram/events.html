@@ -12,7 +12,7 @@
     <script src="https://telegram.org/js/telegram-web-app.js" defer></script>
     <link rel="stylesheet" href="../assets/loading-spinner.css" />
     <link rel="stylesheet" href="../assets/telegram-shared.css" />
-    <link rel="stylesheet" href="../assets/telegram-events.css?v=20261203-mention" />
+    <link rel="stylesheet" href="../assets/telegram-events.css?v=20261203-events-map" />
   </head>
   <body>
     <div class="wrap">
@@ -23,6 +23,16 @@
           class="radar-categories"
           aria-label="Категории мероприятий"
         ></nav>
+        <div class="view-tabs" id="event-view-tabs" role="tablist" aria-label="Вид">
+          <button type="button" class="view-tab" role="tab" data-event-view="list" data-haptic="selection" aria-selected="true">
+            <span class="view-tab-icon" aria-hidden="true" data-icon="list"></span>
+            <span data-i18n="view.list">Список</span>
+          </button>
+          <button type="button" class="view-tab" role="tab" data-event-view="map" data-haptic="selection" aria-selected="false">
+            <span class="view-tab-icon" aria-hidden="true" data-icon="mapPin"></span>
+            <span data-i18n="view.map">Карта</span>
+          </button>
+        </div>
         <div id="radar-status" role="status" aria-live="polite"></div>
         <button id="radar-retry" hidden data-radar-label="retry">
           Повторить
@@ -33,6 +43,10 @@
             Показать ещё
           </button>
         </div>
+        <div id="event-map-panel" class="radar-feed-map" hidden>
+          <div id="event-map" class="radar-feed-map-canvas"></div>
+          <p id="event-map-status" class="radar-feed-map-status" hidden></p>
+        </div>
       </main>
     </div>
     <script src="../assets/uydosh-core.js"></script>
@@ -40,7 +54,7 @@
     <script src="../assets/uydosh-api.js" defer></script>
     <script src="../assets/uydosh-icons.js?v=20261203-price-dots" defer></script>
     <script src="../assets/uydosh-mini-app.js?v=20261202-back-swipe-short" defer></script>
-    <script src="../assets/city-radar-ui.js?v=20261203-profile-url" defer></script>
-    <script src="../assets/telegram-events.js?v=20261202-empty-friendly" defer></script>
+    <script src="../assets/city-radar-ui.js?v=20261203-events-map" defer></script>
+    <script src="../assets/telegram-events.js?v=20261203-events-map" defer></script>
   </body>
 </html>

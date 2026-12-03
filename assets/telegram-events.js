@@ -7,7 +7,10 @@
     generation = 0,
     data = null;
   let filters = { category: "" };
+  let view = "list";
   let loading = false;
+  let mapGeneration = 0;
+  const geoCache = new Map();
   let admin = false;
   let deleting = false;
   UyDosh.initTelegramMiniApp?.();
@@ -97,6 +100,120 @@
       $("radar-status").textContent = "";
     }
     if (!detail && data?.events?.length) R.localizeFeed($("radar-list"));
+    if (!detail && view === "map") renderEventMap();
+  }
+  function eventHref(event) {
+    const id = String(event.id);
+    return event.source_kind === "community"
+      ? `/telegram/gathering.html?id=${encodeURIComponent(id.replace(/^community:/, ""))}`
+      : `/telegram/event.html?id=${encodeURIComponent(id)}`;
+  }
+  async function geocodeVenue(query, preferApi) {
+    if (geoCache.has(query)) return geoCache.get(query);
+    const lang = typeof getLang === "function" ? getLang() : "ru";
+    const pending = (async () => {
+      if (preferApi) {
+        try {
+          const result = await UyDosh.fetchGeocodeAddress?.({ text: query, lang });
+          const latitude = Number(result?.latitude);
+          const longitude = Number(result?.longitude);
+          if (Number.isFinite(latitude) && Number.isFinite(longitude)) return { latitude, longitude };
+        } catch { /* The map script's geocoder covers a missing session. */ }
+      }
+      const mapModule = window.UyDoshMap || await UyDosh.loadYandexMapModule();
+      const ymaps = await mapModule.loadYandexScript(lang);
+      const found = await ymaps?.geocode?.(query, { results: 1 });
+      const coordinates = found?.geoObjects?.get?.(0)?.geometry?.getCoordinates?.();
+      if (!Array.isArray(coordinates) || coordinates.length < 2) return null;
+      return { latitude: coordinates[0], longitude: coordinates[1] };
+    })();
+    geoCache.set(query, pending);
+    try {
+      const point = await pending;
+      geoCache.set(query, point);
+      return point;
+    } catch {
+      geoCache.delete(query);
+      return null;
+    }
+  }
+  async function renderEventMap() {
+    const panel = $("event-map-panel");
+    const canvas = $("event-map");
+    const status = $("event-map-status");
+    if (!panel || !canvas || view !== "map") return;
+    const ticket = ++mapGeneration;
+    const events = data?.events || [];
+    if (status) {
+      status.hidden = false;
+      status.textContent = R.t("loading");
+    }
+    const queries = events
+      .map((event) => ({ event, query: R.eventMapQuery(event) }))
+      .filter((item) => item.query);
+    const unique = [...new Set(queries.map((item) => item.query))];
+    let preferApi = false;
+    try { preferApi = Boolean(await UyDosh.ensureTelegramMiniAppSession?.()); } catch { /* anonymous geocoding */ }
+    if (ticket !== mapGeneration || view !== "map") return;
+    const points = new Map();
+    let cursor = 0;
+    async function worker() {
+      while (cursor < unique.length) {
+        if (ticket !== mapGeneration) return;
+        const query = unique[cursor++];
+        points.set(query, await geocodeVenue(query, preferApi));
+      }
+    }
+    await Promise.all(Array.from({ length: Math.min(4, unique.length) }, worker));
+    if (ticket !== mapGeneration || view !== "map") return;
+    const pins = queries.flatMap((item) => {
+      const point = points.get(item.query);
+      return point ? [{ ...point, href: eventHref(item.event) }] : [];
+    });
+    try {
+      const mapModule = window.UyDoshMap || await UyDosh.loadYandexMapModule();
+      if (ticket !== mapGeneration || view !== "map") return;
+      await mapModule.renderPinsMap(canvas, {
+        pins,
+        lang: typeof getLang === "function" ? getLang() : "ru",
+        showLayerControls: false,
+        onPinClick: (pin) => {
+          const target = Array.isArray(pin) ? pin[0] : pin;
+          if (target?.href) location.href = target.href;
+        },
+        isStale: () => ticket !== mapGeneration || view !== "map",
+      });
+    } catch {
+      if (ticket !== mapGeneration) return;
+      if (status) {
+        status.hidden = false;
+        status.textContent = R.t("mapMissing");
+      }
+      return;
+    }
+    if (ticket !== mapGeneration || !status) return;
+    status.hidden = pins.length > 0;
+    status.textContent = pins.length ? "" : (events.length ? R.t("mapMissing") : R.t("empty"));
+  }
+  function setEventView(next) {
+    view = next === "map" ? "map" : "list";
+    try { localStorage.setItem("uydosh_tg_events_view", view); } catch { /* private mode */ }
+    document.querySelector("main.radar-feed")?.classList.toggle("view-map", view === "map");
+    for (const tab of document.querySelectorAll("[data-event-view]")) {
+      tab.setAttribute("aria-selected", String(tab.dataset.eventView === view));
+    }
+    const mapOn = view === "map";
+    if ($("radar-list")) $("radar-list").hidden = mapOn;
+    const more = $("radar-next")?.parentElement;
+    if (more) more.hidden = mapOn || $("radar-next").hidden;
+    const panel = $("event-map-panel");
+    if (panel) panel.hidden = !mapOn;
+    if (!mapOn) return;
+    if (data) renderEventMap();
+    else if ($("event-map-status")) {
+      $("event-map-status").hidden = false;
+      $("event-map-status").textContent = R.t("loading");
+    }
   }
   async function load() {
     const ticket = ++generation;
@@ -172,6 +289,15 @@
         load();
       }
     });
+    $("event-view-tabs")?.addEventListener("click", (event) => {
+      const tab = event.target.closest("[data-event-view]");
+      if (!tab || tab.getAttribute("aria-selected") === "true") return;
+      setEventView(tab.dataset.eventView);
+    });
+    try {
+      view = localStorage.getItem("uydosh_tg_events_view") === "map" ? "map" : "list";
+    } catch { view = "list"; }
+    if (view === "map") setEventView("map");
   }
   $("radar-retry").addEventListener("click", load);
   document.addEventListener("uydosh:langchange", () => {
