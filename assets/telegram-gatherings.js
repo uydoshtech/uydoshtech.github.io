@@ -1,9 +1,9 @@
 (() => {
   const R=CityRadarUI,$=id=>document.getElementById(id),create=/\/create-gathering\.html$/.test(location.pathname);
   const copy={
-    ru:{title:'Собираю компанию',intro:'Придумай план — найдём тех, кто пойдёт с тобой.',name:'Название встречи',nameHint:'Мафия у меня дома',description:'Что будем делать?',descriptionHint:'Какая игра или куда идём? Что взять с собой? Не указывайте здесь точный домашний адрес.',category:'Категория',date:'Дата и время · Ташкент (UTC+5)',venue:'Район или публичное место',venueHint:'Ташкент, Юнусабад',private:'Точный адрес и детали для участников',privateHint:'Увидят только принятые участники.',capacity:'Всего мест, включая вас',price:'Стоимость участия, сум',priceHint:'0 — бесплатно, пусто — пока неизвестно',publish:'Опубликовать встречу',login:'Откройте Mini App в Telegram, чтобы создать встречу или подать заявку.',join:'Хочу с вами',pending:'Заявка отправлена. Ждём решения организатора.',approved:'Вы в компании! До встречи.',rejected:'Организатор отклонил заявку.',leave:'Отозвать заявку / выйти',closed:'Встреча завершена или удалена.',full:'Свободных мест пока нет',requests:'Заявки и участники',empty:'Заявок пока нет. Поделитесь ссылкой на встречу.',approve:'Принять',reject:'Отклонить',remove:'Убрать участника',confirmed:'Принят',waiting:'Ожидает',organizer:'Организатор',places:'Свободных мест',refresh:'Обновить',shared:'Ссылка скопирована',share:'Поделиться встречей',address:'Место встречи · для участников',removeConfirm:'Удалить встречу из афиши?',error:'Не удалось выполнить действие. Обновите страницу и попробуйте ещё раз.',saved:'Встреча удалена из афиши.',joinInfo:'Присоединение по заявке. Точный адрес откроется после одобрения.'},
-    en:{title:'Find your people',intro:'Make a plan and find someone to join you.',name:'Gathering title',nameHint:'Mafia night at my place',description:'What is the plan?',descriptionHint:'What will you play or where will you go? Keep your exact home address private.',category:'Category',date:'Date and time · Tashkent (UTC+5)',venue:'Area or public venue',venueHint:'Tashkent, Yunusabad',private:'Exact address and participant details',privateHint:'Only approved participants can see this.',capacity:'Total places, including you',price:'Price per person, UZS',priceHint:'0 = free; leave empty if unknown',publish:'Publish gathering',login:'Open the Mini App in Telegram to create a gathering or request to join.',join:'Count me in',pending:'Request sent. Waiting for the organizer.',approved:'You are in! See you there.',rejected:'The organizer declined your request.',leave:'Withdraw request / leave',closed:'This gathering has ended or been removed.',full:'No places available',requests:'Requests and participants',empty:'No requests yet. Share your gathering link.',approve:'Accept',reject:'Decline',remove:'Remove participant',confirmed:'Accepted',waiting:'Pending',organizer:'Organizer',places:'Places available',refresh:'Refresh',shared:'Link copied',share:'Share gathering',address:'Meeting place · participants only',removeConfirm:'Remove this gathering from the feed?',error:'Could not complete the action. Refresh and try again.',saved:'Gathering removed from the feed.',joinInfo:'The organizer approves requests. The exact address is shown after approval.'},
-    uz:{title:'Birga boramiz',intro:'Reja tuzing va sizga qo‘shiladiganlarni toping.',name:'Uchrashuv nomi',nameHint:'Uyimda mafiya o‘yini',description:'Nima qilamiz?',descriptionHint:'Qaysi o‘yin yoki qayerga boramiz? Aniq uy manzilini bu yerga yozmang.',category:'Turkum',date:'Sana va vaqt · Toshkent (UTC+5)',venue:'Tuman yoki jamoat joyi',venueHint:'Toshkent, Yunusobod',private:'Aniq manzil va ishtirokchilar uchun tafsilotlar',privateHint:'Faqat tasdiqlangan ishtirokchilar ko‘radi.',capacity:'Jami joylar, siz bilan birga',price:'Ishtirok narxi, so‘m',priceHint:'0 — bepul, noma’lum bo‘lsa bo‘sh qoldiring',publish:'Uchrashuvni e’lon qilish',login:'Uchrashuv yaratish yoki ariza yuborish uchun Telegram Mini App’ni oching.',join:'Qo‘shilmoqchiman',pending:'Ariza yuborildi. Tashkilotchi javobini kuting.',approved:'Siz qabul qilindingiz!',rejected:'Tashkilotchi arizani rad etdi.',leave:'Arizani bekor qilish / chiqish',closed:'Uchrashuv tugagan yoki o‘chirilgan.',full:'Bo‘sh joy yo‘q',requests:'Arizalar va ishtirokchilar',empty:'Hozircha arizalar yo‘q. Havolani ulashing.',approve:'Qabul qilish',reject:'Rad etish',remove:'Ishtirokchini chiqarish',confirmed:'Qabul qilindi',waiting:'Kutilmoqda',organizer:'Tashkilotchi',places:'Bo‘sh joylar',refresh:'Yangilash',shared:'Havola nusxalandi',share:'Uchrashuvni ulashish',address:'Uchrashuv joyi · ishtirokchilar uchun',removeConfirm:'Uchrashuv afishadan o‘chirilsinmi?',error:'Amal bajarilmadi. Sahifani yangilab qayta urinib ko‘ring.',saved:'Uchrashuv afishadan o‘chirildi.',joinInfo:'Qo‘shilish ariza orqali. Aniq manzil tasdiqlangandan keyin ko‘rinadi.'}
+    ru:{title:'Собираю компанию',intro:'Придумай план — найдём тех, кто пойдёт с тобой.',name:'Название встречи',nameHint:'Мафия у меня дома',description:'Что будем делать?',descriptionHint:'Какая игра или куда идём? Что взять с собой? Не указывайте здесь точный домашний адрес.',category:'Категория',date:'Дата и время · Ташкент (UTC+5)',venue:'Район или публичное место',venueHint:'Ташкент, Юнусабад',private:'Точный адрес и детали для участников',privateHint:'Увидят только принятые участники.',capacity:'Всего мест, включая вас',price:'Стоимость участия, сум',priceHint:'0 — бесплатно, пусто — пока неизвестно',publish:'Опубликовать встречу',login:'Откройте Mini App в Telegram, чтобы создать встречу или подать заявку.',join:'Хочу с вами',pending:'Заявка отправлена. Ждём решения организатора.',approved:'Вы в компании! До встречи.',rejected:'Организатор отклонил заявку.',leave:'Отозвать заявку / выйти',closed:'Встреча завершена или удалена.',full:'Свободных мест пока нет',requests:'Заявки и участники',empty:'Заявок пока нет. Поделитесь ссылкой на встречу.',approve:'Принять',reject:'Отклонить',remove:'Убрать участника',confirmed:'Принят',waiting:'Ожидает',organizer:'Организатор',places:'Свободных мест',refresh:'Обновить',shared:'Ссылка скопирована',share:'Поделиться встречей',address:'Место встречи · для участников',removeConfirm:'Удалить встречу из афиши?',error:'Не удалось выполнить действие. Обновите страницу и попробуйте ещё раз.',saved:'Встреча удалена из афиши.',joinInfo:'Присоединение по заявке. Точный адрес откроется после одобрения.',edit:'Редактировать',editTitle:'Редактировать встречу',save:'Сохранить',cancel:'Отмена'},
+    en:{title:'Find your people',intro:'Make a plan and find someone to join you.',name:'Gathering title',nameHint:'Mafia night at my place',description:'What is the plan?',descriptionHint:'What will you play or where will you go? Keep your exact home address private.',category:'Category',date:'Date and time · Tashkent (UTC+5)',venue:'Area or public venue',venueHint:'Tashkent, Yunusabad',private:'Exact address and participant details',privateHint:'Only approved participants can see this.',capacity:'Total places, including you',price:'Price per person, UZS',priceHint:'0 = free; leave empty if unknown',publish:'Publish gathering',login:'Open the Mini App in Telegram to create a gathering or request to join.',join:'Count me in',pending:'Request sent. Waiting for the organizer.',approved:'You are in! See you there.',rejected:'The organizer declined your request.',leave:'Withdraw request / leave',closed:'This gathering has ended or been removed.',full:'No places available',requests:'Requests and participants',empty:'No requests yet. Share your gathering link.',approve:'Accept',reject:'Decline',remove:'Remove participant',confirmed:'Accepted',waiting:'Pending',organizer:'Organizer',places:'Places available',refresh:'Refresh',shared:'Link copied',share:'Share gathering',address:'Meeting place · participants only',removeConfirm:'Remove this gathering from the feed?',error:'Could not complete the action. Refresh and try again.',saved:'Gathering removed from the feed.',joinInfo:'The organizer approves requests. The exact address is shown after approval.',edit:'Edit',editTitle:'Edit gathering',save:'Save',cancel:'Cancel'},
+    uz:{title:'Birga boramiz',intro:'Reja tuzing va sizga qo‘shiladiganlarni toping.',name:'Uchrashuv nomi',nameHint:'Uyimda mafiya o‘yini',description:'Nima qilamiz?',descriptionHint:'Qaysi o‘yin yoki qayerga boramiz? Aniq uy manzilini bu yerga yozmang.',category:'Turkum',date:'Sana va vaqt · Toshkent (UTC+5)',venue:'Tuman yoki jamoat joyi',venueHint:'Toshkent, Yunusobod',private:'Aniq manzil va ishtirokchilar uchun tafsilotlar',privateHint:'Faqat tasdiqlangan ishtirokchilar ko‘radi.',capacity:'Jami joylar, siz bilan birga',price:'Ishtirok narxi, so‘m',priceHint:'0 — bepul, noma’lum bo‘lsa bo‘sh qoldiring',publish:'Uchrashuvni e’lon qilish',login:'Uchrashuv yaratish yoki ariza yuborish uchun Telegram Mini App’ni oching.',join:'Qo‘shilmoqchiman',pending:'Ariza yuborildi. Tashkilotchi javobini kuting.',approved:'Siz qabul qilindingiz!',rejected:'Tashkilotchi arizani rad etdi.',leave:'Arizani bekor qilish / chiqish',closed:'Uchrashuv tugagan yoki o‘chirilgan.',full:'Bo‘sh joy yo‘q',requests:'Arizalar va ishtirokchilar',empty:'Hozircha arizalar yo‘q. Havolani ulashing.',approve:'Qabul qilish',reject:'Rad etish',remove:'Ishtirokchini chiqarish',confirmed:'Qabul qilindi',waiting:'Kutilmoqda',organizer:'Tashkilotchi',places:'Bo‘sh joylar',refresh:'Yangilash',shared:'Havola nusxalandi',share:'Uchrashuvni ulashish',address:'Uchrashuv joyi · ishtirokchilar uchun',removeConfirm:'Uchrashuv afishadan o‘chirilsinmi?',error:'Amal bajarilmadi. Sahifani yangilab qayta urinib ko‘ring.',saved:'Uchrashuv afishadan o‘chirildi.',joinInfo:'Qo‘shilish ariza orqali. Aniq manzil tasdiqlangandan keyin ko‘rinadi.',edit:'Tahrirlash',editTitle:'Uchrashuvni tahrirlash',save:'Saqlash',cancel:'Bekor qilish'}
   };
   const t=key=>(copy[UyDosh.getLang?.()]||copy.ru)[key];
   const photoCopy={ru:{choose:'Добавить обложку',replace:'Заменить обложку',hint:'JPEG, PNG или WebP · до 8 МБ. Обложка видна всем.',error:'Не удалось загрузить обложку. Выберите JPEG, PNG или WebP до 8 МБ и попробуйте снова.',clear:'Убрать выбранную картинку'},en:{choose:'Add cover',replace:'Replace cover',hint:'JPEG, PNG or WebP · up to 8 MB. The cover is public.',error:'Could not upload the cover. Choose a JPEG, PNG or WebP up to 8 MB and try again.',clear:'Remove selected image'},uz:{choose:'Muqova qo‘shish',replace:'Muqovani almashtirish',hint:'JPEG, PNG yoki WebP · 8 MB gacha. Muqova hammaga ko‘rinadi.',error:'Muqova yuklanmadi. 8 MB gacha JPEG, PNG yoki WebP tanlab qayta urinib ko‘ring.',clear:'Tanlangan rasmni olib tashlash'}};
@@ -100,6 +100,63 @@
       }catch{note(t('error'));busy=false;submit.disabled=false;}
     });
     $('radar-list').replaceChildren(wrap);
+  }
+  function eventFields(source){
+    const starts=String(source.starts_at||'');
+    const local=starts.includes('T')?starts.slice(0,16):'';
+    return {
+      title:String(source.title||'').trim(),
+      description:String(source.description||'').trim(),
+      category:source.category,
+      starts_at:local?`${local}:00+05:00`:'',
+      venue:String(source.venue||'').trim(),
+      private_location:String(source.private_location||'').trim()||null,
+      capacity:Number(source.capacity),
+      price:source.price?.amount==null||source.price?.amount===''?null:{amount:Number(source.price.amount),currency:'UZS'},
+    };
+  }
+  async function editForm(){
+    if(busy||!event)return;
+    busy=true;
+    let source=event;
+    try{
+      const fresh=await UyDosh.communityEvent('/'+id);
+      if(fresh?.is_owner){source=fresh;event=fresh;}
+    }catch{}
+    finally{busy=false;}
+    if(!event)return;
+    const wrap=R.node('section',null,'radar-card');
+    wrap.append(R.node('h1',t('editTitle')));
+    const f=R.node('form',null,'radar-form');wrap.append(f);
+    const field=(label,tag,type,max,hint)=>{
+      const l=R.node('label',label),i=R.node(tag);if(type)i.type=type;if(max)i.maxLength=max;if(hint)i.placeholder=hint;
+      l.append(i);f.append(l);return i;
+    };
+    const name=field(t('name'),'input','text',200,t('nameHint'));name.required=true;name.minLength=3;name.value=source.title||'';
+    const description=field(t('description'),'textarea',null,3000,t('descriptionHint'));description.required=true;description.minLength=10;description.value=source.description||'';
+    const category=field(t('category'),'select');
+    for(const c of R.categories){const o=R.node('option',R.category(c));o.value=c;category.append(o);}
+    if(R.categories.includes(source.category))category.value=source.category;
+    const date=field(t('date'),'input','datetime-local');date.required=true;date.value=String(source.starts_at||'').slice(0,16);
+    const venue=field(t('venue'),'input','text',200,t('venueHint'));venue.required=true;venue.minLength=2;venue.value=source.venue||'';
+    const privateLocation=field(t('private'),'textarea',null,500,t('privateHint'));privateLocation.value=source.private_location||'';
+    const taken=Math.max(0,Number(source.capacity)-1-Number(source.spots_left));
+    const capacity=field(t('capacity'),'input','number');capacity.min=Math.max(2,taken+1);capacity.max=50;capacity.step=1;capacity.required=true;capacity.value=source.capacity??6;
+    const price=field(t('price'),'input','number');price.min=0;price.max=1000000000;price.step='any';price.placeholder=t('priceHint');
+    if(source.price?.amount!=null)price.value=source.price.amount;
+    const save=decorateButton(R.node('button',t('save')),'check','green');save.type='submit';
+    const cancel=decorateButton(R.node('button',t('cancel'),'radar-edit-cancel'),'xCircle','red');cancel.type='button';
+    cancel.addEventListener('click',()=>{if(!busy)render();});
+    f.append(save,cancel);
+    f.addEventListener('submit',async e=>{
+      e.preventDefault();if(busy||!f.reportValidity())return;busy=true;save.disabled=true;R.loading($('radar-status'));
+      try{
+        const body={...eventFields({title:name.value,description:description.value,category:category.value,starts_at:`${date.value}:00+05:00`,venue:venue.value,private_location:privateLocation.value,capacity:capacity.value,price:price.value===''?null:{amount:price.value}}),expected_revision:event.revision};
+        await UyDosh.communityEvent(`/${id}`,{method:'POST',body});
+        busy=false;await load();
+      }catch{note(t('error'));busy=false;save.disabled=false;}
+    });
+    $('radar-list').replaceChildren(wrap);note('');
   }
   function ownAvatar(url){
     const value=String(url||'').trim();
@@ -252,6 +309,7 @@
       actions.append(chat);
     }
     if(actions.childElementCount)panel.append(actions);
+    if(event.is_owner&&event.status==='published')panel.append(button(t('edit'),()=>editForm(),'radar-edit-event','pencil','blue'));
     if(event.can_delete||event.can_manage){
       if(event.status==='published')panel.append(button(R.t('deleteEvent'),async()=>{
         if(busy||!confirm(t('removeConfirm')))return;busy=true;

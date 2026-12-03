@@ -137,6 +137,83 @@
       return null;
     }
   }
+  function escapeHtml(value) {
+    return String(value ?? "").replace(/[&<>"']/g, (ch) => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+    }[ch]));
+  }
+  function eventPhotoSrc(photoUrl) {
+    if (!/^\/(?:events|community-events)\/\d+\/photo$/.test(String(photoUrl || ""))) return "";
+    return `${String(UyDosh.API_BASE || "https://api.uydosh.com").replace(/\/$/, "")}${photoUrl}`;
+  }
+  function eventPinWhen(startsAt) {
+    const date = new Date(startsAt);
+    if (!startsAt || Number.isNaN(date.getTime())) return "";
+    const lang = typeof getLang === "function" ? getLang() : "ru";
+    const options = { timeZone: "Asia/Tashkent" };
+    const day = new Intl.DateTimeFormat(lang, { ...options, day: "numeric", month: "long" }).format(date);
+    const clock = new Intl.DateTimeFormat(lang, { ...options, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(date);
+    return `${day}, ${clock}`;
+  }
+  function eventPinCardHtml(pin) {
+    const photo = eventPhotoSrc(pin.photo_url);
+    const when = eventPinWhen(pin.starts_at);
+    const venue = String(pin.venue || "").trim();
+    const meta = [
+      when ? `<span>${UyDosh.iconClock?.() || ""}<span>${escapeHtml(when)}</span></span>` : "",
+      venue ? `<span>${UyDosh.iconPin?.() || ""}<span>${escapeHtml(venue)}</span></span>` : "",
+    ].filter(Boolean).join("");
+    const thumb = photo
+      ? `<div class="map-pin-tooltip-photo"><img alt="" src="${escapeHtml(photo)}"></div>`
+      : `<div class="map-pin-tooltip-photo"></div>`;
+    return `<div class="map-pin-tooltip-card">
+      <button type="button" class="map-pin-tooltip-close" data-map-tooltip-close aria-label="${escapeHtml(UyDosh.t?.("map.tooltip.close") || "Закрыть")}">×</button>
+      <a class="map-pin-tooltip-link" href="${escapeHtml(pin.href || "")}">
+        ${thumb}
+        <div class="map-pin-tooltip-body">
+          <div class="map-pin-tooltip-title">${escapeHtml(pin.title || "")}</div>
+          ${meta ? `<div class="map-pin-tooltip-meta">${meta}</div>` : ""}
+        </div>
+      </a>
+    </div>`;
+  }
+  function hideEventPinTooltip() {
+    const tooltip = $("event-map-tooltip");
+    if (!tooltip) return;
+    tooltip.hidden = true;
+    tooltip.replaceChildren();
+  }
+  function showEventPinTooltip(pinOrPins) {
+    const tooltip = $("event-map-tooltip");
+    const pins = (Array.isArray(pinOrPins) ? pinOrPins : [pinOrPins]).filter((pin) => pin?.href);
+    if (!tooltip || !pins.length) return;
+    UyDosh.haptic?.selection?.();
+    const slides = pins.map((pin) => `<div class="map-pin-carousel-slide">${eventPinCardHtml(pin)}</div>`).join("");
+    const dots = pins.length > 1 && pins.length <= 8
+      ? `<div class="map-pin-carousel-dots">${pins.map((_, index) => `<span class="map-pin-carousel-dot" data-carousel-dot="${index}" aria-current="${index === 0 ? "true" : "false"}"></span>`).join("")}</div>`
+      : "";
+    tooltip.innerHTML = `<div class="map-pin-carousel${pins.length === 1 ? " map-pin-carousel--single" : ""}">
+      <div class="map-pin-carousel-track" data-map-carousel-track>${slides}</div>
+      ${dots}
+    </div>`;
+    tooltip.hidden = false;
+    for (const button of tooltip.querySelectorAll("[data-map-tooltip-close]")) {
+      button.addEventListener("click", (event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        hideEventPinTooltip();
+      });
+    }
+    const track = tooltip.querySelector("[data-map-carousel-track]");
+    track?.addEventListener("scroll", () => {
+      const slide = track.querySelector(".map-pin-carousel-slide");
+      if (!slide) return;
+      const index = Math.round(track.scrollLeft / Math.max(slide.offsetWidth + 10, 1));
+      for (const dot of tooltip.querySelectorAll("[data-carousel-dot]")) {
+        dot.setAttribute("aria-current", Number(dot.dataset.carouselDot) === index ? "true" : "false");
+      }
+    }, { passive: true });
+  }
   function showMapStatus(mode, message) {
     const status = $("event-map-status");
     if (!status) return;
@@ -194,10 +271,15 @@
         id: pins.length + 1,
         ...point,
         href: eventHref(item.event),
+        title: item.event.title,
+        venue: item.event.venue,
+        starts_at: item.event.starts_at,
+        photo_url: item.event.photo_url,
         plainIcon: true,
         iconColor: EVENT_PIN_COLOR,
       });
     }
+    hideEventPinTooltip();
     try {
       const mapModule = window.UyDoshMap || await UyDosh.loadYandexMapModule();
       if (ticket !== mapGeneration || view !== "map") return;
@@ -206,10 +288,8 @@
         lang: typeof getLang === "function" ? getLang() : "ru",
         showLayerControls: false,
         resultsCountIconSvg: EVENT_COUNT_ICON,
-        onPinClick: (pin) => {
-          const target = Array.isArray(pin) ? pin[0] : pin;
-          if (target?.href) location.href = target.href;
-        },
+        onPinClick: showEventPinTooltip,
+        onMapClick: hideEventPinTooltip,
         isStale: () => ticket !== mapGeneration || view !== "map",
       });
     } catch {
@@ -234,7 +314,10 @@
     if (more) more.hidden = mapOn || $("radar-next").hidden;
     const panel = $("event-map-panel");
     if (panel) panel.hidden = !mapOn;
-    if (!mapOn) return;
+    if (!mapOn) {
+      hideEventPinTooltip();
+      return;
+    }
     if (data) renderEventMap();
     else showMapStatus("loading");
   }

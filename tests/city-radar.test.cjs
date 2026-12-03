@@ -519,3 +519,59 @@ test("event cards count calendar days in Tashkent and color them by urgency", ()
   assert.equal(shown(5).text, "5 kundan keyin");
   assert.equal(whenBadge(ui.card({ ...event, starts_at: null })), undefined);
 });
+
+test("the organizer can edit the gathering and a guest cannot", async () => {
+  const detail = {
+    ...event,
+    title: "DOTA по сетке",
+    description: "Играем в Доту десять на десять дома.",
+    starts_at: "2026-12-25T19:00:00+05:00",
+    venue: "Учтепа 26",
+    private_location: "Квартира 4",
+    capacity: 6,
+    spots_left: 4,
+    price: { amount: 0, currency: "UZS" },
+    status: "published",
+    revision: 3,
+    is_owner: true,
+    can_manage: true,
+    can_delete: true,
+  };
+  const guest = setup({ gathering: true });
+  await tick();
+  guest.calls[0].resolve({ ...detail, is_owner: false, can_manage: false, can_delete: false });
+  await tick();
+  assert.equal(descendants(guest.el("radar-list")).some((node) => node.textContent === "Редактировать"), false);
+  const s = setup({ gathering: true });
+  await tick();
+  s.calls[0].resolve(detail);
+  await tick();
+  const edit = descendants(s.el("radar-list")).find((node) => node.textContent === "Редактировать");
+  const opening = edit.handlers.click();
+  assert.equal(s.calls[1].path, "/1");
+  s.calls[1].resolve({ ...detail, title: "DOTA дома" });
+  await opening;
+  const form = descendants(s.el("radar-list")).find((node) => node.tag === "form");
+  const fields = descendants(form).filter((node) => ["input", "textarea", "select"].includes(node.tag));
+  assert.equal(fields[0].value, "DOTA дома");
+  assert.equal(fields[1].value, detail.description);
+  assert.equal(fields[2].value, "sports_and_fitness");
+  assert.equal(fields[3].value, "2026-12-25T19:00");
+  assert.equal(fields[4].value, "Учтепа 26");
+  assert.equal(fields[5].value, "Квартира 4");
+  fields[0].value = "DOTA вечером";
+  const saving = form.handlers.submit({ preventDefault() {} });
+  await tick();
+  assert.equal(s.calls[2].options.method, "POST");
+  assert.equal(s.calls[2].options.body.title, "DOTA вечером");
+  assert.equal(s.calls[2].options.body.expected_revision, 3);
+  assert.equal(s.calls[2].options.body.starts_at, "2026-12-25T19:00:00+05:00");
+  assert.equal(s.calls[2].options.body.private_location, "Квартира 4");
+  assert.equal(s.calls[2].options.body.capacity, 6);
+  assert.equal(s.calls[2].options.body.price.amount, 0);
+  s.calls[2].resolve({ id: "1", revision: 4 });
+  await tick();
+  s.calls[3].resolve({ ...detail, title: "DOTA вечером", revision: 4 });
+  await saving;
+  assert.equal(descendants(s.el("radar-list")).some((node) => node.textContent === "DOTA вечером"), true);
+});
