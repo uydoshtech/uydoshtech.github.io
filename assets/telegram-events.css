@@ -245,6 +245,42 @@
   background: rgba(127, 127, 127, 0.08);
   overscroll-behavior: contain;
 }
+/* Map view fills the space under the header and above the tab bar.
+   A fixed 70vh map ran under the bar, so the pin tile was cut off. */
+body.view-map {
+  overflow: hidden;
+}
+body.view-map .wrap,
+html.mini-app body.view-map .wrap {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  height: 100dvh;
+  max-height: 100dvh;
+  overflow: hidden;
+  padding-bottom: calc(
+    var(--uydosh-tabbar-height, 58px)
+    + max(env(safe-area-inset-bottom, 0px), var(--uydosh-tg-inset-bottom, 0px))
+    + 8px
+  );
+}
+body.view-map .radar-feed {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding-bottom: 0;
+}
+body.view-map .radar-feed-map {
+  flex: 1 1 auto;
+  height: auto;
+  min-height: 0;
+  margin: 0;
+}
+body.view-map #radar-status:empty {
+  display: none;
+}
 .radar-feed-map-canvas {
   width: 100%;
   height: 100%;

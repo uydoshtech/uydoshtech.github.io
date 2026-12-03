@@ -300,10 +300,43 @@
     if (ticket !== mapGeneration) return;
     if (pins.length) showMapStatus("hide");
     else showMapStatus("message", events.length ? R.t("mapMissing") : R.t("empty"));
+    scheduleEventMapHeight();
   }
+  let mapHeightFrame = 0;
+  function syncEventMapHeight() {
+    const panel = $("event-map-panel");
+    if (!panel || view !== "map" || panel.hidden) return;
+    const viewportHeight = window.visualViewport?.height || window.innerHeight;
+    const top = panel.getBoundingClientRect().top;
+    if (!Number.isFinite(viewportHeight) || !Number.isFinite(top)) return;
+    const insetBottom = parseFloat(
+      getComputedStyle(document.documentElement).getPropertyValue("--uydosh-tg-inset-bottom"),
+    ) || 0;
+    const tabbar = document.querySelector(".mini-app-tabbar");
+    const tabbarTop = tabbar
+      ? tabbar.getBoundingClientRect().top
+      : viewportHeight - Math.max(0, insetBottom);
+    const parentBottom = panel.parentElement?.getBoundingClientRect().bottom;
+    const limit = Math.min(tabbarTop - 8, Number.isFinite(parentBottom) ? parentBottom : viewportHeight);
+    const available = Math.floor(limit - top);
+    if (!Number.isFinite(available) || available < 160) return;
+    panel.style.height = `${available}px`;
+    const canvas = $("event-map");
+    if (canvas && typeof UyDoshMap?.reflowMap === "function") UyDoshMap.reflowMap(canvas);
+  }
+  function scheduleEventMapHeight() {
+    if (mapHeightFrame) cancelAnimationFrame(mapHeightFrame);
+    mapHeightFrame = requestAnimationFrame(() => {
+      mapHeightFrame = 0;
+      syncEventMapHeight();
+    });
+  }
+  window.addEventListener("resize", scheduleEventMapHeight, { passive: true });
+  window.visualViewport?.addEventListener("resize", scheduleEventMapHeight, { passive: true });
   function setEventView(next) {
     view = next === "map" ? "map" : "list";
     try { localStorage.setItem("uydosh_tg_events_view", view); } catch { /* private mode */ }
+    document.body.classList.toggle("view-map", view === "map");
     document.querySelector("main.radar-feed")?.classList.toggle("view-map", view === "map");
     for (const tab of document.querySelectorAll("[data-event-view]")) {
       tab.setAttribute("aria-selected", String(tab.dataset.eventView === view));
@@ -313,11 +346,15 @@
     const more = $("radar-next")?.parentElement;
     if (more) more.hidden = mapOn || $("radar-next").hidden;
     const panel = $("event-map-panel");
-    if (panel) panel.hidden = !mapOn;
+    if (panel) {
+      panel.hidden = !mapOn;
+      if (!mapOn) panel.style.height = "";
+    }
     if (!mapOn) {
       hideEventPinTooltip();
       return;
     }
+    scheduleEventMapHeight();
     if (data) renderEventMap();
     else showMapStatus("loading");
   }
