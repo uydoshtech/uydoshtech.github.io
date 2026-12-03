@@ -137,17 +137,32 @@
       return null;
     }
   }
+  function showMapStatus(mode, message) {
+    const status = $("event-map-status");
+    if (!status) return;
+    status.classList.remove("map-loading");
+    status.removeAttribute("aria-label");
+    if (mode === "hide") {
+      status.hidden = true;
+      status.replaceChildren();
+      return;
+    }
+    status.hidden = false;
+    if (mode === "loading") {
+      status.classList.add("map-loading");
+      status.setAttribute("aria-label", UyDosh.t?.("map.loading") || R.t("loading"));
+      status.innerHTML = `<span class="loading-spinner map-loading-spinner" aria-hidden="true"></span>`;
+      return;
+    }
+    status.textContent = message || "";
+  }
   async function renderEventMap() {
     const panel = $("event-map-panel");
     const canvas = $("event-map");
-    const status = $("event-map-status");
     if (!panel || !canvas || view !== "map") return;
     const ticket = ++mapGeneration;
     const events = data?.events || [];
-    if (status) {
-      status.hidden = false;
-      status.textContent = R.t("loading");
-    }
+    showMapStatus("loading");
     const queries = events
       .map((event) => ({ event, query: R.eventMapQuery(event) }))
       .filter((item) => item.query);
@@ -199,15 +214,12 @@
       });
     } catch {
       if (ticket !== mapGeneration) return;
-      if (status) {
-        status.hidden = false;
-        status.textContent = R.t("mapMissing");
-      }
+      showMapStatus("message", R.t("mapMissing"));
       return;
     }
-    if (ticket !== mapGeneration || !status) return;
-    status.hidden = pins.length > 0;
-    status.textContent = pins.length ? "" : (events.length ? R.t("mapMissing") : R.t("empty"));
+    if (ticket !== mapGeneration) return;
+    if (pins.length) showMapStatus("hide");
+    else showMapStatus("message", events.length ? R.t("mapMissing") : R.t("empty"));
   }
   function setEventView(next) {
     view = next === "map" ? "map" : "list";
@@ -224,10 +236,7 @@
     if (panel) panel.hidden = !mapOn;
     if (!mapOn) return;
     if (data) renderEventMap();
-    else if ($("event-map-status")) {
-      $("event-map-status").hidden = false;
-      $("event-map-status").textContent = R.t("loading");
-    }
+    else showMapStatus("loading");
   }
   async function load() {
     const ticket = ++generation;

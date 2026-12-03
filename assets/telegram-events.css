@@ -263,6 +263,15 @@
   background: color-mix(in srgb, var(--bg) 72%, transparent);
   pointer-events: none;
 }
+.radar-feed-map-status.map-loading {
+  background: #eef1f6;
+}
+.radar-feed-map-status .map-loading-spinner {
+  width: 44px;
+  height: 44px;
+  background: url("../images/uydosh-logo-black-u.svg") center / contain no-repeat;
+  animation: uydosh-spin 0.9s linear infinite;
+}
 .radar-feed.view-map .radar-list,
 .radar-feed.view-map .radar-feed-more { display: none; }
 .radar-feed-more {
