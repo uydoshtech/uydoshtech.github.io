@@ -140,16 +140,48 @@ function chatPageUrl(id, options = {}) {
   return `/telegram/chat.html?${params.toString()}`;
 }
 
+// Telegram's dark theme is not one color. Some accounts use the classic
+// blue-black (`#17212b`), others pure black (`#000000`). Copying `bg_color`
+// made the same phone flip between those when the user switched accounts.
+// The mini app always paints its own surface; light/dark still follows the
+// in-app toggle, then Telegram's color scheme.
+const MINI_APP_CHROME = { dark: "#061525", light: "#f6f7fb" };
+
+function miniAppColorScheme(tg) {
+  try {
+    const manual = typeof getManualTheme === "function" ? getManualTheme() : null;
+    if (manual === "light" || manual === "dark") return manual;
+  } catch {
+    /* ignore */
+  }
+  return tg?.colorScheme === "light" ? "light" : "dark";
+}
+
+function paintMiniAppChrome(tg, scheme) {
+  const color = MINI_APP_CHROME[scheme] || MINI_APP_CHROME.dark;
+  for (const method of ["setBackgroundColor", "setHeaderColor", "setBottomBarColor"]) {
+    try {
+      tg?.[method]?.(color);
+    } catch {
+      /* Older clients reject a custom chrome color. */
+    }
+  }
+}
+
 function applyTelegramTheme(tg) {
-  const p = tg?.themeParams;
-  if (!p) return;
   const root = document.documentElement;
-  if (p.bg_color) root.style.setProperty("--tg-bg", p.bg_color);
-  if (p.text_color) root.style.setProperty("--tg-fg", p.text_color);
-  if (p.hint_color) root.style.setProperty("--tg-muted", p.hint_color);
-  if (p.button_color) root.style.setProperty("--tg-btn", p.button_color);
-  if (p.secondary_bg_color)
-    root.style.setProperty("--tg-card", p.secondary_bg_color);
+  root.style.removeProperty("--tg-bg");
+  root.style.removeProperty("--tg-fg");
+  root.style.removeProperty("--tg-muted");
+  root.style.removeProperty("--tg-card");
+  root.style.removeProperty("--tg-btn");
+  const scheme = miniAppColorScheme(tg);
+  if (typeof applyManualThemeVars === "function") {
+    applyManualThemeVars(scheme);
+  } else {
+    root.style.setProperty("--bg", MINI_APP_CHROME[scheme] || MINI_APP_CHROME.dark);
+  }
+  paintMiniAppChrome(tg, scheme);
 }
 
 /** Swaps the mini-app header's skyline photo to the light variant when the
@@ -1441,10 +1473,10 @@ function ensureMiniAppSafeAreaStyles() {
       box-shadow: -20px 0 40px rgba(0, 0, 0, 0.45);
     }
     html.mini-app {
-      --bg: var(--tg-bg, #061525);
-      --fg: var(--tg-fg, rgba(255, 255, 255, 0.92));
-      --muted: var(--tg-muted, rgba(255, 255, 255, 0.7));
-      --card: var(--tg-card, rgba(255, 255, 255, 0.06));
+      --bg: #061525;
+      --fg: rgba(255, 255, 255, 0.92);
+      --muted: rgba(255, 255, 255, 0.7);
+      --card: rgba(255, 255, 255, 0.06);
     }
     html.mini-app .wrap {
       max-width: none;
