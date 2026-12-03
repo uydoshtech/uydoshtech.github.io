@@ -467,12 +467,16 @@ body.view-map #radar-status > .uydosh-loading {
   animation: uydosh-spin 0.9s linear infinite;
 }
 .radar-feed.view-map .radar-list,
-.radar-feed.view-map .radar-feed-more { display: none; }
+.radar-feed.view-map .radar-feed-more,
+.radar-feed.view-map #radar-sentinel { display: none; }
 .radar-feed-more {
   justify-content: center;
+  min-height: 48px;
 }
-.radar-feed-more button {
+#radar-sentinel {
+  height: 1px;
   width: 100%;
+  pointer-events: none;
 }
 .radar-list .radar-card {
   padding: 22px;
@@ -782,10 +786,19 @@ body.view-map #radar-status > .uydosh-loading {
   margin-left: auto;
   flex: 0 0 auto;
 }
+.radar-feed .radar-event-when.is-end:not(.is-overlay) {
+  position: relative;
+  z-index: 2;
+  /* Body padding (12px) plus the chevron column (22px) so the badge
+     reaches the chevron's right edge and sits over it. */
+  transform: translateX(34px);
+}
 .radar-feed .radar-event-when.is-overlay {
+  position: absolute;
   left: 8px;
   right: auto;
   margin-left: 0;
+  transform: none;
 }
 .radar-event-when--today { --when-ink: #f87171; }
 .radar-event-when--soon { --when-ink: #fbbf24; }

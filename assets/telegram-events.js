@@ -454,8 +454,6 @@
     }
     const mapOn = view === "map";
     if ($("radar-list")) $("radar-list").hidden = mapOn;
-    const more = $("radar-next")?.parentElement;
-    if (more) more.hidden = mapOn || $("radar-next").hidden;
     const panel = $("event-map-panel");
     if (panel) {
       panel.hidden = !mapOn;
@@ -463,6 +461,7 @@
     }
     if (!mapOn) {
       hideEventPinTooltip();
+      maybeLoadMore();
       return;
     }
     scheduleEventMapHeight();
@@ -478,10 +477,8 @@
     R.loading($("radar-status"));
     if (!detail && view === "map") showMapStatus("loading");
     $("radar-retry").hidden = true;
-    if (!detail) {
-      $("radar-next").hidden = true;
-      $("radar-next").disabled = true;
-    }
+    if (!detail && offset > 0) showMoreLoading(true);
+    else R.loading($("radar-status"));
     loading = true;
     try {
       const id = new URLSearchParams(location.search).get("id");
@@ -519,10 +516,6 @@
           : result;
       next = result.next_offset;
       render();
-      if (!detail) {
-        $("radar-next").hidden = next == null;
-        $("radar-next").disabled = next == null;
-      }
     } catch (error) {
       if (ticket !== generation) return;
       $("radar-status").textContent = R.t(
@@ -535,16 +528,46 @@
       $("radar-retry").hidden = error.status === 404;
       if (!detail && view === "map") showMapStatus("hide");
     } finally {
-      if (ticket === generation) loading = false;
+      if (ticket === generation) {
+        loading = false;
+        showMoreLoading(false);
+        if (!detail && view === "list") {
+          const schedule = window.requestAnimationFrame || ((fn) => fn());
+          schedule(() => {
+            if (ticket === generation) maybeLoadMore();
+          });
+        }
+      }
     }
   }
+  function showMoreLoading(on) {
+    const more = $("radar-more");
+    if (!more) return;
+    more.hidden = !on;
+    if (on) R.loading(more);
+    else more.replaceChildren();
+  }
+  function loadMore() {
+    if (detail || view !== "list" || loading || next == null) return;
+    offset = next;
+    load();
+  }
+  function maybeLoadMore() {
+    if (detail || view !== "list" || loading || next == null) return;
+    const sentinel = $("radar-sentinel");
+    const rect = sentinel?.getBoundingClientRect?.();
+    const height = window.innerHeight || 0;
+    if (!rect || rect.top > height + 240) return;
+    loadMore();
+  }
   if (!detail) {
-    $("radar-next").addEventListener("click", () => {
-      if (next != null && !loading) {
-        offset = next;
-        load();
-      }
-    });
+    if (typeof IntersectionObserver === "function") {
+      const observer = new IntersectionObserver((entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) loadMore();
+      }, { root: null, rootMargin: "240px 0px", threshold: 0 });
+      const sentinel = $("radar-sentinel");
+      if (sentinel) observer.observe(sentinel);
+    }
     $("event-view-tabs")?.addEventListener("click", (event) => {
       const tab = event.target.closest("[data-event-view]");
       if (!tab || tab.getAttribute("aria-selected") === "true") return;

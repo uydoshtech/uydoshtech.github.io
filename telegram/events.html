@@ -12,7 +12,7 @@
     <script src="https://telegram.org/js/telegram-web-app.js" defer></script>
     <link rel="stylesheet" href="../assets/loading-spinner.css" />
     <link rel="stylesheet" href="../assets/telegram-shared.css?v=20261203-brand-bg" />
-    <link rel="stylesheet" href="../assets/telegram-events.css?v=20261203-pin-color" />
+    <link rel="stylesheet" href="../assets/telegram-events.css?v=20261203-when-edge2" />
   </head>
   <body>
     <div class="wrap">
@@ -38,11 +38,8 @@
           Повторить
         </button>
         <div id="radar-list" class="radar-list"></div>
-        <div class="radar-actions radar-feed-more">
-          <button id="radar-next" hidden data-radar-label="more">
-            Показать ещё
-          </button>
-        </div>
+        <div id="radar-more" class="radar-feed-more" hidden></div>
+        <div id="radar-sentinel" aria-hidden="true"></div>
         <div id="event-map-panel" class="radar-feed-map" hidden>
           <div id="event-map" class="radar-feed-map-canvas"></div>
           <p id="event-map-status" class="radar-feed-map-status" hidden></p>
@@ -56,6 +53,6 @@
     <script src="../assets/uydosh-icons.js?v=20261203-price-dots" defer></script>
     <script src="../assets/uydosh-mini-app.js?v=20261203-brand-bg" defer></script>
     <script src="../assets/city-radar-ui.js?v=20261203-map-place" defer></script>
-    <script src="../assets/telegram-events.js?v=20261203-pin-color" defer></script>
+    <script src="../assets/telegram-events.js?v=20261203-scroll" defer></script>
   </body>
 </html>

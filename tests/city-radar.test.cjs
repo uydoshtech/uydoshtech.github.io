@@ -75,6 +75,11 @@ function setup({ admin = false, allowed = true, detail = false, gathering = fals
       addEventListener: (key, fn) => (events[key] = fn),
     },
     addEventListener() {},
+    IntersectionObserver: class {
+      constructor(callback) { context.observer = callback; }
+      observe() {}
+      disconnect() {}
+    },
     UyDosh: {
       getLang: () => "ru",
       initTelegramMiniApp() {},
@@ -123,7 +128,7 @@ test("late public responses cannot overwrite filters; pagination uses server nex
   s.calls[0].resolve({ events: [], next_offset: null });
   await tick();
   assert.equal(s.el("radar-list").children.length, 1);
-  s.el("radar-next").handlers.click();
+  s.context.observer([{ isIntersecting: true }]);
   assert.equal(s.calls[2].options.offset, 20);
   s.calls[2].resolve({
     events: [event, { ...event, id: "2" }],
@@ -131,7 +136,7 @@ test("late public responses cannot overwrite filters; pagination uses server nex
   });
   await tick();
   assert.equal(s.el("radar-list").children.length, 2);
-  assert.equal(s.el("radar-next").hidden, true);
+  assert.equal(s.el("radar-more").hidden, true);
   s.el("event-categories").children[0].handlers.click();
   assert.equal(s.calls[3].options.offset, 0);
   assert.equal(s.calls[3].options.date_from, undefined);
@@ -250,7 +255,7 @@ test("load-more failure keeps the feed and retry requests the same offset", asyn
   const s = setup();
   s.calls[0].resolve({ events: [event], next_offset: 20 });
   await tick();
-  s.el("radar-next").handlers.click();
+  s.context.observer([{ isIntersecting: true }]);
   s.calls[1].reject({ status: 500 });
   await tick();
   assert.equal(s.el("radar-list").children.length, 1);
