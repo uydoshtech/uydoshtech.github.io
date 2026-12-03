@@ -569,6 +569,7 @@
   color: inherit;
 }
 .radar-page .radar-share-event { width: 100%; margin-top: 12px; }
+.radar-actions > a.radar-event-chat { flex: 1 0 100%; }
 .radar-page .radar-delete-event svg { width: 18px; height: 18px; display: block; }
 .radar-page .radar-delete-event svg * { stroke: currentColor; fill: none; }
 

@@ -440,13 +440,19 @@ function updateHeader(conversation, members) {
   const extra = people.length - shown.length;
   const avatars = shown.map((person, index) => headerAvatarHtml(person, index)).join('')
     + (extra > 0 ? `<span class="chat-peer-avatar chat-peer-more">+${extra}</span>` : '');
-  const listingId = Number(conversation?.listing_id ?? conversation?.context_id);
+  const eventId = conversation?.context_type === 'community_event'
+    ? Number(conversation?.context_id) : 0;
+  const listingId = eventId > 0 ? 0 : Number(conversation?.listing_id ?? conversation?.context_id);
   const isGroup = conversation?.conversation_type === 'listing_group' && listingId > 0;
+  const isEvent = Number.isFinite(eventId) && eventId > 0;
   peerHeaderEl.hidden = false;
-  peerHeaderEl.classList.toggle('is-action', isGroup);
+  peerHeaderEl.classList.toggle('is-action', isGroup || isEvent);
   peerHeaderEl.dataset.listingId = isGroup ? String(listingId) : '';
+  peerHeaderEl.dataset.eventId = isEvent ? String(eventId) : '';
   if (isGroup) {
     peerHeaderEl.setAttribute('aria-label', UyDosh.t('account.participantProfiles'));
+  } else if (isEvent) {
+    peerHeaderEl.setAttribute('aria-label', subtitle || UyDosh.t('detail.group.openChat'));
   } else {
     peerHeaderEl.removeAttribute('aria-label');
   }
@@ -558,6 +564,11 @@ async function refreshGroupRoster() {
 }
 
 peerHeaderEl?.addEventListener('click', () => {
+  const eventId = Number(peerHeaderEl.dataset.eventId);
+  if (eventId) {
+    location.href = `/telegram/gathering.html?id=${encodeURIComponent(eventId)}`;
+    return;
+  }
   const listingId = Number(peerHeaderEl.dataset.listingId);
   if (!listingId || typeof UyDosh.openGroupParticipantsSheet !== 'function') return;
   UyDosh.openGroupParticipantsSheet(listingId, {

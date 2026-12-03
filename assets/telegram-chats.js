@@ -55,15 +55,20 @@ function isListingBacked(conversation) {
     || conversation.context_type === 'listing';
 }
 
+function isCommunityEvent(conversation) {
+  return conversation?.context_type === 'community_event';
+}
+
 function typeClass(conversation) {
   const typeId = Number(conversation.listing_type_id);
-  if (typeId === 3) return 'inbox-type-group';
+  if (isCommunityEvent(conversation) || typeId === 3) return 'inbox-type-group';
   if (typeId === 2) return 'inbox-type-seek';
   return 'inbox-type-housing';
 }
 
 function typeIcon(conversation) {
   const typeId = Number(conversation.listing_type_id);
+  if (isCommunityEvent(conversation)) return UyDosh.iconChrome('users');
   if (typeId === 3) return UyDosh.filterListingTypeIcon(3);
   if (typeId === 2) return UyDosh.iconChrome('users');
   return UyDosh.iconChrome('house');

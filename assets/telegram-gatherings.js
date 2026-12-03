@@ -245,6 +245,12 @@
       else if(event.spots_left>0){panel.append(R.node('p',t('joinInfo')));actions.append(button(t('join'),()=>mutate(`/${id}/join`,{}),'','users','purple'));}
       else panel.append(R.node('p',t('full')));
     }
+    if(event.conversation_id){
+      const href=UyDosh.chatPageUrl(event.conversation_id,{backTo:`${location.pathname}${location.search}`});
+      const chat=decorateButton(R.node('a',UyDosh.t('detail.group.openChat'),'radar-event-chat'),'chatBubble','purple');
+      chat.href=href;
+      actions.append(chat);
+    }
     if(actions.childElementCount)panel.append(actions);
     if(event.can_delete||event.can_manage){
       if(event.status==='published')panel.append(button(R.t('deleteEvent'),async()=>{
