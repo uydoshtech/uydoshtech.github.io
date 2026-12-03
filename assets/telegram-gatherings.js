@@ -80,55 +80,141 @@
     });
     $('radar-list').replaceChildren(wrap);
   }
-  function participantRow(r,open){
-    const name=String(r.name||'').trim();
-    const row=R.node('article',null,'radar-participant');
-    const avatar=R.node('span',null,'radar-participant-avatar');
+  function ownAvatar(url){
+    const value=String(url||'').trim();
+    return value.startsWith('/images/')?value:'';
+  }
+  function participantPhoto(r){
+    const uploaded=ownAvatar(r.avatar_url);
+    if(uploaded)return UyDosh.photoUrl(uploaded);
+    const handle=String(r.telegram_username||r.telegram||'').trim().replace(/^@+/,'');
+    const viaHandle=handle&&typeof UyDosh.telegramAvatarUrl==='function'?UyDosh.telegramAvatarUrl(handle):'';
+    if(viaHandle)return viaHandle;
+    const stored=String(r.telegram_avatar_url||r.avatar_url||'').trim();
+    return stored?UyDosh.photoUrl(stored):'';
+  }
+  async function attachParticipantPhotos(requests){
+    const pending=requests.filter(r=>r?.user_id&&!ownAvatar(r.avatar_url)&&!String(r.telegram_username||r.telegram||'').trim());
+    await Promise.all(pending.map(async r=>{
+      try{
+        const profile=await UyDosh.fetchProfile(r.user_id);
+        if(!profile)return;
+        if(!r.avatar_url)r.avatar_url=profile.avatar_url||'';
+        if(!r.telegram_avatar_url)r.telegram_avatar_url=profile.telegram_avatar_url||'';
+        if(!r.telegram_username)r.telegram_username=String(profile.telegram||'').replace(/^@+/,'');
+      }catch{}
+    }));
+  }
+  async function attachOrganizerPhoto(item){
+    const person={
+      name:item.owner_name,
+      user_id:item.owner_user_id||(item.is_owner?UyDosh.getSessionUserId?.():null),
+      avatar_url:item.owner_avatar_url||'',
+      telegram_avatar_url:item.owner_telegram_avatar_url||'',
+      telegram_username:item.owner_telegram_username||'',
+    };
+    if(person.user_id&&!ownAvatar(person.avatar_url)&&!String(person.telegram_username||'').trim()){
+      try{
+        const profile=await UyDosh.fetchProfile(person.user_id);
+        if(profile){
+          if(!person.avatar_url)person.avatar_url=profile.avatar_url||'';
+          if(!person.telegram_avatar_url)person.telegram_avatar_url=profile.telegram_avatar_url||'';
+          if(!person.telegram_username)person.telegram_username=String(profile.telegram||'').replace(/^@+/,'');
+          if(profile.name)person.name=profile.name;
+        }
+      }catch{}
+    }
+    if(item.is_owner&&!participantPhoto(person)){
+      const tgUser=window.Telegram?.WebApp?.initDataUnsafe?.user;
+      if(tgUser?.photo_url)person.telegram_avatar_url=tgUser.photo_url;
+      if(!person.telegram_username&&tgUser?.username)person.telegram_username=tgUser.username;
+    }
+    item._owner=person;
+  }
+  function avatarNode(person){
+    const name=String(person?.name||'').trim();
+    const avatar=R.node('span',null,'group-request-avatar');
     avatar.setAttribute('aria-hidden','true');
     avatar.append(R.node('span',(Array.from(name)[0]||'?').toLocaleUpperCase()));
-    const src=r.avatar_url?UyDosh.photoUrl(r.avatar_url):'';
+    const src=participantPhoto(person||{});
     if(src){
       const img=R.node('img');img.alt='';img.referrerPolicy='no-referrer';img.src=src;
       img.addEventListener('error',()=>img.remove());avatar.append(img);
     }
-    const identity=R.node('div',null,'radar-participant-identity');
-    identity.append(R.node('strong',name),R.node('span',t(r.status==='approved'?'confirmed':'waiting'),'radar-participant-status'));
-    row.append(avatar,identity);
+    return avatar;
+  }
+  function participantRow(r,open){
+    const name=String(r.name||'').trim();
+    const row=R.node('article',null,'group-request-card');
+    row.append(avatarNode(r));
+    const body=R.node('div',null,'group-request-body');
+    const line=R.node('div',null,'group-request-row');
+    line.append(R.node('div',name,'group-request-name'));
     if(open){
-      const controls=R.node('div',null,'radar-participant-actions');
+      const controls=R.node('div',null,'group-request-actions');
       if(r.status==='pending')controls.append(button(t('approve'),()=>mutate(`/${id}/requests/${r.user_id}`,{decision:'approved'}),'','check','green'));
       controls.append(button(t(r.status==='approved'?'remove':'reject'),()=>mutate(`/${id}/requests/${r.user_id}`,{decision:'rejected'}),'','minus','red'));
-      row.append(controls);
+      line.append(controls);
     }
+    body.append(line,R.node('p',t(r.status==='approved'?'confirmed':'waiting'),'group-request-note'));
+    row.append(body);
     return row;
+  }
+  function peopleBlock(open){
+    const section=R.node('section',null,'group-section');
+    const head=R.node('div',null,'group-section-head');
+    if(event.can_manage)head.append(R.node('h2',t('requests')));
+    const meta=R.node('div',null,'group-section-meta');
+    const spots=R.node('span',`${t('places')} ${event.spots_left}/${event.capacity-1}`,'group-section-spots');
+    meta.append(spots);head.append(meta);section.append(head);
+    const owner=event._owner||{name:event.owner_name};
+    const organizer=R.node('p',null,'group-organizer');
+    organizer.append(R.node('span',t('organizer'),'group-organizer-label'));
+    const person=R.node('span',null,'group-organizer-person');
+    person.append(avatarNode(owner));
+    const handle=String(owner.telegram_username||owner.telegram||'').trim().replace(/^@+/,'');
+    const name=owner.name||t('organizer');
+    const nameEl=handle?R.node('a',name,'group-organizer-handle'):R.node('strong',name,'group-organizer-name');
+    if(handle){
+      const href=typeof UyDosh.telegramUserUrl==='function'?UyDosh.telegramUserUrl(handle):`https://t.me/${encodeURIComponent(handle)}`;
+      nameEl.href=href;nameEl.rel='noopener noreferrer';
+      const icon=R.node('span',null,'radar-action-icon');icon.setAttribute('aria-hidden','true');icon.innerHTML=UyDosh.iconChrome?.('paperPlane')||'';
+      nameEl.prepend(icon);
+      nameEl.addEventListener('click',ev=>{
+        const tg=window.Telegram?.WebApp;
+        if(!href||typeof tg?.openTelegramLink!=='function')return;
+        ev.preventDefault();UyDosh.haptic?.light?.();tg.openTelegramLink(href);
+      });
+    }
+    person.append(nameEl);organizer.append(person);section.append(organizer);
+    if(event.can_manage){
+      if(!event.requests?.length)section.append(R.node('p',t('empty'),'group-section-status'));
+      else{
+        const list=R.node('div',null,'group-requests');
+        for(const r of event.requests)list.append(participantRow(r,open));
+        section.append(list);
+      }
+    }
+    return section;
   }
   function render(){
     const panel=R.node('section');panel.append(R.card(event,true));
     if(event.is_owner&&event.status==='published'){const picker=photoPicker(async imageData=>{await UyDosh.communityEvent(`/${id}/photo`,{method:'POST',body:{imageData}});await load();});panel.append(picker.box);}
-    panel.append(R.node('p',`${t('organizer')}: ${event.owner_name}`),R.node('p',`${t('places')}: ${event.spots_left} / ${event.capacity-1}`));
     if(event.private_location)panel.append(R.node('h2',t('address')),R.node('p',event.private_location,'radar-gathering-description'));
+    const open=event.status==='published'&&Date.parse(event.starts_at)>Date.now();
+    panel.append(peopleBlock(open));
     const actions=R.node('div',null,'radar-actions');panel.append(actions);
     actions.append(button(t('refresh'),load));
     actions.append(button(t('share'),async()=>{try{await navigator.clipboard.writeText(location.href);note(t('shared'));}catch{note(location.href);}},'','paperPlane','purple'));
-    const open=event.status==='published'&&Date.parse(event.starts_at)>Date.now();
     if(!open)panel.append(R.node('p',t('closed')));
     else if(!authenticated)panel.append(R.node('p',t('login')));
     else if(!event.is_owner){
       if(['pending','approved'].includes(event.my_status)){
         panel.append(R.node('p',t(event.my_status)));
-        actions.append(button(t('leave'),()=>mutate(`/${id}/leave`,{}),'','minus','red'));
+        actions.append(button(t('leave'),()=>mutate(`/${id}/leave`,{}),'','personMinus','red'));
       }else if(event.my_status==='rejected')panel.append(R.node('p',t('rejected')));
       else if(event.spots_left>0){panel.append(R.node('p',t('joinInfo')));actions.append(button(t('join'),()=>mutate(`/${id}/join`,{}),'','users','purple'));}
       else panel.append(R.node('p',t('full')));
-    }
-    if(event.can_manage){
-      panel.append(R.node('h2',t('requests')));
-      if(!event.requests.length)panel.append(R.node('p',t('empty')));
-      else{
-        const people=R.node('div',null,'radar-participants');
-        for(const r of event.requests)people.append(participantRow(r,open));
-        panel.append(people);
-      }
     }
     if(event.can_delete||event.can_manage){
       if(event.status==='published')panel.append(button(R.t('deleteEvent'),async()=>{
@@ -145,7 +231,10 @@
       if(create){form();note('');return;}
       if(!/^[1-9]\d*$/.test(id||''))throw {status:404};
       const language=typeof getLang==='function'?getLang():'ru';
-      event=await (authenticated?UyDosh.communityEvent('/'+id,{params:{language}}):UyDosh.communityEventPublic(id));render();note('');
+      event=await (authenticated?UyDosh.communityEvent('/'+id,{params:{language}}):UyDosh.communityEventPublic(id));
+      if(Array.isArray(event?.requests))await attachParticipantPhotos(event.requests);
+      await attachOrganizerPhoto(event);
+      render();note('');
     }catch(e){note(e.status===404?R.t('missing'):t('error'));$('radar-retry').hidden=e.status===404;}
   }
   $('radar-retry').addEventListener('click',load);
