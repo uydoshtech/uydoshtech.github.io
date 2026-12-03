@@ -99,6 +99,7 @@ const CHROME_ICONS = {
   chatBubble: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-4 3.5V16H4V5Z"></path></svg>',
   chatBubbles: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M5 7h10v7H9l-3.5 2.5V14H5V7Z"></path><path d="M9 7V5h10v7h-2"></path></svg>',
   paperPlane: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3.2 11.05 20.4 3.7a1 1 0 0 1 1.35 1.2L14.9 21.4a1.1 1.1 0 0 1-2.08.08l-2.7-6.55-6.55-2.7a1.1 1.1 0 0 1 .08-2.08l-.45-.1Zm5.7 3.15 1.85 4.5 4.95-12.05-6.8 7.55Z"></path></svg>',
+  share: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"></path><path d="M16 6l-4-4-4 4"></path><path d="M12 2v13"></path></svg>',
   // Compatibility breakdown row icons (listing.html + uydosh-profile-match.js)
   // for the "language" / "age" / "budget" matching dimensions — no existing
   // chrome icon fit these, so kept minimal and consistent with the set above.

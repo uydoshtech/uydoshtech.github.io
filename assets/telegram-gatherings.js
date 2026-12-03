@@ -26,6 +26,27 @@
     box.append(input,preview,choose,clear,R.node('p',pt('hint'),'radar-muted'));
     return {box,read:async()=>{await pending;return data;}};
   }
+  function coverEdit(card){
+    const input=R.node('input');input.type='file';input.accept='image/jpeg,image/png,image/webp';input.hidden=true;
+    const btn=R.node('button',null,'radar-cover-edit');btn.type='button';
+    btn.setAttribute('aria-label',pt(event?.photo_url?'replace':'choose'));
+    const icon=R.node('span',null,'radar-action-icon');icon.setAttribute('aria-hidden','true');
+    icon.innerHTML=UyDosh.iconChrome?.('pencil')||'';
+    btn.append(icon);
+    btn.addEventListener('click',()=>input.click());
+    input.addEventListener('change',async()=>{
+      const file=input.files?.[0];input.value='';if(!file||busy)return;
+      btn.disabled=true;busy=true;
+      try{
+        if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>8*1024*1024)throw Error('image');
+        const imageData=await UyDosh.resizeImageFileForUpload(file);
+        await UyDosh.communityEvent(`/${id}/photo`,{method:'POST',body:{imageData}});
+        await load();
+      }catch{note(pt('error'));btn.disabled=false;}
+      finally{busy=false;}
+    });
+    card.append(input,btn);
+  }
   let authenticated=false,busy=false,event=null;
   const id=new URLSearchParams(location.search).get('id');
   const note=text=>{$('radar-status').textContent=text;};
@@ -198,14 +219,13 @@
     return section;
   }
   function render(){
-    const panel=R.node('section');panel.append(R.card(event,true));
-    if(event.is_owner&&event.status==='published'){const picker=photoPicker(async imageData=>{await UyDosh.communityEvent(`/${id}/photo`,{method:'POST',body:{imageData}});await load();});panel.append(picker.box);}
+    const panel=R.node('section');
+    const card=R.card(event,true);panel.append(card);
+    if(event.is_owner&&event.status==='published')coverEdit(card);
     if(event.private_location)panel.append(R.node('h2',t('address')),R.node('p',event.private_location,'radar-gathering-description'));
     const open=event.status==='published'&&Date.parse(event.starts_at)>Date.now();
     panel.append(peopleBlock(open));
-    const actions=R.node('div',null,'radar-actions');panel.append(actions);
-    actions.append(button(t('refresh'),load));
-    actions.append(button(t('share'),async()=>{try{await navigator.clipboard.writeText(location.href);note(t('shared'));}catch{note(location.href);}},'','paperPlane','purple'));
+    const actions=R.node('div',null,'radar-actions');
     if(!open)panel.append(R.node('p',t('closed')));
     else if(!authenticated)panel.append(R.node('p',t('login')));
     else if(!event.is_owner){
@@ -216,6 +236,7 @@
       else if(event.spots_left>0){panel.append(R.node('p',t('joinInfo')));actions.append(button(t('join'),()=>mutate(`/${id}/join`,{}),'','users','purple'));}
       else panel.append(R.node('p',t('full')));
     }
+    if(actions.childElementCount)panel.append(actions);
     if(event.can_delete||event.can_manage){
       if(event.status==='published')panel.append(button(R.t('deleteEvent'),async()=>{
         if(busy||!confirm(t('removeConfirm')))return;busy=true;
@@ -223,6 +244,7 @@
         catch{note(t('error'));}finally{busy=false;}
       },'radar-delete-event','trash','red'));
     }
+    panel.append(button(t('share'),async()=>{try{await navigator.clipboard.writeText(location.href);note(t('shared'));}catch{note(location.href);}},'radar-share-event','share','purple'));
     $('radar-list').replaceChildren(panel);
   }
   async function load(){
