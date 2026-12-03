@@ -503,25 +503,48 @@ window.CityRadarUI = (() => {
       heading.append(titleLink);
     }
     body.append(heading);
+    const mapQuery = detail ? eventMapQuery(event) : "";
+    if (mapQuery) {
+      const panel = node("details", null, "radar-event-map");
+      const summary = node("summary");
+      const label = node("span", null, "radar-event-map-label");
+      if (UyDosh.iconPin) {
+        const pin = node("span", null, "radar-location-icon");
+        pin.setAttribute("aria-hidden", "true");
+        pin.innerHTML = UyDosh.iconPin();
+        label.append(pin);
+      }
+      label.append(node("span", event.venue || mapQuery.replace(/,\s*Ташкент$/, "")));
+      const chevron = node("span", null, "radar-event-map-chevron");
+      chevron.setAttribute("aria-hidden", "true");
+      chevron.innerHTML = UyDosh.iconChrome?.("chevronDown") || "";
+      summary.append(label, chevron);
+      const canvas = node("div", null, "radar-event-map-canvas");
+      panel.append(summary, canvas);
+      panel.addEventListener("toggle", () => {
+        if (!panel.open) return;
+        if (panel.dataset.loaded === "1") {
+          window.UyDoshMap?.reflowMap?.(canvas);
+          return;
+        }
+        panel.dataset.loaded = "1";
+        mountEventMap(canvas, mapQuery);
+      });
+      body.append(panel);
+    } else {
+      const venue = node("p", null, "radar-event-venue");
+      const venueText = event.venue || t("venue");
+      if (event.venue && UyDosh.iconPin) {
+        const pin = node("span", null, "radar-location-icon");
+        pin.setAttribute("aria-hidden", "true");
+        pin.innerHTML = UyDosh.iconPin();
+        venue.append(pin);
+      }
+      venue.append(node("span", venueText));
+      body.append(venue);
+    }
     if (event.announcement_status === "rescheduled")
       body.append(node("p", t("rescheduled"), "radar-tag"));
-    const venue = node("p", null, "radar-event-venue");
-    const venueText = event.venue || t("venue");
-    const venueTarget = detail && event.venue ? node("a") : venue;
-    if (venueTarget !== venue) {
-      venueTarget.href = `https://yandex.com/maps/?text=${encodeURIComponent(event.venue)}`;
-      venueTarget.target = "_blank";
-      venueTarget.rel = "noopener noreferrer";
-      venue.append(venueTarget);
-    }
-    if (event.venue && UyDosh.iconPin) {
-      const pin = node("span", null, "radar-location-icon");
-      pin.setAttribute("aria-hidden", "true");
-      pin.innerHTML = UyDosh.iconPin();
-      venueTarget.append(pin);
-    }
-    venueTarget.append(node("span", venueText));
-    body.append(venue);
     if (detail && event.ends_at)
       body.append(
         node(
@@ -546,28 +569,6 @@ window.CityRadarUI = (() => {
     if (description) {
       renderDescription(description, shown.description || "");
       body.append(description);
-    }
-    const mapQuery = detail ? eventMapQuery(event) : "";
-    if (mapQuery) {
-      const panel = node("details", null, "radar-event-map");
-      const summary = node("summary");
-      summary.append(node("span", t("map")));
-      const chevron = node("span", null, "radar-event-map-chevron");
-      chevron.setAttribute("aria-hidden", "true");
-      chevron.innerHTML = UyDosh.iconChrome?.("chevronDown") || "";
-      summary.append(chevron);
-      const canvas = node("div", null, "radar-event-map-canvas");
-      panel.append(summary, canvas);
-      panel.addEventListener("toggle", () => {
-        if (!panel.open) return;
-        if (panel.dataset.loaded === "1") {
-          window.UyDoshMap?.reflowMap?.(canvas);
-          return;
-        }
-        panel.dataset.loaded = "1";
-        mountEventMap(canvas, mapQuery);
-      });
-      body.append(panel);
     }
     const translationStatus = detail ? node("p", "", "radar-event-translation-status") : null;
     if (translationStatus) {
