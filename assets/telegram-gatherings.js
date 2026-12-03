@@ -80,6 +80,28 @@
     });
     $('radar-list').replaceChildren(wrap);
   }
+  function participantRow(r,open){
+    const name=String(r.name||'').trim();
+    const row=R.node('article',null,'radar-participant');
+    const avatar=R.node('span',null,'radar-participant-avatar');
+    avatar.setAttribute('aria-hidden','true');
+    avatar.append(R.node('span',(Array.from(name)[0]||'?').toLocaleUpperCase()));
+    const src=r.avatar_url?UyDosh.photoUrl(r.avatar_url):'';
+    if(src){
+      const img=R.node('img');img.alt='';img.referrerPolicy='no-referrer';img.src=src;
+      img.addEventListener('error',()=>img.remove());avatar.append(img);
+    }
+    const identity=R.node('div',null,'radar-participant-identity');
+    identity.append(R.node('strong',name),R.node('span',t(r.status==='approved'?'confirmed':'waiting'),'radar-participant-status'));
+    row.append(avatar,identity);
+    if(open){
+      const controls=R.node('div',null,'radar-participant-actions');
+      if(r.status==='pending')controls.append(button(t('approve'),()=>mutate(`/${id}/requests/${r.user_id}`,{decision:'approved'}),'','check','green'));
+      controls.append(button(t(r.status==='approved'?'remove':'reject'),()=>mutate(`/${id}/requests/${r.user_id}`,{decision:'rejected'}),'','minus','red'));
+      row.append(controls);
+    }
+    return row;
+  }
   function render(){
     const panel=R.node('section');panel.append(R.card(event,true));
     if(event.is_owner&&event.status==='published'){const picker=photoPicker(async imageData=>{await UyDosh.communityEvent(`/${id}/photo`,{method:'POST',body:{imageData}});await load();});panel.append(picker.box);}
@@ -102,12 +124,10 @@
     if(event.can_manage){
       panel.append(R.node('h2',t('requests')));
       if(!event.requests.length)panel.append(R.node('p',t('empty')));
-      for(const r of event.requests){
-        const row=R.node('article',null,'radar-card');row.append(R.node('strong',r.name),R.node('p',t(r.status==='approved'?'confirmed':'waiting')));
-        if(open){const controls=R.node('div',null,'radar-actions');
-          if(r.status==='pending')controls.append(button(t('approve'),()=>mutate(`/${id}/requests/${r.user_id}`,{decision:'approved'}),'','check','green'));
-          controls.append(button(t(r.status==='approved'?'remove':'reject'),()=>mutate(`/${id}/requests/${r.user_id}`,{decision:'rejected'}),'','minus','red'));row.append(controls);}
-        panel.append(row);
+      else{
+        const people=R.node('div',null,'radar-participants');
+        for(const r of event.requests)people.append(participantRow(r,open));
+        panel.append(people);
       }
     }
     if(event.can_delete||event.can_manage){
