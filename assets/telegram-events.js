@@ -57,12 +57,29 @@
       if (selected) centerCategory(selected, false);
     }
   }
+  let categoryScrollFrame = 0;
   function centerCategory(button, smooth = true) {
     const bar = $("event-categories");
     if (!bar || !button) return;
     const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
-    const left = button.offsetLeft - (bar.clientWidth - button.offsetWidth) / 2;
-    bar.scrollTo({ left: Math.max(0, left), behavior: smooth && !reduce ? "smooth" : "auto" });
+    const max = Math.max(0, bar.scrollWidth - bar.clientWidth);
+    const target = Math.min(max, Math.max(0, button.offsetLeft - (bar.clientWidth - button.offsetWidth) / 2));
+    cancelAnimationFrame(categoryScrollFrame);
+    if (!smooth || reduce || Math.abs(bar.scrollLeft - target) < 1) {
+      bar.scrollLeft = target;
+      return;
+    }
+    const start = bar.scrollLeft;
+    const change = target - start;
+    const duration = 460;
+    const started = performance.now();
+    const step = (now) => {
+      const t = Math.min(1, (now - started) / duration);
+      const eased = 1 - Math.pow(1 - t, 3);
+      bar.scrollLeft = start + change * eased;
+      if (t < 1) categoryScrollFrame = requestAnimationFrame(step);
+    };
+    categoryScrollFrame = requestAnimationFrame(step);
   }
   function render() {
     $("radar-list").replaceChildren(
@@ -77,6 +94,7 @@
         if (deleting || !data || !window.confirm(R.t("confirmDelete"))) return;
         deleting = true;
         remove.disabled = true;
+        let left = false;
         try {
           const id = String(data.id);
           const current = await UyDosh.cityRadarAdmin(`/events/${encodeURIComponent(id)}`);
@@ -85,13 +103,16 @@
             body: { expected_revision: current.event.revision, reason: "Administrator removed event from its public detail page." },
           });
           generation++;
-          data = null;
-          $("radar-list").replaceChildren();
-          $("radar-status").textContent = R.t("eventDeleted");
-          $("radar-retry").hidden = true;
+          left = true;
+          location.assign("/telegram/events.html");
         } catch (error) {
           $("radar-status").textContent = R.error(error);
-        } finally { deleting = false; remove.disabled = false; }
+        } finally {
+          if (!left) {
+            deleting = false;
+            remove.disabled = false;
+          }
+        }
       });
       $("radar-list").append(remove);
     }
