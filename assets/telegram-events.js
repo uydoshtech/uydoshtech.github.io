@@ -474,11 +474,13 @@
       data = null;
       $("radar-list").replaceChildren();
     }
-    R.loading($("radar-status"));
-    if (!detail && view === "map") showMapStatus("loading");
     $("radar-retry").hidden = true;
     if (!detail && offset > 0) showMoreLoading(true);
-    else R.loading($("radar-status"));
+    else {
+      showMoreLoading(false);
+      R.loading($("radar-status"));
+      if (!detail && view === "map") showMapStatus("loading");
+    }
     loading = true;
     try {
       const id = new URLSearchParams(location.search).get("id");

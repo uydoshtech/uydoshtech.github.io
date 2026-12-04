@@ -9,6 +9,12 @@
   font-size: 28px;
   margin: 18px 0 8px;
 }
+.radar-admin-page {
+  padding-top: 0;
+}
+.radar-admin-page > h1 {
+  margin-top: 5px;
+}
 .radar-page > p {
   color: var(--muted);
 }
@@ -470,6 +476,7 @@ body.view-map #radar-status > .uydosh-loading {
 .radar-feed.view-map .radar-feed-more,
 .radar-feed.view-map #radar-sentinel { display: none; }
 .radar-feed-more {
+  display: flex;
   justify-content: center;
   min-height: 48px;
 }

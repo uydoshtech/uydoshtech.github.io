@@ -765,7 +765,6 @@
     offset = 0;
     load();
   });
-  $("radar-retry").addEventListener("click", load);
   $("radar-parse-all").addEventListener("click", parseAllSources);
   $("radar-prev").addEventListener("click", () => {
     if (busy) return;

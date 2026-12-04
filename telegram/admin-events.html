@@ -12,12 +12,12 @@
     <script src="https://telegram.org/js/telegram-web-app.js" defer></script>
     <link rel="stylesheet" href="../assets/loading-spinner.css" />
     <link rel="stylesheet" href="../assets/telegram-shared.css?v=20261203-brand-bg" />
-    <link rel="stylesheet" href="../assets/telegram-events.css?v=20261203-when" />
+    <link rel="stylesheet" href="../assets/telegram-events.css?v=20261204-admin-gap" />
   </head>
   <body>
     <div class="wrap">
       <header data-uydosh-mini-app-header></header>
-      <main class="radar-page">
+      <main class="radar-page radar-admin-page">
         <h1>Афиша</h1>
         <p>Источники, проверка и публикация мероприятий</p>
         <div id="radar-status" role="status" aria-live="polite">
@@ -36,8 +36,7 @@
               <option value="accepted">Приняты</option>
               <option value="rejected">Отклонены</option>
               <option value="duplicate">Дубликаты</option>
-            </select></label
-          ><button id="radar-retry">Обновить</button>
+            </select></label>
           <div id="radar-parse-all-wrap" class="radar-actions" hidden>
             <button id="radar-parse-all" type="button">
               Спарсить 10 постов у всех каналов
@@ -58,6 +57,6 @@
     <script src="../assets/uydosh-icons.js" defer></script>
     <script src="../assets/uydosh-mini-app.js?v=20261203-brand-bg" defer></script>
     <script src="../assets/city-radar-ui.js?v=20261204-education" defer></script>
-    <script src="../assets/telegram-admin-events.js?v=20261202-parse-all" defer></script>
+    <script src="../assets/telegram-admin-events.js?v=20261204-admin-gap" defer></script>
   </body>
 </html>
