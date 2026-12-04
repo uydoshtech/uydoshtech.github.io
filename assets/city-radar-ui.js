@@ -59,6 +59,7 @@ window.CityRadarUI = (() => {
       today: "Сегодня",
       tomorrow: "Завтра",
       past: "Уже прошло",
+      ongoing: "Идёт",
       cats: [
         "Городские события",
         "IT и стартапы",
@@ -107,6 +108,7 @@ window.CityRadarUI = (() => {
       today: "Bugun",
       tomorrow: "Ertaga",
       past: "O‘tib ketdi",
+      ongoing: "Davom etmoqda",
       cats: [
         "Shahar tadbirlari",
         "IT va startaplar",
@@ -155,6 +157,7 @@ window.CityRadarUI = (() => {
       today: "Today",
       tomorrow: "Tomorrow",
       past: "Already happened",
+      ongoing: "On now",
       cats: [
         "City events",
         "Tech and startups",
@@ -188,14 +191,54 @@ window.CityRadarUI = (() => {
         : "дней";
     return `Через ${days} ${word}`;
   }
-  function eventCountdown(startsAt) {
+  function eventCountdown(startsAt, endsAt) {
     const start = new Date(startsAt);
     if (!startsAt || Number.isNaN(start.getTime())) return null;
-    const days = tashkentDayIndex(start) - tashkentDayIndex(new Date());
-    if (days < 0) return { text: t("past"), tone: "past" };
+    const end = endsAt ? new Date(endsAt) : null;
+    const today = tashkentDayIndex(new Date());
+    const startDay = tashkentDayIndex(start);
+    const endDay = end && !Number.isNaN(end.getTime()) ? tashkentDayIndex(end) : startDay;
+    if (endDay < today) return { text: t("past"), tone: "past" };
+    if (startDay < today) return { text: t("ongoing"), tone: "today" };
+    const days = startDay - today;
     if (days === 0) return { text: t("today"), tone: "today" };
     if (days === 1) return { text: t("tomorrow"), tone: "soon" };
     return { text: inDays(days), tone: days <= 2 ? "soon" : "later" };
+  }
+  function tashkentFields(date) {
+    const parts = new Intl.DateTimeFormat(lang(), {
+      timeZone: "Asia/Tashkent",
+      day: "numeric", month: "long", year: "numeric", weekday: "long",
+      hour: "2-digit", minute: "2-digit", hourCycle: "h23",
+    }).formatToParts(date);
+    const get = (type) => parts.find((part) => part.type === type)?.value || "";
+    return {
+      day: get("day"), month: get("month"), year: get("year"), weekday: get("weekday"),
+      clock: `${get("hour")}:${get("minute")}`,
+      midnight: get("hour") === "00" && get("minute") === "00",
+    };
+  }
+  function eventSchedule(startsAt, endsAt) {
+    const start = new Date(startsAt);
+    if (!startsAt || Number.isNaN(start.getTime())) return null;
+    const end = endsAt ? new Date(endsAt) : null;
+    const hasEnd = end && !Number.isNaN(end.getTime()) && tashkentDayIndex(end) > tashkentDayIndex(start);
+    const a = tashkentFields(start);
+    const thisYear = tashkentFields(new Date()).year;
+    if (!hasEnd) {
+      const day = a.year === thisYear ? `${a.day} ${a.month}` : `${a.day} ${a.month} ${a.year}`;
+      return { date: `${day}, ${a.weekday}`, clock: a.clock };
+    }
+    const b = tashkentFields(end);
+    let date = a.month === b.month && a.year === b.year
+      ? `${a.day}–${b.day} ${a.month}`
+      : a.year === b.year
+        ? `${a.day} ${a.month} — ${b.day} ${b.month}`
+        : `${a.day} ${a.month} ${a.year} — ${b.day} ${b.month} ${b.year}`;
+    if (a.year !== thisYear && a.year === b.year) date += ` ${a.year}`;
+    const closing = b.clock === "23:59" || b.midnight;
+    const clock = a.midnight && closing ? "" : closing ? a.clock : `${a.clock}–${b.clock}`;
+    return { date, clock };
   }
   function eventGoingCount(event) {
     if (event?.source_kind !== "community") return null;
@@ -533,7 +576,7 @@ window.CityRadarUI = (() => {
   }
   function card(event, detail = false) {
     const el = node("article", null, "radar-card radar-event-card");
-    const countdown = eventCountdown(event.starts_at);
+    const countdown = eventCountdown(event.starts_at, event.ends_at);
     const when = countdown ? eventWhenBadge(countdown) : null;
     let cover = null;
     if (event.photo_url) {
@@ -610,18 +653,10 @@ window.CityRadarUI = (() => {
     metaTop.prepend(metaLead);
     meta.append(metaTop);
     if (event.starts_at) {
-      const date = new Date(event.starts_at);
-      const options = { timeZone: "Asia/Tashkent" };
-      const day = new Intl.DateTimeFormat(lang(), {
-        ...options, day: "numeric", month: "long",
-        ...(date.getUTCFullYear() !== new Date().getUTCFullYear() ? { year: "numeric" } : {}),
-      }).format(date);
-      const weekday = new Intl.DateTimeFormat(lang(), { ...options, weekday: "long" }).format(date);
-      const clock = new Intl.DateTimeFormat(lang(), {
-        ...options, hour: "2-digit", minute: "2-digit", hourCycle: "h23",
-      }).format(date);
+      const scheduleInfo = eventSchedule(event.starts_at, event.ends_at);
       const schedule = node("div", null, "radar-event-schedule");
-      for (const [label, icon] of [[`${day}, ${weekday}`, UyDosh.iconCalendar?.()], [clock, UyDosh.iconClock?.()]]) {
+      for (const [label, icon] of [[scheduleInfo.date, UyDosh.iconCalendar?.()], [scheduleInfo.clock, UyDosh.iconClock?.()]]) {
+        if (!label) continue;
         const time = node("time", null, "radar-event-time");
         time.dateTime = event.starts_at;
         if (icon) {
@@ -701,7 +736,9 @@ window.CityRadarUI = (() => {
     if (!detail && locationNode) body.append(locationNode);
     if (event.announcement_status === "rescheduled")
       body.append(node("p", t("rescheduled"), "radar-tag"));
-    if (detail && event.ends_at)
+    const spansDays = event.starts_at && event.ends_at
+      && tashkentDayIndex(new Date(event.ends_at)) > tashkentDayIndex(new Date(event.starts_at));
+    if (detail && event.ends_at && !spansDays)
       body.append(
         node(
           "p",
