@@ -129,7 +129,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  min-height: calc(100dvh - 132px - var(--uydosh-tabbar-height, 58px));
+  min-height: calc(100dvh - 132px - var(--uydosh-tabbar-height, 58px) - var(--radar-category-bar, 52px));
   margin: 0;
   padding: 8px 20px 24px;
   box-sizing: border-box;
@@ -211,6 +211,24 @@
   scrollbar-width: thin;
   overscroll-behavior-x: contain;
 }
+html.mini-app:has(.radar-feed .radar-categories) {
+  --radar-category-bar: 52px;
+}
+.radar-feed .radar-categories {
+  position: fixed;
+  z-index: 35;
+  left: 0;
+  right: 0;
+  bottom: calc(var(--uydosh-tabbar-height, 58px) + max(env(safe-area-inset-bottom, 0px), var(--uydosh-tg-inset-bottom, 0px)));
+  box-sizing: border-box;
+  min-height: var(--radar-category-bar);
+  margin: 0;
+  padding: 8px 50%;
+  background: var(--bg, #061525);
+  border-top: 1px solid var(--stroke, rgba(255, 255, 255, 0.12));
+  scrollbar-width: none;
+}
+.radar-feed .radar-categories::-webkit-scrollbar { display: none; }
 .radar-categories button {
   flex: 0 0 auto;
   min-height: 34px;
@@ -227,6 +245,12 @@
 }
 .radar-feed.radar-page {
   padding-top: 0;
+  padding-bottom: calc(
+    var(--uydosh-tabbar-height, 58px)
+    + var(--radar-category-bar, 52px)
+    + max(env(safe-area-inset-bottom, 0px), var(--uydosh-tg-inset-bottom, 0px))
+    + 12px
+  );
 }
 .radar-feed .view-tabs {
   width: 100%;
@@ -277,6 +301,7 @@ html.mini-app body.view-map .wrap {
   overflow: hidden;
   padding-bottom: calc(
     var(--uydosh-tabbar-height, 58px)
+    + var(--radar-category-bar, 52px)
     + max(env(safe-area-inset-bottom, 0px), var(--uydosh-tg-inset-bottom, 0px))
     + 8px
   );
@@ -565,6 +590,14 @@ body.view-map #radar-status > .uydosh-loading {
   width: 100%;
   height: 100%;
   object-fit: cover;
+}
+.radar-feed .radar-event-card:has(.radar-cover:not([hidden])) .radar-event-owner {
+  left: 8px;
+  right: auto;
+}
+.radar-feed .radar-event-card:has(.radar-cover:not([hidden])):has(.radar-event-owner) .radar-event-when.is-overlay {
+  left: auto;
+  right: 8px;
 }
 .radar-card-body {
   padding: 20px;
@@ -1161,7 +1194,7 @@ body.view-map #radar-status > .uydosh-loading {
   left: 0;
   right: 0;
   top: 0;
-  bottom: calc(var(--uydosh-tabbar-height, 58px) + max(env(safe-area-inset-bottom, 0px), var(--uydosh-tg-inset-bottom, 0px)));
+  bottom: calc(var(--uydosh-tabbar-height, 58px) + var(--radar-category-bar, 0px) + max(env(safe-area-inset-bottom, 0px), var(--uydosh-tg-inset-bottom, 0px)));
   width: auto;
   min-height: 0;
   margin: 0;

@@ -41,6 +41,7 @@
             String(filters.category === value),
           );
           button.addEventListener("click", () => {
+            centerCategory(button);
             if (filters.category === value) return;
             filters = { category: value };
             offset = 0;
@@ -52,7 +53,16 @@
           return button;
         }),
       );
+      const selected = $("event-categories").querySelector("[aria-pressed='true']");
+      if (selected) centerCategory(selected, false);
     }
+  }
+  function centerCategory(button, smooth = true) {
+    const bar = $("event-categories");
+    if (!bar || !button) return;
+    const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
+    const left = button.offsetLeft - (bar.clientWidth - button.offsetWidth) / 2;
+    bar.scrollTo({ left: Math.max(0, left), behavior: smooth && !reduce ? "smooth" : "auto" });
   }
   function render() {
     $("radar-list").replaceChildren(
@@ -424,11 +434,14 @@
       getComputedStyle(document.documentElement).getPropertyValue("--uydosh-tg-inset-bottom"),
     ) || 0;
     const tabbar = document.querySelector(".mini-app-tabbar");
+    const categories = $("event-categories");
+    const categoriesTop = categories?.getBoundingClientRect().top;
     const tabbarTop = tabbar
       ? tabbar.getBoundingClientRect().top
       : viewportHeight - Math.max(0, insetBottom);
     const parentBottom = panel.parentElement?.getBoundingClientRect().bottom;
-    const limit = Math.min(tabbarTop - 8, Number.isFinite(parentBottom) ? parentBottom : viewportHeight);
+    const chromeTop = categoriesTop > 0 ? categoriesTop : tabbarTop;
+    const limit = Math.min(chromeTop - 8, Number.isFinite(parentBottom) ? parentBottom : viewportHeight);
     const available = Math.floor(limit - top);
     if (!Number.isFinite(available) || available < 160) return;
     panel.style.height = `${available}px`;
