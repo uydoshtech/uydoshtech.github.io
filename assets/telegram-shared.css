@@ -596,7 +596,7 @@ a {
 .view-tabs {
   display: flex;
   gap: 6px;
-  margin: 0 var(--content-gutter-offset) 10px;
+  margin: 5px var(--content-gutter-offset) 10px;
 }
 .view-tab {
   appearance: none;

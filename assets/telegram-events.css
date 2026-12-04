@@ -226,7 +226,7 @@
   width: 100%;
   max-width: 100%;
   min-width: 0;
-  margin: 0 0 8px;
+  margin: 5px 0 8px;
 }
 .radar-page .view-tab {
   flex: 1 1 0;
