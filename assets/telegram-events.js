@@ -53,11 +53,20 @@
           return button;
         }),
       );
+      fitCategoryScrollEnd();
       const selected = $("event-categories").querySelector("[aria-pressed='true']");
       if (selected) centerCategory(selected, false);
     }
   }
   let categoryScrollFrame = 0;
+  function fitCategoryScrollEnd() {
+    const bar = $("event-categories");
+    const last = bar?.querySelector("button:last-child");
+    if (!bar || !last) return;
+    const width = document.documentElement.clientWidth || bar.clientWidth;
+    const end = Math.max(0, Math.round((width - last.offsetWidth) / 2));
+    bar.style.paddingRight = `${end}px`;
+  }
   function centerCategory(button, smooth = true) {
     const bar = $("event-categories");
     if (!bar || !button) return;
@@ -622,6 +631,20 @@
     load();
   });
   labels();
+  if (!detail && typeof ResizeObserver === "function") {
+    const categoryBar = $("event-categories");
+    if (categoryBar) {
+      let frame = 0;
+      new ResizeObserver(() => {
+        cancelAnimationFrame(frame);
+        frame = requestAnimationFrame(() => {
+          fitCategoryScrollEnd();
+          const selected = categoryBar.querySelector("[aria-pressed='true']");
+          if (selected) centerCategory(selected, false);
+        });
+      }).observe(categoryBar);
+    }
+  }
   load();
   if (detail) {
     (async () => {

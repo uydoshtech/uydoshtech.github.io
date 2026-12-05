@@ -219,11 +219,13 @@ html.mini-app:has(.radar-feed .radar-categories) {
   z-index: 35;
   left: 0;
   right: 0;
+  width: 100%;
+  min-width: 0;
   bottom: calc(var(--uydosh-tabbar-height, 58px) + max(env(safe-area-inset-bottom, 0px), var(--uydosh-tg-inset-bottom, 0px)));
   box-sizing: border-box;
   min-height: var(--radar-category-bar);
   margin: 0;
-  padding: 8px 50% 8px calc(var(--feed-wrap-gutter, 5px) + 18px);
+  padding: 8px 0 8px calc(var(--feed-wrap-gutter, 5px) + 18px);
   background: var(--bg, #061525);
   border-top: 1px solid var(--stroke, rgba(255, 255, 255, 0.12));
   scrollbar-width: none;
