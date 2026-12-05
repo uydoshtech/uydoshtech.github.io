@@ -882,7 +882,10 @@ function hideTelegramMainButton() {
 function updateTelegramBackButton() {
   const webApp = tg();
   if (!webApp?.BackButton) return;
-  if (successRoot.hidden === false || formRoot.hidden) {
+  const params = new URLSearchParams(location.search);
+  const nestedEntry = Boolean(state.editingListingId) || params.get("type") === "group_forming";
+  const onFirstStep = !state.step || state.step <= 0;
+  if (successRoot.hidden === false || formRoot.hidden || (onFirstStep && !nestedEntry)) {
     webApp.BackButton.hide();
     return;
   }

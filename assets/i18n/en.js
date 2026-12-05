@@ -86,7 +86,7 @@ I18N.en = {
     'nav.admin': 'Admin Panel',
     'nav.adminUsers': 'Users & moderation',
     'nav.adminUserList': 'Users',
-    'nav.adminLocations': 'Telegram user locations',
+    'nav.adminLocations': 'Telegram locations',
     'admin.denied': 'This section is available to administrators only.',
     'admin.loading': 'Loading…',
     'admin.retry': 'Try again',

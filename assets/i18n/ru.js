@@ -86,7 +86,7 @@ I18N.ru = {
     'nav.admin': 'Админ-панель',
     'nav.adminUsers': 'Пользователи и модерация',
     'nav.adminUserList': 'Пользователи',
-    'nav.adminLocations': 'Локации пользователей Telegram',
+    'nav.adminLocations': 'Локации Telegram',
     'admin.denied': 'Этот раздел доступен только администраторам.',
     'admin.loading': 'Загрузка…',
     'admin.retry': 'Попробовать ещё раз',

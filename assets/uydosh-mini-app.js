@@ -666,7 +666,6 @@ function accountShortcutItemsHtml() {
     <a role="menuitem" href="${MINI_APP_FAVORITES_PATH}">${UyDosh.iconChrome("heartOutline")}<span data-i18n="account.tabs.favorites"></span></a>`;
   return `
     ${navDrawerSectionHtml("nav-drawer-housing-panel", "nav.section.housing", "house", housingItems)}
-    <a role="menuitem" href="/telegram/jobs.html">${UyDosh.iconChrome("fileText")}<span data-i18n="jobs.title"></span></a>
     <a role="menuitem" href="${MINI_APP_PROFILE_PATH}" data-profile-menu-item>
       ${UyDosh.iconChrome("graduationCap")}<span data-i18n="profile.menuLabel"></span>
       <span class="account-menu-badge" data-profile-menu-badge hidden aria-hidden="true"></span>
@@ -751,7 +750,6 @@ function navDrawerHtml() {
             <span class="nav-drawer-avatar${avatarUrl ? " has-avatar" : ""}" aria-hidden="true">${avatarInner}</span>
             ${displayName ? `<strong class="nav-drawer-username">${escapeHtml(displayName)}</strong>` : ""}
           </a>
-          <div class="nav-drawer-build">Telegram · ${window.UYDOSH_BUILD?.id ? `Build ${escapeHtml(String(window.UYDOSH_BUILD.id))}` : `<span data-i18n="build.local"></span>`}</div>
         </div>
         <div class="nav-drawer-body" role="menu">
           ${accountShortcutItemsHtml()}
@@ -761,14 +759,9 @@ function navDrawerHtml() {
               "nav-drawer-admin-panel",
               "nav.admin",
               "shield",
-              `<a role="menuitem" href="${MINI_APP_ADMIN_PATH}">${UyDosh.iconChrome("shield")}<span data-i18n="nav.admin"></span></a>
-              <a role="menuitem" href="/telegram/admin-events.html">${UyDosh.iconChrome("sparkles")}<span data-i18n="tabbar.events"></span></a>` + navDrawerSectionHtml(
-                "nav-drawer-admin-users-panel",
-                "nav.adminUsers",
-                "users",
-                `<a role="menuitem" href="/telegram/admin-users.html">${UyDosh.iconChrome("person")}<span data-i18n="nav.adminUserList"></span></a>
-                <a role="menuitem" href="/telegram/admin-locations.html">${UyDosh.iconChrome("mapPin")}<span data-i18n="nav.adminLocations"></span></a>`,
-              ),
+              `<a role="menuitem" href="/telegram/admin-events.html">${UyDosh.iconChrome("sparkles")}<span data-i18n="tabbar.events"></span></a>
+              <a role="menuitem" href="/telegram/admin-users.html">${UyDosh.iconChrome("person")}<span data-i18n="nav.adminUserList"></span></a>
+              <a role="menuitem" href="/telegram/admin-locations.html">${UyDosh.iconChrome("mapPin")}<span data-i18n="nav.adminLocations"></span></a>`,
             )}
           </div>
           <div class="account-menu-divider" role="separator"></div>
@@ -791,6 +784,7 @@ function navDrawerHtml() {
             <a role="menuitem" href="${MINI_APP_DELETE_ACCOUNT_PATH}" class="account-menu-item-danger">${UyDosh.iconChrome("trash")}<span data-i18n="nav.delete"></span></a>`,
           )}
         </div>
+        <div class="nav-drawer-build">Telegram · ${window.UYDOSH_BUILD?.id ? `Build ${escapeHtml(String(window.UYDOSH_BUILD.id))}` : `<span data-i18n="build.local"></span>`}</div>
       </div>
     </div>`;
 }
@@ -1247,12 +1241,25 @@ function miniAppBackSwipeShouldComplete(horizontal, vertical, elapsed, width) {
   return horizontal >= MINI_APP_BACK_SWIPE_FLICK_PX && velocity >= MINI_APP_BACK_SWIPE_FLICK_VELOCITY;
 }
 
+function isPlainCreateTab() {
+  const path = location.pathname || "";
+  if (!/\/telegram\/create\.html$/i.test(path)) return false;
+  const params = new URLSearchParams(location.search);
+  if (params.get("type") === "group_forming") return false;
+  const editId = Number(params.get("id"));
+  return !(Number.isFinite(editId) && editId > 0);
+}
+
 function isMiniAppRootRoute() {
   const path = location.pathname || "";
+  if (/\/telegram\/account\.html$/i.test(path)) {
+    return !new URLSearchParams(location.search).get("back");
+  }
   return (
     /\/telegram\/?$/i.test(path) ||
     /\/telegram\/index\.html$/i.test(path) ||
-    /\/telegram\/(?:admin|account|chats|events)\.html$/i.test(path)
+    isPlainCreateTab() ||
+    /\/telegram\/(?:admin|chats|events)\.html$/i.test(path)
   );
 }
 
@@ -1274,29 +1281,20 @@ function syncMiniAppBackButton() {
   const tg = window.Telegram?.WebApp;
   if (!tg?.BackButton || !isMiniApp()) return;
   const path = location.pathname || "";
-  if (/create\.html$/i.test(path) || /\/telegram\/create\/?$/i.test(path)) {
+  if (/\/telegram\/create\.html$/i.test(path)) {
     if (typeof updateTelegramBackButton === "function") {
-      updateTelegramBackButton();
+      try {
+        updateTelegramBackButton();
+      } catch {
+        /* The wizard is not ready yet. */
+      }
       return;
     }
   }
-  const hasBack = Boolean(new URLSearchParams(location.search).get("back"));
-  const show =
-    /listing\.html$/i.test(path) ||
-    /\/listing\/[^/]+\/?$/i.test(path) ||
-    /\/telegram\/chat\.html$/i.test(path) ||
-    /\/telegram\/profile\.html$/i.test(path) ||
-    /\/telegram\/hostels?\.html$/i.test(path) ||
-    /\/telegram\/hostel-create\.html$/i.test(path) ||
-    /\/telegram\/admin-(?:users|locations|events)\.html$/i.test(path) ||
-    /\/telegram\/event\.html$/i.test(path) ||
-    /\/telegram\/gathering\.html$/i.test(path) ||
-    /\/telegram\/create-gathering\.html$/i.test(path) ||
-    /\/telegram\/concierge\.html$/i.test(path) ||
-    (/\/telegram\/account\.html$/i.test(path) && hasBack);
+  // Root tabs keep Telegram's Close control. Every nested screen shows Back.
   try {
-    if (show) tg.BackButton.show();
-    else tg.BackButton.hide();
+    if (isMiniAppRootRoute()) tg.BackButton.hide();
+    else tg.BackButton.show();
   } catch {
     /* ignore */
   }
@@ -1937,7 +1935,7 @@ function ensureMiniAppSafeAreaStyles() {
         max(16px, env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));
       transform: translateX(-100%);
       transition: transform 0.22s cubic-bezier(0.4, 0, 0.2, 1);
-      overflow-y: auto;
+      overflow: hidden;
     }
     html.mini-app .nav-drawer-backdrop.is-open .nav-drawer {
       transform: translateX(0);
@@ -1947,7 +1945,8 @@ function ensureMiniAppSafeAreaStyles() {
       flex: 0 0 auto;
     }
     html.mini-app .nav-drawer-build {
-      margin-top: 12px;
+      margin-top: 16px;
+      flex: 0 0 auto;
       font-size: 12px;
       line-height: 1.5;
       color: var(--muted, #aeb8c4);
@@ -2019,6 +2018,7 @@ function ensureMiniAppSafeAreaStyles() {
       gap: 2px;
       overflow-y: auto;
       flex: 1 1 auto;
+      min-height: 0;
     }
     html.mini-app .nav-drawer-body a,
     html.mini-app .nav-drawer-body button {
@@ -2942,10 +2942,9 @@ function initTelegramMiniApp() {
     }
     // Telegram doesn't reset the header BackButton to match whatever page
     // you've navigated to — it can carry over "shown" from wherever you came
-    // from (e.g. back from a listing to the feed). Default it off here, on
-    // every page, since only specific pages need it: `listing.html` and
-    // `telegram-create.js` (see `updateTelegramBackButton`) explicitly show
-    // it themselves, after this runs.
+    // from (e.g. back from a listing to the feed). Default it off here, then
+    // `syncMiniAppBackButton` shows it on nested screens and leaves Close on
+    // the root tabs.
     try {
       tg.BackButton?.hide();
     } catch {
