@@ -106,7 +106,7 @@
   }
   function render() {
     $("radar-list").replaceChildren(
-      ...(detail ? [R.card(data, true)] : data.events.map((e) => R.card(e))),
+      ...(detail ? [R.card(data, true, { going: true })] : data.events.map((e) => R.card(e, false, { going: true }))),
     );
     if (detail && admin) {
       const remove = R.node("button", R.t("deleteEvent"), "radar-delete-event");
@@ -540,6 +540,7 @@
     }
     loading = true;
     try {
+      try { await UyDosh.ensureTelegramMiniAppSession?.(); } catch { /* The public feed still loads. */ }
       const id = new URLSearchParams(location.search).get("id");
       if (detail && !/^[1-9]\d*$/.test(id || ""))
         throw Object.assign(new Error(), { status: 404 });

@@ -2367,17 +2367,25 @@ UyDosh.respondToLandlordInvite = (groupId, inviteId, accept) => fetchJsonAuth(li
 
 UyDosh.rateChatListing = (messageId, { stars, reasons, categoryRatings, verdict }) => fetchJsonAuth(`/messages/${encodeURIComponent(messageId)}/listing-rating`, { method: 'POST', body: { stars, reasons, category_ratings: categoryRatings, verdict } });
 
-// City Radar shares the existing staff session; public requests never carry credentials.
+// The public feed stays readable without a session. A session is attached when one
+// exists so the response can say whether this viewer is going.
 UyDosh.cityRadarAdmin = (path, options) => fetchJsonAuth(`/admin/city-radar${path}`, options);
 UyDosh.cityRadarPublic = async (path = "", params = {}) => {
   const url = new URL(`${API_BASE}/events${path}`);
   Object.entries(params).forEach(([key, value]) => {
     if (value !== "" && value != null) url.searchParams.set(key, String(value));
   });
-  const response = await fetch(url, { cache: "no-store", headers: { Accept: "application/json" } });
+  const headers = { Accept: "application/json" };
+  const token = getSessionToken();
+  if (token) headers.Authorization = `Bearer ${token}`;
+  const response = await fetch(url, { cache: "no-store", headers });
   if (!response.ok) { const error = new Error(`HTTP ${response.status}`); error.status = response.status; throw error; }
   return response.json();
 };
+UyDosh.cityRadarGoing = (id, going) => fetchJsonAuth(`/events/${encodeURIComponent(id)}/going`, {
+  method: "POST",
+  body: { going: going === true },
+});
 
 UyDosh.communityEventPublic = (id) => fetchJson(`/community-events/${encodeURIComponent(id)}`, {
   language: typeof getLang === "function" ? getLang() : "ru",

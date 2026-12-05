@@ -51,6 +51,7 @@ window.CityRadarUI = (() => {
       unknown: "Стоимость не указана",
       venue: "Место уточняется",
       source: "Пост в Telegram",
+      imGoing: "Я иду",
       register: "Регистрация",
       call: "Позвонить",
       map: "Карта",
@@ -100,6 +101,7 @@ window.CityRadarUI = (() => {
       unknown: "Narx ko‘rsatilmagan",
       venue: "Joy aniqlashtirilmoqda",
       source: "Telegram posti",
+      imGoing: "Boraman",
       register: "Ro‘yxatdan o‘tish",
       call: "Qo‘ng‘iroq",
       map: "Xarita",
@@ -149,6 +151,7 @@ window.CityRadarUI = (() => {
       unknown: "Price not specified",
       venue: "Venue to be confirmed",
       source: "Telegram post",
+      imGoing: "I'm going",
       register: "Register",
       call: "Call",
       map: "Map",
@@ -574,7 +577,51 @@ window.CityRadarUI = (() => {
     element.className = `${element.className || ''} radar-icon-action`.trim();
     return element;
   }
-  function card(event, detail = false) {
+  function goingButton(event) {
+    const button = node("button", null, "radar-going radar-icon-action");
+    button.type = "button";
+    const icon = node("span", null, "radar-action-icon");
+    icon.setAttribute("aria-hidden", "true");
+    icon.innerHTML = UyDosh.iconChrome?.("users") || "";
+    const label = node("span", t("imGoing"));
+    const count = node("span", "0", "radar-going-count");
+    button.append(icon, label, count);
+    const paint = () => {
+      const total = Math.max(0, Number(event.going_count) || 0);
+      count.textContent = String(total);
+      const on = event.viewer_going === true;
+      button.setAttribute("aria-pressed", on ? "true" : "false");
+      button.setAttribute("aria-label", `${t("imGoing")} · ${total}`);
+    };
+    paint();
+    button.addEventListener("click", async (clickEvent) => {
+      clickEvent.preventDefault();
+      clickEvent.stopPropagation();
+      if (button.disabled) return;
+      const next = button.getAttribute("aria-pressed") !== "true";
+      const previous = { going_count: event.going_count, viewer_going: event.viewer_going };
+      button.disabled = true;
+      try {
+        const ready = await UyDosh.ensureTelegramMiniAppSession?.();
+        if (ready === false) return;
+        event.viewer_going = next;
+        event.going_count = Math.max(0, (Number(previous.going_count) || 0) + (next ? 1 : -1));
+        paint();
+        const result = await UyDosh.cityRadarGoing(event.id, next);
+        event.viewer_going = result?.going === true;
+        event.going_count = Number(result?.going_count) || 0;
+        paint();
+      } catch {
+        event.going_count = previous.going_count;
+        event.viewer_going = previous.viewer_going;
+        paint();
+      } finally {
+        button.disabled = false;
+      }
+    });
+    return button;
+  }
+  function card(event, detail = false, options = {}) {
     const el = node("article", null, "radar-card radar-event-card");
     const countdown = eventCountdown(event.starts_at, event.ends_at);
     const when = countdown ? eventWhenBadge(countdown) : null;
@@ -868,7 +915,9 @@ window.CityRadarUI = (() => {
       });
     }
     const actions = node("div", null, "radar-actions");
+    const showGoing = options.going === true && event.source_kind !== "community";
     if (detail) {
+      if (showGoing) actions.append(goingButton(event));
       const phone = eventPhoneNumber(`${event.title || ""}\n${event.description || ""}`);
       if (phone) {
         const call = node("button", t("call"), "radar-call");
@@ -893,6 +942,7 @@ window.CityRadarUI = (() => {
       }
       if (actions.children.length) body.append(actions);
     } else {
+      if (showGoing) body.append(goingButton(event));
       const chevron = node("span", null, "radar-event-chevron");
       chevron.setAttribute("aria-hidden", "true");
       chevron.innerHTML = UyDosh.iconChrome?.("chevronRight") || "";
