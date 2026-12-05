@@ -67,28 +67,42 @@
     const end = Math.max(0, Math.round((width - last.offsetWidth) / 2));
     bar.style.paddingRight = `${end}px`;
   }
-  function centerCategory(button, smooth = true) {
+  function syncCategoryRewind() {
     const bar = $("event-categories");
+    const button = $("event-categories-rewind");
     if (!bar || !button) return;
+    button.hidden = bar.scrollLeft < 8;
+  }
+  function scrollCategoriesTo(target, smooth = true) {
+    const bar = $("event-categories");
+    if (!bar) return;
     const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
     const max = Math.max(0, bar.scrollWidth - bar.clientWidth);
-    const target = Math.min(max, Math.max(0, button.offsetLeft - (bar.clientWidth - button.offsetWidth) / 2));
+    const next = Math.min(max, Math.max(0, target));
     cancelAnimationFrame(categoryScrollFrame);
-    if (!smooth || reduce || Math.abs(bar.scrollLeft - target) < 1) {
-      bar.scrollLeft = target;
+    if (!smooth || reduce || Math.abs(bar.scrollLeft - next) < 1) {
+      bar.scrollLeft = next;
+      syncCategoryRewind();
       return;
     }
     const start = bar.scrollLeft;
-    const change = target - start;
+    const change = next - start;
     const duration = 460;
     const started = performance.now();
     const step = (now) => {
       const t = Math.min(1, (now - started) / duration);
       const eased = 1 - Math.pow(1 - t, 3);
       bar.scrollLeft = start + change * eased;
+      syncCategoryRewind();
       if (t < 1) categoryScrollFrame = requestAnimationFrame(step);
     };
     categoryScrollFrame = requestAnimationFrame(step);
+  }
+  function centerCategory(button, smooth = true) {
+    const bar = $("event-categories");
+    if (!bar || !button) return;
+    const target = button.offsetLeft - (bar.clientWidth - button.offsetWidth) / 2;
+    scrollCategoriesTo(target, smooth);
   }
   function render() {
     $("radar-list").replaceChildren(
@@ -631,6 +645,13 @@
     load();
   });
   labels();
+  if (!detail) {
+    const categoryBar = $("event-categories");
+    const rewind = $("event-categories-rewind");
+    categoryBar?.addEventListener("scroll", syncCategoryRewind, { passive: true });
+    rewind?.addEventListener("click", () => scrollCategoriesTo(0));
+    syncCategoryRewind();
+  }
   if (!detail && typeof ResizeObserver === "function") {
     const categoryBar = $("event-categories");
     if (categoryBar) {

@@ -231,6 +231,37 @@ html.mini-app:has(.radar-feed .radar-categories) {
   scrollbar-width: none;
 }
 .radar-feed .radar-categories::-webkit-scrollbar { display: none; }
+.radar-page button.radar-categories-rewind {
+  position: fixed;
+  z-index: 36;
+  left: max(6px, env(safe-area-inset-left, 0px));
+  bottom: calc(
+    var(--uydosh-tabbar-height, 58px)
+    + max(env(safe-area-inset-bottom, 0px), var(--uydosh-tg-inset-bottom, 0px))
+    + 9px
+  );
+  width: 34px;
+  height: 34px;
+  min-height: 34px;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border-radius: 999px;
+  border: 1px solid var(--stroke, rgba(127, 127, 127, 0.35));
+  background: var(--bg, #061525);
+  color: var(--fg, #fff);
+  box-shadow: 0 1px 6px rgba(0, 0, 0, 0.18);
+}
+.radar-page button.radar-categories-rewind[hidden] { display: none !important; }
+.radar-categories-rewind-icon { pointer-events: none; }
+.radar-categories-rewind-icon,
+.radar-categories-rewind-icon svg {
+  width: 18px;
+  height: 18px;
+  display: block;
+}
 .radar-categories button {
   flex: 0 0 auto;
   min-height: 34px;

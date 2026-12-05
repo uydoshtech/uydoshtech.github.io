@@ -88,6 +88,7 @@ I18N.uz = {
     'nav.adminUsers': 'Foydalanuvchilar va moderatsiya',
     'nav.adminUserList': 'Foydalanuvchilar',
     'nav.adminLocations': 'Telegram joylashuvi',
+    'events.filtersStart': 'Boshiga',
     'admin.denied': 'Bu bo‘lim faqat administratorlar uchun.',
     'admin.loading': 'Yuklanmoqda…',
     'admin.retry': 'Qayta urinish',

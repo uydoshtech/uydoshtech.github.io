@@ -87,6 +87,7 @@ I18N.ru = {
     'nav.adminUsers': 'Пользователи и модерация',
     'nav.adminUserList': 'Пользователи',
     'nav.adminLocations': 'Локации Telegram',
+    'events.filtersStart': 'В начало',
     'admin.denied': 'Этот раздел доступен только администраторам.',
     'admin.loading': 'Загрузка…',
     'admin.retry': 'Попробовать ещё раз',
