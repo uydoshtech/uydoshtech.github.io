@@ -52,6 +52,7 @@ window.CityRadarUI = (() => {
       venue: "Место уточняется",
       source: "Пост в Telegram",
       imGoing: "Я иду",
+      notGoing: "Я не иду",
       register: "Регистрация",
       call: "Позвонить",
       map: "Карта",
@@ -102,6 +103,7 @@ window.CityRadarUI = (() => {
       venue: "Joy aniqlashtirilmoqda",
       source: "Telegram posti",
       imGoing: "Boraman",
+      notGoing: "Bormayman",
       register: "Ro‘yxatdan o‘tish",
       call: "Qo‘ng‘iroq",
       map: "Xarita",
@@ -152,6 +154,7 @@ window.CityRadarUI = (() => {
       venue: "Venue to be confirmed",
       source: "Telegram post",
       imGoing: "I'm going",
+      notGoing: "Not going",
       register: "Register",
       call: "Call",
       map: "Map",
@@ -304,16 +307,86 @@ window.CityRadarUI = (() => {
     });
     return link;
   }
+  function safeHttpUrl(value) {
+    try {
+      const parsed = new URL(String(value || "").trim());
+      if (!["http:", "https:"].includes(parsed.protocol) || parsed.username || parsed.password) return "";
+      return parsed.href;
+    } catch {
+      return "";
+    }
+  }
+  function textLink(label, href) {
+    const link = node("a", label, "radar-telegram-mention");
+    link.href = href;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    link.addEventListener("click", (event) => {
+      const app = window.Telegram?.WebApp;
+      if (isTelegramUrl(href) && typeof app?.openTelegramLink === "function") {
+        event.preventDefault();
+        app.openTelegramLink(href);
+        return;
+      }
+      if (typeof app?.openLink === "function") {
+        event.preventDefault();
+        app.openLink(href);
+      }
+    });
+    return link;
+  }
+  function shieldDescriptionLinks(text) {
+    const links = [];
+    const shielded = String(text || "").replace(/\s+\((https?:\/\/[^)\s]+)\)|https?:\/\/[^\s<>"')]+/g, (full) => {
+      const token = `[[LINK_${links.length}]]`;
+      if (full.startsWith("http")) {
+        links.push(full);
+        return token;
+      }
+      links.push(full.trim());
+      return ` ${token}`;
+    });
+    return { text: shielded, links };
+  }
+  function restoreDescriptionLinks(text, links) {
+    const restored = String(text || "").replace(/\[\[LINK_(\d+)\]\]/g, (token, index) => links[Number(index)] ?? token);
+    const missing = links.filter((link) => link && !restored.includes(link.trim()));
+    return missing.length ? `${restored.trim()}\n${missing.map((link) => link.trim()).join("\n")}` : restored;
+  }
+  const labeledLink = /((?:(?!https?:\/\/)[^\n|•·]){1,120}?)\s+\((https?:\/\/[^)\s]+)\)/gi;
+  const bareLink = /https?:\/\/[^\s<>"')]+/gi;
   function renderDescription(el, text) {
     const source = String(text || "");
     el.replaceChildren();
-    telegramProfile.lastIndex = 0;
     let cursor = 0;
-    let match;
-    while ((match = telegramProfile.exec(source))) {
-      if (match.index > cursor) el.append(node("span", source.slice(cursor, match.index)));
-      el.append(mentionLink(match[1] || match[2]));
-      cursor = match.index + match[0].length;
+    while (cursor < source.length) {
+      telegramProfile.lastIndex = cursor;
+      labeledLink.lastIndex = cursor;
+      bareLink.lastIndex = cursor;
+      const mention = telegramProfile.exec(source);
+      const label = labeledLink.exec(source);
+      const url = bareLink.exec(source);
+      const picks = [
+        mention && { index: mention.index, kind: "mention", match: mention },
+        label && safeHttpUrl(label[2]) && { index: label.index, kind: "label", match: label },
+        url && safeHttpUrl(url[0].replace(/[),.;:!?]+$/, "")) && { index: url.index, kind: "url", match: url },
+      ].filter(Boolean).sort((a, b) => a.index - b.index);
+      const next = picks[0];
+      if (!next || next.index < cursor) break;
+      if (next.index > cursor) el.append(node("span", source.slice(cursor, next.index)));
+      if (next.kind === "mention") {
+        el.append(mentionLink(next.match[1] || next.match[2]));
+        cursor = next.index + next.match[0].length;
+      } else if (next.kind === "label") {
+        const href = safeHttpUrl(next.match[2]);
+        const caption = next.match[1].trim();
+        el.append(caption ? textLink(caption, href) : node("span", next.match[0]));
+        cursor = next.index + next.match[0].length;
+      } else {
+        const raw = next.match[0].replace(/[),.;:!?]+$/, "");
+        el.append(textLink(raw, safeHttpUrl(raw)));
+        cursor = next.index + raw.length;
+      }
     }
     if (cursor < source.length) el.append(node("span", source.slice(cursor)));
   }
@@ -563,6 +636,21 @@ window.CityRadarUI = (() => {
       return false;
     }
   }
+  function isProfileUrl(url) {
+    try {
+      const host = new URL(url).hostname.replace(/^www\./i, "").toLowerCase();
+      return (
+        host === "instagram.com" || host.endsWith(".instagram.com") ||
+        host === "youtube.com" || host.endsWith(".youtube.com") || host === "youtu.be" ||
+        host === "facebook.com" || host.endsWith(".facebook.com") || host === "fb.com" || host === "fb.me" ||
+        host === "tiktok.com" || host.endsWith(".tiktok.com") ||
+        host === "twitter.com" || host === "x.com" ||
+        host === "vk.com" || host.endsWith(".vk.com")
+      );
+    } catch {
+      return false;
+    }
+  }
   function eventRegistrationUrl(event) {
     const text = `${event?.title || ""}\n${event?.description || ""}`;
     const found = [];
@@ -578,7 +666,9 @@ window.CityRadarUI = (() => {
       }
     };
     add(event?.registration_url);
-    for (const match of text.match(/https?:\/\/[^\s<>"']+/gi) || []) add(match);
+    for (const match of text.match(/https?:\/\/[^\s<>"']+/gi) || []) {
+      if (!isProfileUrl(match)) add(match);
+    }
     return found[0] || "";
   }
   function actionIcon(element, name) {
@@ -619,7 +709,7 @@ window.CityRadarUI = (() => {
     paint(0);
     return face;
   }
-  function goingFaces(event) {
+  function goingFaces(event, countFirst = false) {
     const total = Math.max(0, Number(event.going_count) || 0);
     if (!total) return null;
     const preview = Array.isArray(event.going_preview) ? event.going_preview : [];
@@ -636,7 +726,9 @@ window.CityRadarUI = (() => {
       more.style.zIndex = "0";
       stack.append(more);
     }
-    row.append(stack, node("span", goingText(total), "radar-going-faces-count"));
+    const count = node("span", goingText(total), "radar-going-faces-count");
+    if (countFirst) row.append(count, stack);
+    else row.append(stack, count);
     return row;
   }
   function goingButton(event, onChange) {
@@ -653,8 +745,10 @@ window.CityRadarUI = (() => {
       const total = Math.max(0, Number(event.going_count) || 0);
       count.textContent = String(total);
       const on = event.viewer_going === true;
+      const caption = on ? t("notGoing") : t("imGoing");
+      label.textContent = caption;
       button.setAttribute("aria-pressed", on ? "true" : "false");
-      button.setAttribute("aria-label", `${t("imGoing")} · ${total}`);
+      button.setAttribute("aria-label", `${caption} · ${total}`);
       if (notify) onChange?.();
     };
     paint();
@@ -934,7 +1028,7 @@ window.CityRadarUI = (() => {
           applyTranslation();
           return;
         }
-        const sourceText = `${textState.title}\n${textState.description}`;
+        const sourceText = shieldDescriptionLinks(`${textState.title}\n${textState.description}`).text;
         const needsBody = !eventTextMatchesLanguage(sourceText, code);
         const needsVenue = Boolean(textState.venue) && !eventTextMatchesLanguage(textState.venue, code);
         if (!needsBody) {
@@ -966,13 +1060,13 @@ window.CityRadarUI = (() => {
             textState.error = "auth";
             return;
           }
-          const source = textState.description ? `${textState.title}\n\n${textState.description}` : textState.title;
+          const source = shieldDescriptionLinks(textState.description ? `${textState.title}\n\n${textState.description}` : textState.title);
           const [result, venue] = await Promise.all([
-            needsBody ? UyDosh.translateListingDescription(source, code) : Promise.resolve(null),
+            needsBody ? UyDosh.translateListingDescription(source.text, code) : Promise.resolve(null),
             needsVenue ? translateVenue(textState.venue, code).catch(() => textState.venue) : Promise.resolve(textState.venue),
           ]);
           const translated = needsBody
-            ? splitEventTranslation(result?.translatedText, Boolean(textState.description), textState.title)
+            ? splitEventTranslation(restoreDescriptionLinks(result?.translatedText, source.links), Boolean(textState.description), textState.title)
             : { title: textState.title, description: textState.description };
           if (needsBody && (typeof result?.translatedText !== "string" || !result.translatedText.trim())) {
             throw new Error("Empty translation");
@@ -1018,9 +1112,9 @@ window.CityRadarUI = (() => {
     if (detail) {
       if (showGoing) {
         const attendance = node("div", null, "radar-attendance");
-        let faces = goingFaces(event);
+        let faces = goingFaces(event, true);
         const syncFaces = () => {
-          const next = goingFaces(event);
+          const next = goingFaces(event, true);
           if (faces && next) faces.replaceWith(next);
           else if (faces) faces.remove();
           else if (next) attendance.prepend(next);

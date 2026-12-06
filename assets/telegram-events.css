@@ -1359,17 +1359,33 @@ body.view-map #radar-status > .uydosh-loading {
   margin: 0;
   min-width: 0;
 }
-.radar-detail .radar-attendance > button.radar-going {
+.radar-detail .radar-attendance > button.radar-going,
+.radar-detail .radar-attendance > button.radar-going[aria-pressed="true"] {
   flex: 0 0 auto;
   width: auto;
   align-self: center;
-  min-height: 40px;
+  min-height: 36px;
   margin: 0;
-  padding: 8px 16px;
+  padding: 6px 12px;
+  border-radius: 14px;
+  background: color-mix(in srgb, #60a5fa 14%, transparent);
+  border-color: color-mix(in srgb, #60a5fa 42%, transparent);
+  color: var(--fg);
+  font-size: 13px;
+  font-weight: 650;
+  gap: 6px;
+  white-space: nowrap;
 }
-.radar-detail .radar-attendance:not(:has(.radar-going-faces)) > button.radar-going {
-  flex: 1 1 auto;
-  width: 100%;
+.radar-detail .radar-attendance > button.radar-going .radar-action-icon {
+  flex-basis: 16px;
+  width: 16px;
+  height: 16px;
+}
+.radar-detail .radar-attendance > button.radar-going[aria-pressed="true"] {
+  background: color-mix(in srgb, #60a5fa 26%, transparent);
+}
+.radar-detail .radar-attendance:not(:has(.radar-going-faces)) {
+  justify-content: flex-end;
 }
 .radar-detail .radar-going-count { display: none; }
 .radar-detail .radar-actions > a.radar-icon-action,
