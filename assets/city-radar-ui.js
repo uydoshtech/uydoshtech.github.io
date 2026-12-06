@@ -352,6 +352,7 @@ window.CityRadarUI = (() => {
       state = {
         title: String(event.title || ""),
         description: String(event.description || ""),
+        venue: String(event.venue || "").trim(),
         cache: {},
         selected: "",
         pending: false,
@@ -361,6 +362,7 @@ window.CityRadarUI = (() => {
     } else if (!state.selected && !state.pending) {
       state.title = String(event.title || "");
       state.description = String(event.description || "");
+      state.venue = String(event.venue || "").trim();
     }
     return state;
   }
@@ -374,7 +376,7 @@ window.CityRadarUI = (() => {
   function eventTextMatchesLanguage(text, language) {
     const cyrillic = text.match(/\p{Script=Cyrillic}/gu)?.length ?? 0;
     const latin = text.match(/\p{Script=Latin}/gu)?.length ?? 0;
-    const uzbek = /o['’ʻʼ]|g['’ʻʼ]|(\b(?:ning|uchun|bilan)\b)/iu.test(text);
+    const uzbek = /o['’‘ʻʼ]|g['’‘ʻʼ]|(\b(?:ning|uchun|bilan)\b)/iu.test(text);
     if (cyrillic + latin < 3) return true;
     if (language === "ru") return cyrillic > 0 && cyrillic >= latin;
     if (language === "uz") return latin >= cyrillic && uzbek;
@@ -399,6 +401,16 @@ window.CityRadarUI = (() => {
       parts.push(trimmed);
     }
     return parts.join(" ").replace(/\s+/g, " ").trim();
+  }
+  function displayVenue(value) {
+    return String(value || "").replace(/,\s*(?:Ташкент|Tashkent|Toshkent)$/i, "").trim();
+  }
+  async function translateVenue(venue, code) {
+    const source = String(venue || "").trim();
+    if (!source || eventTextMatchesLanguage(source, code)) return source;
+    const result = await UyDosh.translateListingDescription(source, code);
+    const text = result?.translatedText;
+    return typeof text === "string" && text.trim() ? text.trim() : source;
   }
   function eventMapQuery(event) {
     const raw = addressFromText(event?.description) || String(event?.venue || "").trim();
@@ -800,6 +812,7 @@ window.CityRadarUI = (() => {
     body.append(heading);
     const mapQuery = detail ? eventMapQuery(event) : "";
     let locationNode = null;
+    let venueLabel = null;
     if (mapQuery) {
       const panel = node("details", null, "radar-event-map");
       const summary = node("summary");
@@ -810,7 +823,8 @@ window.CityRadarUI = (() => {
         pin.innerHTML = UyDosh.iconPin();
         label.append(pin);
       }
-      label.append(node("span", event.venue || mapQuery.replace(/,\s*Ташкент$/, "")));
+      venueLabel = node("span", displayVenue(event.venue || mapQuery));
+      label.append(venueLabel);
       const chevron = node("span", null, "radar-event-map-chevron");
       chevron.setAttribute("aria-hidden", "true");
       chevron.innerHTML = UyDosh.iconChrome?.("chevronDown") || "";
@@ -836,7 +850,8 @@ window.CityRadarUI = (() => {
         pin.innerHTML = UyDosh.iconPin();
         venue.append(pin);
       }
-      venue.append(node("span", venueText));
+      venueLabel = node("span", venueText);
+      venue.append(venueLabel);
       locationNode = venue;
     }
     if (!detail && locationNode) body.append(locationNode);
@@ -895,9 +910,10 @@ window.CityRadarUI = (() => {
       const applyTranslation = () => {
         const current = textState.selected && textState.cache[textState.selected]
           ? textState.cache[textState.selected]
-          : { title: textState.title, description: textState.description };
+          : { title: textState.title, description: textState.description, venue: textState.venue };
         heading.textContent = current.title;
         if (description) renderDescription(description, current.description);
+        if (venueLabel && current.venue) venueLabel.textContent = displayVenue(current.venue);
         heading.setAttribute("aria-busy", String(textState.pending));
         if (description) description.setAttribute("aria-busy", String(textState.pending));
         const active = textState.selected || (textState.pending ? textState.requested : "");
@@ -913,14 +929,31 @@ window.CityRadarUI = (() => {
       };
       async function translateTo(code) {
         textState.error = "";
-        const sourceText = `${textState.title}\n${textState.description}`;
-        if (eventTextMatchesLanguage(sourceText, code)) {
-          textState.cache[code] = { title: textState.title, description: textState.description };
+        if (textState.cache[code]) {
           textState.selected = code;
           applyTranslation();
           return;
         }
-        if (textState.cache[code]) {
+        const sourceText = `${textState.title}\n${textState.description}`;
+        const needsBody = !eventTextMatchesLanguage(sourceText, code);
+        const needsVenue = Boolean(textState.venue) && !eventTextMatchesLanguage(textState.venue, code);
+        if (!needsBody) {
+          let venue = textState.venue;
+          if (needsVenue) {
+            try {
+              const ready = await UyDosh.ensureTelegramMiniAppSession?.();
+              venue = ready ? await translateVenue(textState.venue, code) : textState.venue;
+            } catch {
+              venue = textState.venue;
+            }
+          }
+          if (!needsVenue || venue !== textState.venue) {
+            textState.cache[code] = {
+              title: textState.title,
+              description: textState.description,
+              venue,
+            };
+          }
           textState.selected = code;
           applyTranslation();
           return;
@@ -934,10 +967,17 @@ window.CityRadarUI = (() => {
             return;
           }
           const source = textState.description ? `${textState.title}\n\n${textState.description}` : textState.title;
-          const result = await UyDosh.translateListingDescription(source, code);
-          const text = result?.translatedText;
-          if (typeof text !== "string" || !text.trim()) throw new Error("Empty translation");
-          textState.cache[code] = splitEventTranslation(text, Boolean(textState.description), textState.title);
+          const [result, venue] = await Promise.all([
+            needsBody ? UyDosh.translateListingDescription(source, code) : Promise.resolve(null),
+            needsVenue ? translateVenue(textState.venue, code).catch(() => textState.venue) : Promise.resolve(textState.venue),
+          ]);
+          const translated = needsBody
+            ? splitEventTranslation(result?.translatedText, Boolean(textState.description), textState.title)
+            : { title: textState.title, description: textState.description };
+          if (needsBody && (typeof result?.translatedText !== "string" || !result.translatedText.trim())) {
+            throw new Error("Empty translation");
+          }
+          textState.cache[code] = { ...translated, venue };
           if (textState.requested === code) textState.selected = code;
         } catch (error) {
           const reason = error.payload?.code;
@@ -977,16 +1017,18 @@ window.CityRadarUI = (() => {
     const showGoing = options.going === true && event.source_kind !== "community";
     if (detail) {
       if (showGoing) {
+        const attendance = node("div", null, "radar-attendance");
         let faces = goingFaces(event);
         const syncFaces = () => {
           const next = goingFaces(event);
           if (faces && next) faces.replaceWith(next);
           else if (faces) faces.remove();
-          else if (next) actions.before(next);
+          else if (next) attendance.prepend(next);
           faces = next;
         };
-        if (faces) body.append(faces);
-        actions.append(goingButton(event, syncFaces));
+        if (faces) attendance.append(faces);
+        attendance.append(goingButton(event, syncFaces));
+        actions.append(attendance);
       }
       const phone = eventPhoneNumber(`${event.title || ""}\n${event.description || ""}`);
       if (phone) {

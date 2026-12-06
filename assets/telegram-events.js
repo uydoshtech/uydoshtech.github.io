@@ -71,7 +71,8 @@
     const bar = $("event-categories");
     const button = $("event-categories-rewind");
     if (!bar || !button) return;
-    button.hidden = bar.scrollLeft < 8;
+    const max = Math.max(0, bar.scrollWidth - bar.clientWidth);
+    button.hidden = max < 8 || max - bar.scrollLeft > 8;
   }
   function scrollCategoriesTo(target, smooth = true) {
     const bar = $("event-categories");
@@ -105,9 +106,8 @@
     scrollCategoriesTo(target, smooth);
   }
   function render() {
-    $("radar-list").replaceChildren(
-      ...(detail ? [R.card(data, true, { going: true })] : data.events.map((e) => R.card(e, false, { going: true }))),
-    );
+    const cards = detail ? [R.card(data, true, { going: true })] : data.events.map((e) => R.card(e, false, { going: true }));
+    $("radar-list").replaceChildren(...cards);
     if (detail && admin) {
       const remove = R.node("button", R.t("deleteEvent"), "radar-delete-event");
       R.actionIcon(remove, "trash");
@@ -137,7 +137,7 @@
           }
         }
       });
-      $("radar-list").append(remove);
+      cards[0]?.querySelector(".radar-card-body")?.append(remove);
     }
     if (!detail && !data.events.length) {
       const box = R.node("div", null, "radar-empty");

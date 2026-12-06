@@ -225,7 +225,7 @@ html.mini-app:has(.radar-feed .radar-categories) {
   box-sizing: border-box;
   min-height: var(--radar-category-bar);
   margin: 0;
-  padding: 8px 0 8px calc(var(--feed-wrap-gutter, 5px) + 18px);
+  padding: 8px 0 8px var(--feed-content-gutter, 20px);
   background: var(--bg, #061525);
   border-top: 1px solid var(--stroke, rgba(255, 255, 255, 0.12));
   scrollbar-width: none;
@@ -234,7 +234,7 @@ html.mini-app:has(.radar-feed .radar-categories) {
 .radar-page button.radar-categories-rewind {
   position: fixed;
   z-index: 36;
-  left: max(6px, env(safe-area-inset-left, 0px));
+  right: max(6px, env(safe-area-inset-right, 0px));
   bottom: calc(
     var(--uydosh-tabbar-height, 58px)
     + max(env(safe-area-inset-bottom, 0px), var(--uydosh-tg-inset-bottom, 0px))
@@ -1339,4 +1339,67 @@ body.view-map #radar-status > .uydosh-loading {
   flex: 1 0 100%;
   align-self: stretch;
   margin-top: 0;
+}
+.radar-detail .radar-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin: 12px 0 0;
+  align-items: stretch;
+}
+.radar-detail .radar-attendance {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+}
+.radar-detail .radar-attendance > .radar-going-faces {
+  margin: 0;
+  min-width: 0;
+}
+.radar-detail .radar-attendance > button.radar-going {
+  flex: 0 0 auto;
+  width: auto;
+  align-self: center;
+  min-height: 40px;
+  margin: 0;
+  padding: 8px 16px;
+}
+.radar-detail .radar-attendance:not(:has(.radar-going-faces)) > button.radar-going {
+  flex: 1 1 auto;
+  width: 100%;
+}
+.radar-detail .radar-going-count { display: none; }
+.radar-detail .radar-actions > a.radar-icon-action,
+.radar-detail .radar-actions > button.radar-call {
+  min-height: 44px;
+  padding: 10px 10px;
+  border-radius: 14px;
+  background: color-mix(in srgb, #60a5fa 14%, transparent);
+  border-color: color-mix(in srgb, #60a5fa 42%, transparent);
+  color: var(--fg);
+  font-size: 13px;
+  font-weight: 650;
+  gap: 6px;
+  white-space: nowrap;
+  overflow-wrap: normal;
+}
+.radar-detail .radar-actions > a.radar-icon-action .radar-action-icon,
+.radar-detail .radar-actions > button.radar-call .radar-action-icon {
+  flex-basis: 16px;
+  width: 16px;
+  height: 16px;
+}
+.radar-detail .radar-actions > button.radar-call {
+  background: color-mix(in srgb, #22c55e 16%, transparent);
+  border-color: color-mix(in srgb, #22c55e 45%, transparent);
+}
+.radar-detail .radar-card-body > .radar-delete-event {
+  margin: 4px 0 0;
+  border-radius: 14px;
+  border-color: color-mix(in srgb, #f87171 35%, transparent);
+  background: color-mix(in srgb, #f87171 8%, transparent);
+  min-height: 44px;
 }
