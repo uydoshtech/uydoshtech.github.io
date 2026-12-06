@@ -337,8 +337,12 @@ window.CityRadarUI = (() => {
   }
   function shieldDescriptionLinks(text) {
     const links = [];
-    const shielded = String(text || "").replace(/\s+\((https?:\/\/[^)\s]+)\)|https?:\/\/[^\s<>"')]+/g, (full) => {
+    const shielded = String(text || "").replace(/\[([^\]\n]+)\]\((https?:\/\/[^)\s]+)\)|\s+\((https?:\/\/[^)\s]+)\)|https?:\/\/[^\s<>"')]+/g, (full, label, markdownUrl) => {
       const token = `[[LINK_${links.length}]]`;
+      if (label && markdownUrl) {
+        links.push(`(${markdownUrl})`);
+        return `[${label}]${token}`;
+      }
       if (full.startsWith("http")) {
         links.push(full);
         return token;
@@ -353,7 +357,7 @@ window.CityRadarUI = (() => {
     const missing = links.filter((link) => link && !restored.includes(link.trim()));
     return missing.length ? `${restored.trim()}\n${missing.map((link) => link.trim()).join("\n")}` : restored;
   }
-  const labeledLink = /((?:(?!https?:\/\/)[^\n|•·]){1,120}?)\s+\((https?:\/\/[^)\s]+)\)/gi;
+  const labeledLink = /\[([^\]\n]+)\]\((https?:\/\/[^)\s]+)\)|(\S{1,80})\s+\((https?:\/\/[^)\s]+)\)/gi;
   const bareLink = /https?:\/\/[^\s<>"')]+/gi;
   function renderDescription(el, text) {
     const source = String(text || "");
@@ -368,7 +372,7 @@ window.CityRadarUI = (() => {
       const url = bareLink.exec(source);
       const picks = [
         mention && { index: mention.index, kind: "mention", match: mention },
-        label && safeHttpUrl(label[2]) && { index: label.index, kind: "label", match: label },
+        label && safeHttpUrl(label[2] || label[4]) && { index: label.index, kind: "label", match: label },
         url && safeHttpUrl(url[0].replace(/[),.;:!?]+$/, "")) && { index: url.index, kind: "url", match: url },
       ].filter(Boolean).sort((a, b) => a.index - b.index);
       const next = picks[0];
@@ -378,8 +382,8 @@ window.CityRadarUI = (() => {
         el.append(mentionLink(next.match[1] || next.match[2]));
         cursor = next.index + next.match[0].length;
       } else if (next.kind === "label") {
-        const href = safeHttpUrl(next.match[2]);
-        const caption = next.match[1].trim();
+        const href = safeHttpUrl(next.match[2] || next.match[4]);
+        const caption = (next.match[1] || next.match[3] || "").trim();
         el.append(caption ? textLink(caption, href) : node("span", next.match[0]));
         cursor = next.index + next.match[0].length;
       } else {
