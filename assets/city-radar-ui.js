@@ -627,7 +627,7 @@ window.CityRadarUI = (() => {
     row.append(stack, node("span", goingText(total), "radar-going-faces-count"));
     return row;
   }
-  function goingButton(event) {
+  function goingButton(event, onChange) {
     const button = node("button", null, "radar-going radar-icon-action");
     button.type = "button";
     const icon = node("span", null, "radar-action-icon");
@@ -636,20 +636,27 @@ window.CityRadarUI = (() => {
     const label = node("span", t("imGoing"));
     const count = node("span", "0", "radar-going-count");
     button.append(icon, label, count);
+    let notify = false;
     const paint = () => {
       const total = Math.max(0, Number(event.going_count) || 0);
       count.textContent = String(total);
       const on = event.viewer_going === true;
       button.setAttribute("aria-pressed", on ? "true" : "false");
       button.setAttribute("aria-label", `${t("imGoing")} · ${total}`);
+      if (notify) onChange?.();
     };
     paint();
+    notify = true;
     button.addEventListener("click", async (clickEvent) => {
       clickEvent.preventDefault();
       clickEvent.stopPropagation();
       if (button.disabled) return;
       const next = button.getAttribute("aria-pressed") !== "true";
-      const previous = { going_count: event.going_count, viewer_going: event.viewer_going };
+      const previous = {
+        going_count: event.going_count,
+        viewer_going: event.viewer_going,
+        going_preview: event.going_preview,
+      };
       button.disabled = true;
       try {
         const ready = await UyDosh.ensureTelegramMiniAppSession?.();
@@ -660,10 +667,12 @@ window.CityRadarUI = (() => {
         const result = await UyDosh.cityRadarGoing(event.id, next);
         event.viewer_going = result?.going === true;
         event.going_count = Number(result?.going_count) || 0;
+        if (Array.isArray(result?.going_preview)) event.going_preview = result.going_preview;
         paint();
       } catch {
         event.going_count = previous.going_count;
         event.viewer_going = previous.viewer_going;
+        event.going_preview = previous.going_preview;
         paint();
       } finally {
         button.disabled = false;
@@ -967,7 +976,18 @@ window.CityRadarUI = (() => {
     const actions = node("div", null, "radar-actions");
     const showGoing = options.going === true && event.source_kind !== "community";
     if (detail) {
-      if (showGoing) actions.append(goingButton(event));
+      if (showGoing) {
+        let faces = goingFaces(event);
+        const syncFaces = () => {
+          const next = goingFaces(event);
+          if (faces && next) faces.replaceWith(next);
+          else if (faces) faces.remove();
+          else if (next) actions.before(next);
+          faces = next;
+        };
+        if (faces) body.append(faces);
+        actions.append(goingButton(event, syncFaces));
+      }
       const phone = eventPhoneNumber(`${event.title || ""}\n${event.description || ""}`);
       if (phone) {
         const call = node("button", t("call"), "radar-call");

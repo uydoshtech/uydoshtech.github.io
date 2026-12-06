@@ -758,6 +758,22 @@ body.view-map #radar-status > .uydosh-loading {
   font-weight: 650;
   line-height: 1.2;
 }
+.radar-detail .radar-going-faces {
+  margin: 2px 0 14px;
+}
+.radar-detail .radar-going-face {
+  width: 36px;
+  height: 36px;
+  margin-left: -10px;
+  font-size: 12px;
+}
+.radar-detail .radar-going-face svg {
+  width: 18px;
+  height: 18px;
+}
+.radar-detail .radar-going-faces-count {
+  font-size: 15px;
+}
 .radar-feed .radar-event-card:has(h2 a:focus-visible) {
   outline: 2px solid var(--fg);
   outline-offset: 2px;
