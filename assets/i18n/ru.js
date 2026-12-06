@@ -888,7 +888,7 @@ I18N.ru = {
     'compat.groupReportTitle': 'Сводка совместимости группы',
     'concierge.back': 'Назад',
     'concierge.open': 'Консьерж',
-    'concierge.banner': 'Подберём за вас',
+    'concierge.banner': 'Услуги консьержа',
     'concierge.kicker': 'Консьерж UyDosh',
     'concierge.kickerSub': 'Персональный поиск квартиры',
     'concierge.headline': 'Привет я Alex основатель группы с собственниками ЯRENT! Найду тебе квартиру в Ташкенте за фиксированную оплату. Закрыто 150+ сделок за 2,5 месяца! Есть возврат. Переходи, давай знакомиться!',

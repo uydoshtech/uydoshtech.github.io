@@ -1506,17 +1506,18 @@ body.view-map .feed-map-panel.active .map-container {
   gap: 6px;
   padding: 0 14px;
   border-radius: 999px;
-  border: 1px solid color-mix(in srgb, var(--fg) 28%, transparent);
-  background: color-mix(in srgb, var(--bg) 82%, transparent);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  color: var(--fg);
-  font-size: 13px;
-  font-weight: 650;
+  border: 0;
+  background: linear-gradient(180deg, #3ddb78 0%, #16a34a 100%);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 700;
   line-height: 1;
   white-space: nowrap;
   text-decoration: none;
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.28);
+  box-shadow: 0 8px 22px rgba(22, 163, 74, 0.45);
+}
+.concierge-banner:active {
+  filter: brightness(0.94);
 }
 html.mini-app-has-tabbar .concierge-banner {
   bottom: calc(
@@ -1524,10 +1525,6 @@ html.mini-app-has-tabbar .concierge-banner {
     + 8px
     + max(env(safe-area-inset-bottom, 0px), var(--uydosh-tg-inset-bottom, 0px))
   );
-}
-.concierge-banner-price {
-  color: #22c55e;
-  font-weight: 750;
 }
 body.view-map .concierge-banner {
   display: none;

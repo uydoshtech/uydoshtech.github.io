@@ -577,6 +577,56 @@ window.CityRadarUI = (() => {
     element.className = `${element.className || ''} radar-icon-action`.trim();
     return element;
   }
+  function goingAvatarSources(person) {
+    const urls = [];
+    const avatar = typeof person?.avatar_url === "string" ? person.avatar_url.trim() : "";
+    if (avatar.startsWith("/")) urls.push(UyDosh.photoUrl?.(avatar) || "");
+    else if (/^https?:\/\//i.test(avatar)) urls.push(avatar);
+    const handle = typeof person?.telegram_username === "string" ? person.telegram_username.trim().replace(/^@+/, "") : "";
+    if (handle) urls.push(UyDosh.telegramAvatarUrl?.(handle) || "");
+    return urls.filter((url, index) => url && urls.indexOf(url) === index);
+  }
+  function goingFace(person, zIndex) {
+    const face = node("span", null, "radar-going-face");
+    face.style.zIndex = String(zIndex);
+    const sources = goingAvatarSources(person);
+    const paint = (index) => {
+      face.replaceChildren();
+      const src = sources[index];
+      if (!src) {
+        face.innerHTML = UyDosh.iconChrome?.("person") || "";
+        return;
+      }
+      const img = node("img");
+      img.alt = "";
+      img.referrerPolicy = "no-referrer";
+      img.src = src;
+      img.addEventListener("error", () => paint(index + 1));
+      face.append(img);
+    };
+    paint(0);
+    return face;
+  }
+  function goingFaces(event) {
+    const total = Math.max(0, Number(event.going_count) || 0);
+    if (!total) return null;
+    const preview = Array.isArray(event.going_preview) ? event.going_preview : [];
+    const shown = Math.min(3, total);
+    const extra = total - shown;
+    const row = node("div", null, "radar-going-faces");
+    const stack = node("span", null, "radar-going-stack");
+    stack.setAttribute("aria-hidden", "true");
+    for (let index = 0; index < shown; index += 1) {
+      stack.append(goingFace(preview[index], shown - index + (extra > 0 ? 1 : 0)));
+    }
+    if (extra > 0) {
+      const more = node("span", `+${extra}`, "radar-going-face radar-going-more");
+      more.style.zIndex = "0";
+      stack.append(more);
+    }
+    row.append(stack, node("span", goingText(total), "radar-going-faces-count"));
+    return row;
+  }
   function goingButton(event) {
     const button = node("button", null, "radar-going radar-icon-action");
     button.type = "button";
@@ -942,7 +992,10 @@ window.CityRadarUI = (() => {
       }
       if (actions.children.length) body.append(actions);
     } else {
-      if (showGoing) body.append(goingButton(event));
+      if (showGoing) {
+        const faces = goingFaces(event);
+        if (faces) body.append(faces);
+      }
       const chevron = node("span", null, "radar-event-chevron");
       chevron.setAttribute("aria-hidden", "true");
       chevron.innerHTML = UyDosh.iconChrome?.("chevronRight") || "";

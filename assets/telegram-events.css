@@ -706,6 +706,58 @@ body.view-map #radar-status > .uydosh-loading {
   position: relative;
   z-index: 2;
 }
+.radar-going-faces {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+  min-width: 0;
+  pointer-events: none;
+}
+.radar-going-stack {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+.radar-going-face {
+  width: 28px;
+  height: 28px;
+  margin-left: -8px;
+  border-radius: 50%;
+  overflow: hidden;
+  flex-shrink: 0;
+  border: 2px solid var(--bg, #061525);
+  background: rgba(127, 127, 127, 0.22);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1;
+}
+.radar-going-face:first-child { margin-left: 0; }
+.radar-going-face img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+}
+.radar-going-face svg {
+  width: 16px;
+  height: 16px;
+  display: block;
+}
+.radar-going-more {
+  color: #fff;
+  background: #1d4ed8;
+}
+.radar-going-faces-count {
+  color: var(--fg);
+  font-size: 13px;
+  font-weight: 650;
+  line-height: 1.2;
+}
 .radar-feed .radar-event-card:has(h2 a:focus-visible) {
   outline: 2px solid var(--fg);
   outline-offset: 2px;
