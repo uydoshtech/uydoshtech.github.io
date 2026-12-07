@@ -15,14 +15,14 @@
         display: flex;
         flex-direction: column;
         align-items: stretch;
-        gap: 14px;
-        padding: 4px 4px calc(96px + env(safe-area-inset-bottom, 0px));
+        gap: 24px;
+        padding: 16px 19px calc(112px + max(env(safe-area-inset-bottom, 0px), var(--uydosh-tg-inset-bottom, 0px)));
         text-align: left;
       }
       .concierge-hero {
         display: flex;
         align-items: center;
-        gap: 12px;
+        gap: 16px;
       }
       .concierge-avatar {
         position: relative;
@@ -47,28 +47,31 @@
         height: 100%;
         object-fit: cover;
       }
-      .concierge-kicker { margin: 0; font-size: 20px; font-weight: 750; }
+      .concierge-kicker { margin: 0; font-size: 22px; line-height: 1.25; font-weight: 750; }
       .concierge-kicker-sub { margin: 2px 0 0; color: var(--muted); font-size: 14px; }
       .concierge-headline {
         margin: 4px 0 0;
-        font-size: 17px;
-        line-height: 1.4;
-        font-weight: 650;
+        font-size: clamp(22px, 6vw, 26px);
+        line-height: 1.25;
+        font-weight: 750;
+        text-wrap: balance;
       }
       .concierge-lead {
         margin: 0;
         color: var(--muted);
-        font-size: 15px;
-        line-height: 1.45;
+        font-size: 17px;
+        line-height: 1.55;
       }
-      .concierge-facts { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+      .concierge-facts { display: grid; gap: 16px; margin: 0; padding: 0; list-style: none; }
       .concierge-facts li {
         display: flex;
-        align-items: center;
-        gap: 8px;
+        align-items: flex-start;
+        gap: 12px;
         color: var(--fg);
-        font-size: 15px;
+        font-size: 17px;
+        line-height: 1.45;
       }
+      .concierge-facts li > [aria-hidden] { flex: 0 0 24px; text-align: center; }
       .concierge-facts svg { width: 18px; height: 18px; flex: 0 0 auto; color: var(--muted); }
       .concierge-plan {
         display: flex;
@@ -118,8 +121,8 @@
       .concierge-disclaimer {
         margin: 0;
         color: var(--muted);
-        font-size: 12px;
-        line-height: 1.4;
+        font-size: 14px;
+        line-height: 1.5;
       }
     </style>
   </head>
