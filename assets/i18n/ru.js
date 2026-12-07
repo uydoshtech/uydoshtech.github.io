@@ -71,7 +71,7 @@ I18N.ru = {
     'build.update': "Доступно обновление",
     'build.copied': "Скопировано",
     'build.selectCopy': "Выделите и скопируйте сведения о сборке.",
-    'brand.tagline': 'Давайте жить вместе!',
+    'brand.tagline': 'Свои люди. Свой город.',
     'nav.listings': 'Объявления',
     'nav.home': 'Главная',
     'nav.privacy': 'Конфиденциальность',

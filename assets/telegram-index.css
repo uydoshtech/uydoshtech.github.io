@@ -67,7 +67,7 @@ html.mini-app .view-tabs + .feed-sticky {
   display: flex;
   flex-direction: column;
   gap: 10px;
-  padding: 12px;
+  padding: 8px;
   margin-bottom: 12px;
   border: 1px solid var(--stroke);
   border-radius: 18px;

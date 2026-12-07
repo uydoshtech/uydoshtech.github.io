@@ -71,7 +71,7 @@ I18N.en = {
     'build.update': "Update available",
     'build.copied': "Copied",
     'build.selectCopy': "Select and copy the build details.",
-    'brand.tagline': "Let's Live Together!",
+    'brand.tagline': "Your people. Your city.",
     'nav.listings': 'Listings',
     'nav.home': 'Home',
     'nav.privacy': 'Privacy',

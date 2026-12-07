@@ -72,7 +72,7 @@ I18N.uz = {
     'build.update': "Yangilanish mavjud",
     'build.copied': "Nusxalandi",
     'build.selectCopy': "Yig‘ilma ma’lumotlarini belgilang va nusxalang.",
-    'brand.tagline': 'Keling Birga Yashaymiz!',
+    'brand.tagline': 'O‘z odamlaring. O‘z shahring.',
     'nav.listings': 'E’lonlar',
     'nav.home': 'Asosiy',
     'nav.privacy': 'Maxfiylik',
