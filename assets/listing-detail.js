@@ -490,6 +490,7 @@
           ? ''
           : compatibilityTileHtml(l, isOwner);
         const discoveryHtml = UyDoshListingDiscovery.html(l);
+        const saveForGroupHtml = UyDoshListingDiscovery.saveSectionHtml?.(l) || '';
         const titleHtml = `<div class="title-row"><h1>${title}</h1></div>`;
         const contentHtml = isGroupPage ? groupTabsHtml({
           description: `${titleHtml}${groupSectionHtml(l)}${roomScanHtml}${descHtml}${mapHtml}${metaHtml}`,
@@ -497,7 +498,7 @@
           housing: discoveryHtml || `<p class="discovery-note">${UyDosh.escapeHtml(UyDosh.t('detail.group.housingUnavailable'))}</p>`,
           ...(listingGroupContext(l)?.is_owner || listingGroupContext(l)?.is_member ? { home: UyDoshGroupHome.html() } : {}),
         }) : groupTabsHtml({
-          description: `${descHtml}${metaHtml}`,
+          description: `${saveForGroupHtml}${descHtml}${metaHtml}`,
           area: `${mapHtml}${discoveryHtml}`,
           ...(compatibilityHtml ? { compatibility: `${compatibilityHtml}<p class="group-compat-unavailable discovery-note">${UyDosh.escapeHtml(UyDosh.t('compat.notAvailable'))}</p>` } : {}),
           ...(roomScanHtml ? { scan: roomScanHtml } : {}),

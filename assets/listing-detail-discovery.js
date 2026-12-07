@@ -69,11 +69,15 @@
       ${similar}
     </section>`;
   }
+  function isSaveableHousing(listing) {
+    const code = D.typeCode(listing);
+    const typeId = Number(listing.listing_type_id ?? listing.listing_type?.id);
+    return code === 'roommate_needed' || code === 'apartment_rent' || typeId === 2 || typeId === 5;
+  }
   function html(listing) {
     const shortlistCount = listing.group_context?.group_shortlist_count;
     const group = D.positiveId(new URLSearchParams(location.search).get('group'));
     const isGroup = D.typeCode(listing) === 'group_forming' || Number(listing.listing_type_id) === 3 || listing.group_context?.is_group_forming;
-    const isHousing = D.typeCode(listing) === 'roommate_needed' || Number(listing.listing_type_id) === 2;
     return `${isGroup ? '' : areaPricesHtml(listing, D.searchUrl(listing, { group }))}
     ${isGroup && D.canShortlist(listing) ? `<section class="map-section map-section-static discovery-section" id="group-shortlist">
       <h2>${e(t('shortlist'))}<span data-shortlist-count>${Number.isInteger(shortlistCount) && shortlistCount >= 0 ? ` · ${shortlistCount}` : ''}</span></h2>
@@ -81,9 +85,14 @@
       <a class="btn primary" data-group-housing-search href="${e(D.searchUrl(listing, { group: listing.id, housing: true }))}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false" style="flex-shrink:0"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>${e(t('findHousingShort'))}</a>
       <div data-shortlist-details><div data-shortlist-body></div></div>
     </section>` : ''}
-    ${group && isHousing ? `<section class="map-section map-section-static discovery-section" data-group-save>
+    `;
+  }
+  function saveSectionHtml(listing) {
+    if (!isSaveableHousing(listing)) return '';
+    const group = D.positiveId(new URLSearchParams(location.search).get('group'));
+    return `<section class="map-section map-section-static discovery-section" data-group-save${group ? ` data-explicit-group="${group}"` : ''}>
       <h2>${e(t('saveForGroup'))}</h2><div data-group-save-body role="status">${UyDosh.loadingMarkup(t('loading'))}</div>
-    </section>` : ''}`;
+    </section>`;
   }
   function errorText(error) {
     return t(error?.status === 401 ? 'auth' : error?.status === 403 ? 'forbidden' : 'error');
@@ -102,7 +111,24 @@
   }
   async function bindSave(listing, section) {
     const body = section.querySelector('[data-group-save-body]');
-    const groupId = D.positiveId(new URLSearchParams(location.search).get('group'));
+    let groupId = D.positiveId(section.dataset.explicitGroup);
+    if (!groupId) {
+      try {
+        if (!await UyDosh.ensureTelegramMiniAppSession()) {
+          section.remove();
+          return;
+        }
+        const mine = await UyDosh.fetchMyShortlistGroup();
+        groupId = D.positiveId(mine?.groupListingId);
+      } catch {
+        section.remove();
+        return;
+      }
+    }
+    if (!groupId) {
+      section.remove();
+      return;
+    }
     let busy = false, group, saved;
     function paint(message = '') {
       if (!section.isConnected) return;
@@ -602,5 +628,5 @@
     const save = rootEl.querySelector('[data-group-save]');
     if (save) bindSave(listing, save);
   }
-  window.UyDoshListingDiscovery = { html, bind, areaPricesHtml, budgetHtml, openRatingDialog };
+  window.UyDoshListingDiscovery = { html, bind, saveSectionHtml, areaPricesHtml, budgetHtml, openRatingDialog };
 })();

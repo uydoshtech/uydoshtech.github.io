@@ -1749,6 +1749,10 @@ function fetchMyGroupMembershipLimit() {
   return fetchJsonAuth("/listings/group-forming/membership-limit");
 }
 
+function fetchMyShortlistGroup() {
+  return fetchJsonAuth("/listings/group-forming/shortlist-group");
+}
+
 function createListingConversation(listingId, ownerUserId) {
   return fetchJsonAuth("/conversations", {
     method: "POST",
@@ -2264,6 +2268,7 @@ Object.assign(window.UyDosh, {
   leaveListingGroup,
   removeListingGroupMember,
   fetchMyGroupMembershipLimit,
+  fetchMyShortlistGroup,
   createListingConversation,
   createConciergeConversation,
   fetchUserConversations,
