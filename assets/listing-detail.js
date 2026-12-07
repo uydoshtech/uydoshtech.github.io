@@ -242,7 +242,9 @@
       let activeGroupTab = new URLSearchParams(location.search).get('view') === '3d' ? 'scan' : 'description';
       // The Groups card links here with #group-shortlist. That section lives
       // inside the housing panel, which stays hidden until this tab is selected.
-      let openHousingTabFromHash = location.hash === '#group-shortlist';
+      const pendingRateHousingId = Number(new URLSearchParams(location.search).get('rate'));
+      let openHousingTabFromHash = location.hash === '#group-shortlist'
+        || (Number.isInteger(pendingRateHousingId) && pendingRateHousingId > 0);
 
       function listingTabIconHtml(key) {
         if (key === 'description') return UyDosh.iconArticle();

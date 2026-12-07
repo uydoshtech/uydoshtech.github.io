@@ -1659,6 +1659,14 @@ function toggleGroupShortlist(groupId, listingId) {
 function removeGroupShortlist(groupId, listingId) {
   return fetchJsonAuth(listingGroupPath(groupId, `/shortlist/${encodeURIComponent(listingId)}`), { method: "DELETE" });
 }
+function requestGroupShortlistRating(groupId, listingId, { userIds = [] } = {}) {
+  const body = { language: getLang() };
+  if (userIds.length) body.user_ids = userIds;
+  return fetchJsonAuth(listingGroupPath(groupId, `/shortlist/${encodeURIComponent(listingId)}/rating-request`), {
+    method: "POST",
+    body,
+  });
+}
 function rateGroupShortlist(groupId, listingId, { stars, reasons = [], categoryRatings = {}, verdict = null } = {}) {
   return fetchJsonAuth(listingGroupPath(groupId, `/shortlist/${encodeURIComponent(listingId)}/rating`), {
     method: "PUT",
@@ -2248,6 +2256,7 @@ Object.assign(window.UyDosh, {
   toggleGroupShortlist,
   removeGroupShortlist,
   rateGroupShortlist,
+  requestGroupShortlistRating,
   approveListingGroupJoinRequest,
   rejectListingGroupJoinRequest,
   withdrawListingGroupJoinRequest,

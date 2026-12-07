@@ -206,19 +206,30 @@
     const others = (rating.participants || []).filter(person => Number(person.user_id) !== me);
     const ordered = mine ? [mine, ...others] : (rating.participants || []);
     const summary = typeof rating.summary === 'string' ? rating.summary.trim() : '';
+    const unratedOthers = others.filter(person => person.stars == null);
+    const askAllCooling = unratedOthers.length > 0 && unratedOthers.every(person => person.asked_at);
     const chips = ordered.map(person => {
       const isMe = Number(person.user_id) === me;
       const name = isMe ? t('rating.you') : (person.name || '');
       const stars = starButtons(person.stars);
       const editable = isMe && person.stars != null;
-      const inner = `<span class="shortlist-rating-person">${e(name)}</span>${stars}`;
+      const canAsk = !isMe && person.stars == null;
+      const asked = Boolean(person.asked_at);
+      const ask = canAsk
+        ? `<button type="button" class="shortlist-rating-ask" data-ask-rate="${Number(item.listing_id)}" data-ask-user="${Number(person.user_id)}" ${asked ? 'disabled' : ''}>${e(t(asked ? 'rating.asked' : 'rating.ask'))}</button>`
+        : '';
+      const inner = `<span class="shortlist-rating-person">${e(name)}</span><span class="shortlist-rating-chip-side">${stars}${ask}</span>`;
       return editable
         ? `<button type="button" class="shortlist-rating-chip" data-rate-open="${Number(item.listing_id)}" data-stars="${Number(person.stars)}">${inner}</button>`
         : `<span class="shortlist-rating-chip">${inner}</span>`;
     }).join('');
+    const askAll = unratedOthers.length
+      ? `<button type="button" class="btn shortlist-rating-ask-all" data-ask-rate="${Number(item.listing_id)}" ${askAllCooling ? 'disabled' : ''}>${e(t(askAllCooling ? 'rating.asked' : 'rating.askAll'))}</button>`
+      : '';
     return `<section class="shortlist-rating">
       <p class="shortlist-rating-head">${e(t('rating.group'))} · ${hasRating ? `<span class="shortlist-star is-on">${starSvg()}</span> ${e(average.toFixed(1))} · ${e(t('rating.count', { count }))}` : e(t('rating.none'))}</p>
       ${mine?.stars == null ? `<div class="shortlist-rating-prompt">${starButtons(0, { interactive: true, listingId: Number(item.listing_id) })}<span>${e(t('rating.cta'))}</span></div>` : ''}
+      ${askAll}
       ${chips ? `<div class="shortlist-rating-chips">${chips}</div>` : ''}
       ${summary ? `<p class="shortlist-rating-summary"><strong>${e(t('rating.summary'))}</strong> ${ratingSummaryHtml(summary, rating.participants)}</p>` : ''}
     </section>`;
@@ -507,6 +518,60 @@
           if (row) openRatingDialog(row, Number(button.dataset.stars) || 0);
         });
       }
+      for (const button of body.querySelectorAll('[data-ask-rate]')) {
+        if (busy) button.disabled = true;
+        button.addEventListener('click', () => askForRating(button));
+      }
+    }
+    async function askForRating(button) {
+      if (busy || button.disabled) return;
+      const listingId = Number(button.dataset.askRate);
+      const userId = Number(button.dataset.askUser);
+      busy = true;
+      paint();
+      try {
+        const result = await UyDosh.requestGroupShortlistRating(
+          shortlistGroupId,
+          listingId,
+          Number.isInteger(userId) && userId > 0 ? { userIds: [userId] } : {},
+        );
+        const row = items.find(candidate => Number(candidate.listing_id) === listingId);
+        if (row && result?.rating) row.rating = result.rating;
+        const asked = Array.isArray(result?.asked_user_ids) ? result.asked_user_ids.length : 0;
+        const cooling = Array.isArray(result?.cooling_user_ids) ? result.cooling_user_ids.length : 0;
+        busy = false;
+        paint(asked > 0 ? t('rating.askSent') : cooling > 0 ? t('rating.askNone') : '');
+      } catch (error) {
+        busy = false;
+        paint(errorText(error));
+      }
+    }
+    let rateLinkOpened = false;
+    async function followRateDeepLink() {
+      if (rateLinkOpened) return;
+      const id = Number(new URLSearchParams(location.search).get('rate'));
+      if (!Number.isInteger(id) || id < 1) {
+        rateLinkOpened = true;
+        return;
+      }
+      rateLinkOpened = true;
+      let guard = 0;
+      while (!items.some(item => Number(item.listing_id) === id) && loaded && page < pages && guard < 20) {
+        const before = page;
+        guard += 1;
+        await loadMore();
+        if (page === before) break;
+      }
+      if (!loaded) {
+        rateLinkOpened = false;
+        return;
+      }
+      const index = items.findIndex(item => Number(item.listing_id) === id);
+      if (index < 0) return;
+      activeIndex = index;
+      const row = items[index];
+      paint();
+      if (currentUserRating(row)?.stars == null) openRatingDialog(row, 0);
     }
     async function loadMore() {
       if (busy) return;
@@ -523,6 +588,7 @@
         items.push(...fresh.filter(item => !existing.has(item.listing_id)));
         page++; pages = Number(result.totalPages) || 0; loaded = true;
         busy = false; paint();
+        if (!rateLinkOpened) await followRateDeepLink();
       } catch (error) { busy = false; paint(errorText(error)); }
     }
     loadMore();

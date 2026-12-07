@@ -14,6 +14,22 @@ button.shortlist-star { cursor: pointer; }
 button.shortlist-rating-chip { cursor: pointer; }
 .shortlist-rating-chip .shortlist-star svg { width: 14px; height: 14px; }
 .shortlist-rating-person { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; font-weight: 700; }
+.shortlist-rating-chip-side { display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; }
+.shortlist-rating button.shortlist-rating-ask,
+.shortlist-rating button.shortlist-rating-ask-all {
+  border: 0;
+  border-radius: 999px;
+  background: color-mix(in srgb, #2f80ed 16%, transparent);
+  color: inherit;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.shortlist-rating button.shortlist-rating-ask { padding: 4px 8px; white-space: nowrap; }
+.shortlist-rating button.shortlist-rating-ask-all { justify-self: stretch; width: 100%; padding: 8px 12px; font-size: 14px; }
+.shortlist-rating button.shortlist-rating-ask:disabled,
+.shortlist-rating button.shortlist-rating-ask-all:disabled { opacity: 0.65; cursor: default; }
 .shortlist-rating-summary { margin: 0; font-size: 13px; line-height: 1.35; color: var(--muted); }
 .shortlist-rating-summary strong { font-weight: 800; color: var(--fg); }
 .shortlist-rating-summary > strong:first-child { display: block; margin-bottom: 2px; color: var(--fg); }

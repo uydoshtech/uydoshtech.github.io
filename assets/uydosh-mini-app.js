@@ -83,16 +83,20 @@ function isMiniApp() {
  *   `listing_{id}_3d` share link (see buildListing3dShareUrl).
  * @param {string} [options.group] When `'requests'`, listing.html scrolls to the
  *   group join-request panel (owner inbox / applicant CTA).
+ * @param {string|number} [options.rate] Housing listing id to open on the
+ *   group shortlist, with the rating sheet when the viewer has not voted.
  */
 function listingPageUrl(id, options = {}) {
   const lid = String(id ?? "").trim();
   if (!lid) return MINI_APP_FEED_PATH;
+  const rate = String(options.rate ?? "").trim();
   if (isMiniApp()) {
     const params = new URLSearchParams({ id: lid, mini: "1" });
     if (options.backTo) params.set("back", options.backTo);
     if (options.view) params.set("view", options.view);
     if (options.group) params.set("group", options.group);
-    return `/listing.html?${params.toString()}`;
+    if (rate) params.set("rate", rate);
+    return `/listing.html?${params.toString()}${rate ? "#group-shortlist" : ""}`;
   }
   return `/listing/${encodeURIComponent(lid)}`;
 }
@@ -2490,7 +2494,8 @@ window.addEventListener("unhandledrejection", (event) => {
  * A trailing `_3d` (from `buildListing3dShareUrl`, the 3D viewer's own share
  * button — see listing-detail-roomscan.js) carries through as `?view=3d` so
  * the listing page auto-opens the fullscreen 3D viewer instead of just
- * landing on the listing.
+ * landing on the listing. `_rate_<housingId>` opens that group's shortlist
+ * card and the rating sheet.
  */
 function redirectFromMiniAppStartParam() {
   if (/listing\.html/i.test(location.pathname)) return false;
@@ -2518,7 +2523,7 @@ function redirectFromMiniAppStartParam() {
     return true;
   }
 
-  const match = /^listing_(\d+)(_3d|_join)?$/.exec(trimmed);
+  const match = /^listing_(\d+)(?:_(3d|join)|_rate_(\d+))?$/.exec(trimmed);
   if (!match) return false;
   try {
     if (sessionStorage.getItem(sessionKey) === trimmed) return false;
@@ -2527,8 +2532,9 @@ function redirectFromMiniAppStartParam() {
     /* ignore — worst case this redirect fires again */
   }
   const extras = {};
-  if (match[2] === "_3d") extras.view = "3d";
-  if (match[2] === "_join") extras.group = "requests";
+  if (match[2] === "3d") extras.view = "3d";
+  if (match[2] === "join") extras.group = "requests";
+  if (match[3] && Number(match[3]) > 0) extras.rate = match[3];
   location.replace(listingPageUrl(match[1], extras));
   return true;
 }
