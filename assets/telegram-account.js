@@ -168,17 +168,32 @@ function listingRowMainHtml(listing, { hidePhoto = false, ownerActions = true, p
         <div class="account-row-strip">
           ${amenitiesRowHtml(listing, lang)}
         </div>`;
-  return `
-      <div class="account-row-stack">
-        <a class="account-row-head${phasePill ? ' account-row-head--phase' : ''}" href="${detailHref}">
+  const priceHtml = price
+    ? `<span class="account-row-price">${price}<small>${UyDosh.escapeHtml(UyDosh.t('card.perMonth', lang))}</small></span>`
+    : '';
+  const headBody = phasePill
+    ? `
+          ${groupPhasePillHtml(listing, lang)}
+          <div class="account-row-meta">
+            ${priceHtml}
+            ${statusBadgeHtml(listing, lang)}
+          </div>
+          <div class="account-row-title-line">
+            <div class="account-row-title">${title}</div>
+            <span class="account-group-open" aria-hidden="true">${UyDosh.iconChrome?.('chevronRight') || ''}</span>
+          </div>`
+    : `
           <div class="account-row-title-block">
-            ${phasePill ? groupPhasePillHtml(listing, lang) : ''}
             <div class="account-row-title">${title}</div>
           </div>
           <div class="account-row-meta">
-            ${price ? `<span class="account-row-price">${price}<small>${UyDosh.escapeHtml(UyDosh.t('card.perMonth', lang))}</small></span>` : ''}
+            ${priceHtml}
             ${statusBadgeHtml(listing, lang)}
-          </div>
+          </div>`;
+  return `
+      <div class="account-row-stack">
+        <a class="account-row-head${phasePill ? ' account-row-head--phase' : ''}" href="${detailHref}">
+          ${headBody}
         </a>
         ${photoBlock}
         ${metaStrip}

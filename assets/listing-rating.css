@@ -19,17 +19,26 @@ button.shortlist-rating-chip { cursor: pointer; }
 .shortlist-rating button.shortlist-rating-ask-all {
   border: 0;
   border-radius: 999px;
-  background: color-mix(in srgb, #2f80ed 16%, transparent);
-  color: inherit;
+  background: #1f9d55;
+  color: #fff;
   font: inherit;
   font-size: 12px;
   font-weight: 700;
   cursor: pointer;
 }
-.shortlist-rating button.shortlist-rating-ask { padding: 4px 8px; white-space: nowrap; }
+.shortlist-rating button.shortlist-rating-ask:hover:not(:disabled),
+.shortlist-rating button.shortlist-rating-ask-all:hover:not(:disabled) {
+  background: #178a49;
+}
+.shortlist-rating button.shortlist-rating-ask { padding: 6px 12px; white-space: nowrap; }
 .shortlist-rating button.shortlist-rating-ask-all { justify-self: stretch; width: 100%; padding: 8px 12px; font-size: 14px; }
 .shortlist-rating button.shortlist-rating-ask:disabled,
-.shortlist-rating button.shortlist-rating-ask-all:disabled { opacity: 0.65; cursor: default; }
+.shortlist-rating button.shortlist-rating-ask-all:disabled {
+  background: light-dark(#e6e8ec, #3a4350);
+  color: light-dark(#6b7280, #9aa3af);
+  opacity: 1;
+  cursor: default;
+}
 .shortlist-rating-summary { margin: 0; font-size: 13px; line-height: 1.35; color: var(--muted); }
 .shortlist-rating-summary strong { font-weight: 800; color: var(--fg); }
 .shortlist-rating-summary > strong:first-child { display: block; margin-bottom: 2px; color: var(--fg); }

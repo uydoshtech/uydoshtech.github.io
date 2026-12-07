@@ -361,7 +361,50 @@ header {
   gap: 6px;
 }
 .account-row-head--phase {
-  align-items: flex-start;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: 12px;
+  row-gap: 8px;
+  align-items: center;
+}
+.account-row-head--phase .account-phase-pill {
+  grid-column: 1;
+  grid-row: 1;
+  justify-self: start;
+}
+.account-row-head--phase .account-row-meta {
+  grid-column: 2;
+  grid-row: 1;
+  justify-self: end;
+}
+.account-row-head--phase .account-row-title-line {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.account-row-head--phase:not(:has(.account-phase-pill)) .account-row-title-line {
+  grid-column: 1;
+  grid-row: 1;
+}
+.account-group-open {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 12px;
+  background: var(--brand2);
+  color: #fff;
+}
+.account-group-open svg {
+  width: 18px;
+  height: 18px;
+}
+.account-row-head--phase:active .account-group-open {
+  opacity: 0.9;
 }
 .account-phase-pill {
   display: inline-flex;
