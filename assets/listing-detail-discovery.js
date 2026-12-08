@@ -91,7 +91,7 @@
     if (!isSaveableHousing(listing)) return '';
     const group = D.positiveId(new URLSearchParams(location.search).get('group'));
     return `<section class="map-section map-section-static discovery-section" data-group-save${group ? ` data-explicit-group="${group}"` : ''}>
-      <h2>${e(t('saveForGroup'))}</h2><div data-group-save-body role="status">${UyDosh.loadingMarkup(t('loading'))}</div>
+      <h2 data-group-save-title>${e(t('saveForGroup'))}</h2><div data-group-save-body role="status">${UyDosh.loadingMarkup(t('loading'))}</div>
     </section>`;
   }
   function errorText(error) {
@@ -132,9 +132,10 @@
     let busy = false, group, saved;
     function paint(message = '') {
       if (!section.isConnected) return;
+      const heading = section.querySelector('[data-group-save-title]');
+      if (heading) heading.textContent = message || (saved ? t('saved') : t('saveForGroup'));
       body.innerHTML = `${budgetHtml(group, listing)}
-        <button type="button" class="btn ${saved ? 'discovery-shortlist-remove' : 'primary'}" data-save-toggle ${busy ? 'disabled' : ''} aria-pressed="${Boolean(saved)}">${saved ? `<span aria-hidden="true">${UyDosh.iconTrash()}</span>` : `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" style="flex-shrink:0"><path d="M6 3h12v18l-6-4-6 4V3Z"/></svg>`}${e(t(saved ? 'remove' : 'saveForGroup'))}</button>
-        <p role="status">${e(message)}</p>`;
+        <button type="button" class="btn ${saved ? 'discovery-shortlist-remove' : 'primary'}" data-save-toggle ${busy ? 'disabled' : ''} aria-pressed="${Boolean(saved)}">${saved ? `<span aria-hidden="true">${UyDosh.iconTrash()}</span>` : `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" style="flex-shrink:0"><path d="M6 3h12v18l-6-4-6 4V3Z"/></svg>`}${e(t(saved ? 'remove' : 'saveForGroup'))}</button>`;
       body.querySelector('[data-save-toggle]').addEventListener('click', async () => {
         if (busy) return;
         busy = true;

@@ -43,19 +43,35 @@ function listingLooksGroupForming(listing) {
   return typeId === 3 || code === 'group_forming';
 }
 
-/** Deep-links from the header menu land here with `?tab=favorites` or `?tab=groups`. */
-function initialTabFromUrl() {
+function tabFromUrl() {
   try {
     const tab = new URLSearchParams(window.location.search).get('tab');
-    if (tab === TAB_FAVORITES) return TAB_FAVORITES;
-    if (tab === TAB_FOLLOWS) return TAB_FOLLOWS;
-    if (tab === TAB_FRIENDS) return TAB_FRIENDS;
-    if (tab === TAB_MINE) return TAB_MINE;
-    if (tab === TAB_GROUPS) return TAB_GROUPS;
-    return TAB_FRIENDS;
-  } catch {
-    return TAB_FRIENDS;
+    if (tab === TAB_FAVORITES || tab === TAB_FOLLOWS || tab === TAB_FRIENDS || tab === TAB_MINE || tab === TAB_GROUPS) {
+      return tab;
+    }
+  } catch { /* keep the page default */ }
+  return null;
+}
+
+/** Deep-links from the header menu land here with `?tab=favorites` or `?tab=groups`. */
+function initialTabFromUrl() {
+  return tabFromUrl() || TAB_FRIENDS;
+}
+
+function userHasGroups() {
+  return groupListings().length > 0
+    || (state.memberGroupListings || []).length > 0
+    || (state.groupChats || []).length > 0;
+}
+
+/** Open Groups when the viewer already has one. Otherwise open Favorites. */
+function applyDefaultAccountTab() {
+  if (tabFromUrl()) return;
+  state.activeTab = userHasGroups() ? TAB_GROUPS : TAB_FAVORITES;
+  for (const btn of tabButtons) {
+    btn.setAttribute('aria-selected', btn.getAttribute('data-account-tab') === state.activeTab ? 'true' : 'false');
   }
+  updateHeaderSubtitle(state.activeTab);
 }
 
 const state = {
@@ -1232,6 +1248,7 @@ async function boot() {
   if (state.activeTab === TAB_FOLLOWS) startup.push(loadFollows());
   await Promise.all(startup);
   await Promise.all([loadMemberGroupListings(), loadGroupCreateEligibility(), hydrateOwnedGroupProgress()]);
+  applyDefaultAccountTab();
   await loadHousingOptionCounts();
   loadingEl.hidden = true;
   renderActiveTab();
