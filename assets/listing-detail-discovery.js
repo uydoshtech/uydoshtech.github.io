@@ -238,15 +238,14 @@
       const isMe = Number(person.user_id) === me;
       const name = isMe ? t('rating.you') : (person.name || '');
       const stars = starButtons(person.stars);
-      const editable = isMe && person.stars != null;
       const canAsk = !isMe && person.stars == null;
       const asked = Boolean(person.asked_at);
       const ask = canAsk
         ? `<button type="button" class="shortlist-rating-ask" data-ask-rate="${Number(item.listing_id)}" data-ask-user="${Number(person.user_id)}" ${asked ? 'disabled' : ''}>${e(t(asked ? 'rating.asked' : 'rating.ask'))}</button>`
         : '';
       const inner = `<span class="shortlist-rating-person">${e(name)}</span><span class="shortlist-rating-chip-side">${stars}${ask}</span>`;
-      return editable
-        ? `<button type="button" class="shortlist-rating-chip" data-rate-open="${Number(item.listing_id)}" data-stars="${Number(person.stars)}">${inner}</button>`
+      return isMe
+        ? `<button type="button" class="shortlist-rating-chip" data-rate-open="${Number(item.listing_id)}" data-stars="${Number(person.stars) || 0}">${inner}</button>`
         : `<span class="shortlist-rating-chip">${inner}</span>`;
     }).join('');
     const askAll = unratedOthers.length
