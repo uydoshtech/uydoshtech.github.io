@@ -453,7 +453,7 @@ window.CityRadarUI = (() => {
   function eventTextMatchesLanguage(text, language) {
     const cyrillic = text.match(/\p{Script=Cyrillic}/gu)?.length ?? 0;
     const latin = text.match(/\p{Script=Latin}/gu)?.length ?? 0;
-    const uzbek = /o['’‘ʻʼ]|g['’‘ʻʼ]|(\b(?:ning|uchun|bilan)\b)/iu.test(text);
+    const uzbek = /[öğşç]|o['’‘ʻʼ]|g['’‘ʻʼ]|(\b(?:ning|uchun|bilan)\b)/iu.test(text);
     if (cyrillic + latin < 3) return true;
     if (language === "ru") return cyrillic > 0 && cyrillic >= latin;
     if (language === "uz") return latin >= cyrillic && uzbek;
@@ -480,7 +480,7 @@ window.CityRadarUI = (() => {
     return parts.join(" ").replace(/\s+/g, " ").trim();
   }
   function displayVenue(value) {
-    return String(value || "").replace(/,\s*(?:Ташкент|Tashkent|Toshkent)$/i, "").trim();
+    return String(value || "").replace(/,\s*(?:Ташкент|Tashkent|Toshkent|Toşkent)$/i, "").trim();
   }
   async function translateVenue(venue, code) {
     const source = String(venue || "").trim();

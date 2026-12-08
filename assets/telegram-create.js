@@ -1144,6 +1144,11 @@ function universityCoordinates(university) {
   const latitude = Number(university.latitude), longitude = Number(university.longitude);
   return university.latitude != null && university.longitude != null && Number.isFinite(latitude) && Number.isFinite(longitude) && Math.abs(latitude) <= 90 && Math.abs(longitude) <= 180 ? { latitude, longitude } : null;
 }
+function normalizeUniversityQuery(value) {
+  return String(value || '').normalize('NFC').toLowerCase()
+    .replace(/ş/g, 'sh').replace(/ç/g, 'ch').replace(/ö/g, 'o').replace(/ğ/g, 'g')
+    .replace(/['‘’ʻʼ`]/g, '').trim();
+}
 async function bindUniversityArea() {
   const select = stepPanelsEl.querySelector('#area-university');
   if (!select) return;
@@ -1152,8 +1157,8 @@ async function bindUniversityArea() {
   const retry = stepPanelsEl.querySelector('#area-university-retry');
   const lang = UyDosh.getLang();
   const paint = () => {
-    const text = query.value.trim().toLocaleLowerCase();
-    const items = (areaUniversities || []).filter(u => [UyDosh.localized(u, lang), UyDosh.localizedShort(u, lang), u.name_ru, u.name_en, u.name_uz].some(name => String(name || '').toLocaleLowerCase().includes(text)));
+    const text = normalizeUniversityQuery(query.value);
+    const items = (areaUniversities || []).filter(u => [UyDosh.localized(u, lang), UyDosh.localizedShort(u, lang), u.name_ru, u.name_en, u.name_uz].some(name => normalizeUniversityQuery(name).includes(text)));
     select.innerHTML = items.map(u => `<option value="${Number(u.id)}" ${Number(u.id) === state.form.searchArea?.universityId ? 'selected' : ''} ${universityCoordinates(u) ? '' : 'disabled'}>${UyDosh.escapeHtml(UyDosh.localized(u, lang))}${universityCoordinates(u) ? '' : ' — ' + UyDosh.escapeHtml(UyDosh.t('create.universityNoCoordinates', lang))}</option>`).join('');
     select.value = String(state.form.searchArea?.universityId || '');
     status.textContent = items.length ? '' : UyDosh.t('profile.universityNotFound', lang);

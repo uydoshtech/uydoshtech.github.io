@@ -814,7 +814,7 @@ function isFeatured(listing) {
 }
 
 const ADDRESS_COUNTRY_SEGMENTS = new Set([
-  'узбекистан', 'uzbekistan', "o'zbekiston", 'oʻzbekiston', 'ozbekiston', 'ўзбекистон',
+  'узбекистан', 'uzbekistan', 'özbekiston', "o'zbekiston", 'oʻzbekiston', 'ozbekiston', 'ўзбекистон',
 ]);
 const ADDRESS_HOUSE_NUMBER_RE = /^\d+[a-zA-Zа-яА-ЯёЁ]?$/;
 const ADDRESS_DISTRICT_SUFFIX_RE = /\sрайон$/i;
