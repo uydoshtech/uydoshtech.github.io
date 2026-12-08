@@ -154,7 +154,7 @@ const hapticProfiles = {
 const LANGS = ['uz', 'ru', 'en'];
 const MINI_APP_DEFAULT_LANG = 'ru';
 const LANG_META = {
-  uz: { flag: '🇺🇿', label: "O'zbekcha" },
+  uz: { flag: '🇺🇿', label: "Özbekça" },
   ru: { flag: '🇷🇺', label: 'Русский' },
   en: { flag: '🇬🇧', label: 'English' },
 };

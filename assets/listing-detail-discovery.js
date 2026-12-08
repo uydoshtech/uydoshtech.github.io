@@ -19,11 +19,21 @@
     const result = D.budget(group, housing);
     if (!result) return `<p class="discovery-note">${e(t('budgetUnknown'))}</p>`;
     const shareAmount = `<strong class="discovery-share-amount">${e(range(result.share))}</strong>`;
-    const share = e(t('share', { amount: '\u0001', count: result.size })).replace('\u0001', shareAmount);
+    const countHtml = `<strong class="discovery-budget-count">${e(result.size)}</strong>`;
+    const share = e(t('share', { amount: '\u0001', count: '\u0002' }))
+      .replace('\u0001', shareAmount)
+      .replace('\u0002', countHtml);
+    const over = result.fit === 'above'
+      ? { min: result.share.min - result.perPerson.max, max: result.share.max - result.perPerson.max }
+      : null;
+    const overHtml = over && over.max > 0
+      ? `<span>${e(t('overBudget', { amount: '\u0001' })).replace('\u0001', `<strong class="discovery-over-amount">${e(range(over))}</strong>`)}</span>`
+      : '';
     return `<div class="discovery-budget">
       ${showStatus ? `<strong class="budget-${result.fit}">${e(t(result.fit))}</strong>` : ''}
       <span>${share}</span>
       <span>${e(t('combined', { amount: range(result.total) }))}</span>
+      ${overHtml}
     </div>`;
   }
   function areaPricesHtml(listing, similarHref = '') {
@@ -91,7 +101,7 @@
     if (!isSaveableHousing(listing)) return '';
     const group = D.positiveId(new URLSearchParams(location.search).get('group'));
     return `<section class="map-section map-section-static discovery-section" data-group-save${group ? ` data-explicit-group="${group}"` : ''}>
-      <h2 data-group-save-title>${e(t('saveForGroup'))}</h2><div data-group-save-body role="status">${UyDosh.loadingMarkup(t('loading'))}</div>
+      <h2 data-group-save-title hidden></h2><div data-group-save-body role="status">${UyDosh.loadingMarkup(t('loading'))}</div>
     </section>`;
   }
   function errorText(error) {
@@ -133,7 +143,11 @@
     function paint(message = '') {
       if (!section.isConnected) return;
       const heading = section.querySelector('[data-group-save-title]');
-      if (heading) heading.textContent = message || (saved ? t('saved') : t('saveForGroup'));
+      if (heading) {
+        const title = message || (saved ? t('saved') : '');
+        heading.hidden = !title;
+        heading.textContent = title;
+      }
       body.innerHTML = `${budgetHtml(group, listing)}
         <button type="button" class="btn ${saved ? 'discovery-shortlist-remove' : 'primary'}" data-save-toggle ${busy ? 'disabled' : ''} aria-pressed="${Boolean(saved)}">${saved ? `<span aria-hidden="true">${UyDosh.iconTrash()}</span>` : `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" style="flex-shrink:0"><path d="M6 3h12v18l-6-4-6 4V3Z"/></svg>`}${e(t(saved ? 'remove' : 'saveForGroup'))}</button>`;
       body.querySelector('[data-save-toggle]').addEventListener('click', async () => {

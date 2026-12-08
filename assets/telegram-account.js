@@ -184,8 +184,9 @@ function listingRowMainHtml(listing, { hidePhoto = false, ownerActions = true, p
         <div class="account-row-strip">
           ${amenitiesRowHtml(listing, lang)}
         </div>`;
+  const priceSuffix = phasePill ? 'card.perPerson' : 'card.perMonth';
   const priceHtml = price
-    ? `<span class="account-row-price">${price}<small>${UyDosh.escapeHtml(UyDosh.t('card.perMonth', lang))}</small></span>`
+    ? `<span class="account-row-price">${price}<small>${UyDosh.escapeHtml(UyDosh.t(priceSuffix, lang))}</small></span>`
     : '';
   const headBody = phasePill
     ? `

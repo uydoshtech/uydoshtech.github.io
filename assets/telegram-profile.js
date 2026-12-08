@@ -75,7 +75,7 @@ const TAB_BASIC = 'basic';
 const TAB_LIFESTYLE = 'lifestyle';
 
 const PROFILE_LANGS = [
-  { id: 'uz', flag: '🇺🇿', native: "O'zbekcha" },
+  { id: 'uz', flag: '🇺🇿', native: "Özbekça" },
   { id: 'ru', flag: '🇷🇺', native: 'Русский' },
   { id: 'en', flag: '🇺🇸', native: 'English' },
 ];

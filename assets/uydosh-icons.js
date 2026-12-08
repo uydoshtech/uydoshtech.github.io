@@ -222,8 +222,8 @@ const METRO_LINE_COLORS = {
 
 /** Tashkent metro line names (match mobile MetroCache). */
 const METRO_LINE_NAMES = {
-  1: { uz: 'Chilanzar', ru: 'Чиланзар', en: 'Chilanzar' },
-  2: { uz: 'Oʻzbekiston', ru: 'Узбекистан', en: 'Uzbekistan' },
+  1: { uz: 'Çilanzar', ru: 'Чиланзар', en: 'Chilanzar' },
+  2: { uz: 'Özbekiston', ru: 'Узбекистан', en: 'Uzbekistan' },
   3: { uz: 'Yunusobod', ru: 'Юнусабад', en: 'Yunusobod' },
   4: { uz: 'Circle', ru: 'Кольцевая', en: 'Circle' },
 };
@@ -238,7 +238,7 @@ const METRO_LINE_IDS = [1, 2, 3, 4];
  */
 const METRO_TRANSFER_PAIRS = {
   // Paxtakor <-> Alisher Navoiy
-  12: { partnerId: 22, partnerLine: 2, partnerName: { uz: 'Alisher Navoiy', ru: 'Алишер Навои', en: 'Alisher Navoi' } },
+  12: { partnerId: 22, partnerLine: 2, partnerName: { uz: 'Alişer Navoiy', ru: 'Алишер Навои', en: 'Alisher Navoi' } },
   22: { partnerId: 12, partnerLine: 1, partnerName: { uz: 'Paxtakor', ru: 'Пахтакор', en: 'Pakhtakor' } },
   // A. Temur Xiyoboni <-> Yunus Rajabiy
   14: { partnerId: 30, partnerLine: 3, partnerName: { uz: 'Yunus Rajabiy', ru: 'Юнус Раджаби', en: 'Yunus Rajabiy' } },
@@ -247,11 +247,11 @@ const METRO_TRANSFER_PAIRS = {
   25: { partnerId: 29, partnerLine: 3, partnerName: { uz: 'Mingurik', ru: 'Мингурик', en: 'Mingurik' } },
   29: { partnerId: 25, partnerLine: 2, partnerName: { uz: 'Oybek', ru: 'Ойбек', en: 'Oybek' } },
   // Chinor <-> Qipchoq
-  1: { partnerId: 50, partnerLine: 4, partnerName: { uz: 'Qipchoq', ru: 'Кипчок', en: 'Qipchoq' } },
-  50: { partnerId: 1, partnerLine: 1, partnerName: { uz: 'Chinor', ru: 'Чинор', en: 'Chinor' } },
+  1: { partnerId: 50, partnerLine: 4, partnerName: { uz: 'Qipçoq', ru: 'Кипчок', en: 'Qipchoq' } },
+  50: { partnerId: 1, partnerLine: 1, partnerName: { uz: 'Çinor', ru: 'Чинор', en: 'Chinor' } },
   // Do'stlik <-> Texnopark
   28: { partnerId: 37, partnerLine: 4, partnerName: { uz: 'Texnopark', ru: 'Технопарк', en: 'Technopark' } },
-  37: { partnerId: 28, partnerLine: 2, partnerName: { uz: 'Doʻstlik', ru: 'Дустлик', en: 'Dustlik' } },
+  37: { partnerId: 28, partnerLine: 2, partnerName: { uz: 'Döstlik', ru: 'Дустлик', en: 'Dustlik' } },
 };
 
 function metroTransferPartner(stationId) {
@@ -265,17 +265,17 @@ function metroTransferPartner(stationId) {
  */
 const DISTRICT_ANY = 0;
 const DISTRICT_NAMES = {
-  1: { uz: 'Uchtepa', ru: 'Учтепа', en: 'Uchtepa' },
+  1: { uz: 'Uçtepa', ru: 'Учтепа', en: 'Uchtepa' },
   2: { uz: 'Bektemir', ru: 'Бектемир', en: 'Bektemir' },
   3: { uz: 'Mirzo Ulugbek', ru: 'Мирзо-Улугбек', en: 'Mirzo Ulugbek' },
   4: { uz: 'Mirobod', ru: 'Мирабад', en: 'Mirabad' },
   5: { uz: 'Sergeli', ru: 'Сергели', en: 'Sergeli' },
   6: { uz: 'Olmazor', ru: 'Алмазар', en: 'Almazar' },
-  7: { uz: 'Chilanzar', ru: 'Чиланзар', en: 'Chilanzar' },
-  8: { uz: 'Shayxontohur', ru: 'Шайхантаур', en: 'Shaykhantahur' },
+  7: { uz: 'Çilanzar', ru: 'Чиланзар', en: 'Chilanzar' },
+  8: { uz: 'Şayxontohur', ru: 'Шайхантаур', en: 'Shaykhantahur' },
   9: { uz: 'Yunusobod', ru: 'Юнусабад', en: 'Yunusabad' },
   10: { uz: 'Yakkasaroy', ru: 'Яккасарай', en: 'Yakkasaray' },
-  11: { uz: 'Yashnobod', ru: 'Яшнабад', en: 'Yashnabad' },
+  11: { uz: 'Yaşnobod', ru: 'Яшнабад', en: 'Yashnabad' },
   12: { uz: 'Yangi Hayot', ru: 'Янгихаёт', en: 'Yangihayot' },
 };
 const DISTRICT_IDS = Object.keys(DISTRICT_NAMES).map(Number);

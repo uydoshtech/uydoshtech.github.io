@@ -496,7 +496,7 @@
           description: `${titleHtml}${groupSectionHtml(l)}${roomScanHtml}${descHtml}${mapHtml}${metaHtml}`,
           compatibility: `${groupOrganizerHtml(l)}${compatibilityHtml}<p class="group-compat-unavailable discovery-note">${UyDosh.escapeHtml(UyDosh.t('detail.group.compatUnavailable'))}</p>`,
           housing: discoveryHtml || `<p class="discovery-note">${UyDosh.escapeHtml(UyDosh.t('detail.group.housingUnavailable'))}</p>`,
-          ...(listingGroupContext(l)?.is_owner || listingGroupContext(l)?.is_member ? { home: UyDoshGroupHome.html() } : {}),
+          ...(listingGroupContext(l)?.group_progress?.phase === 'moved_in' ? { home: UyDoshGroupHome.html() } : {}),
         }) : groupTabsHtml({
           description: `${saveForGroupHtml}${descHtml}${metaHtml}`,
           area: `${mapHtml}${discoveryHtml}`,

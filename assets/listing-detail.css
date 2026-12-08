@@ -1718,6 +1718,8 @@
 .discovery-price-compare.is-even { color: var(--muted); font-weight: 600; }
 .discovery-price-row small, .discovery-note, .discovery-budget span { color: var(--muted); font-size: 13px; line-height: 1.5; }
 .discovery-budget .discovery-share-amount { font-weight: 800; color: var(--price-green); }
+.discovery-budget .discovery-budget-count { font-weight: 800; color: var(--fg); }
+.discovery-budget .discovery-over-amount { font-weight: 800; color: #ef4444; }
 .discovery-shortlist-item { position: relative; margin: 0 0 16px; border: 1px solid var(--stroke); border-radius: 18px; overflow: hidden; background: color-mix(in srgb, var(--fg) 3%, var(--card)); }
 .discovery-shortlist-item p { margin: 0; }
 .discovery-shortlist-item a { overflow-wrap: anywhere; }
@@ -1739,7 +1741,8 @@
 .discovery-budget-pill.budget-above { color: #ef4444; background: rgba(239, 68, 68, 0.1); }
 .discovery-budget { margin-bottom: 12px; }
 .budget-fits { color: var(--accent); }
-.budget-above, .budget-partial { color: var(--fg); }
+.budget-partial { color: var(--fg); }
+.budget-above { color: #ef4444; }
 #group-shortlist { scroll-margin-top: 90px; }
 #group-shortlist > h2 { margin-bottom: 6px; }
 #group-shortlist > .discovery-note { margin-top: 0; }

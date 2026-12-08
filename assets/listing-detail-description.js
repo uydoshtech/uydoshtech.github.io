@@ -20,7 +20,7 @@ function listingDescriptionState(listing, fallback) {
 }
 
 const DESCRIPTION_LANGUAGE_FLAGS = {
-  uz: { flag: '🇺🇿', name: 'Oʻzbekcha' },
+  uz: { flag: '🇺🇿', name: 'Özbekça' },
   ru: { flag: '🇷🇺', name: 'Русский' },
   en: { flag: '🇬🇧', name: 'English' },
 };
