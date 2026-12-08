@@ -613,6 +613,9 @@ function groupChatRowHtml(conversation, { nested = false } = {}) {
     </div>`;
   }
   const title = UyDosh.escapeHtml(conversation.listing_title || UyDosh.t('chat.title', lang));
+  const openMark = conversation?.context_type === 'community_event'
+    ? `<span class="account-group-open" aria-hidden="true">${UyDosh.iconChrome?.('chevronRight') || ''}</span>`
+    : '';
   return `
     <a class="account-row account-chat-row" href="${href}">
       <div class="account-chat-avatars" aria-hidden="true">${groupChatAvatarInner(conversation)}</div>
@@ -621,6 +624,7 @@ function groupChatRowHtml(conversation, { nested = false } = {}) {
         <div class="account-row-meta"><span class="account-chat-preview">${preview}</span></div>
       </div>
       ${unread > 0 ? `<span class="account-chat-unread">${unread}</span>` : ''}
+      ${openMark}
     </a>`;
 }
 
