@@ -1360,6 +1360,7 @@ function bindMiniAppBackSwipe() {
   let tracking = false;
   let axis = "";
   let offset = 0;
+  let opensDrawer = false;
 
   const finishBackSwipe = () => {
     const layer = document.body;
@@ -1382,11 +1383,13 @@ function bindMiniAppBackSwipe() {
     "touchstart",
     (event) => {
       const touch = event.touches[0];
-      if (!touch || event.touches.length !== 1 || isMiniAppRootRoute()) {
+      const drawer = document.querySelector("[data-nav-drawer-backdrop]");
+      if (!touch || event.touches.length !== 1 || (drawer && !drawer.hidden)) {
         tracking = false;
         return;
       }
       tracking = touch.clientX <= MINI_APP_BACK_SWIPE_EDGE_PX;
+      opensDrawer = isMiniAppRootRoute();
       axis = "";
       offset = 0;
       startX = touch.clientX;
@@ -1414,7 +1417,7 @@ function bindMiniAppBackSwipe() {
       }
       if (event.cancelable) event.preventDefault();
       offset = Math.max(0, horizontalDistance);
-      moveMiniAppBackSwipe(offset, false);
+      if (!opensDrawer) moveMiniAppBackSwipe(offset, false);
     },
     { passive: false },
   );
@@ -1437,11 +1440,17 @@ function bindMiniAppBackSwipe() {
         );
       axis = "";
       if (!completed) {
-        moveMiniAppBackSwipe(0, offset > 0);
+        if (!opensDrawer) moveMiniAppBackSwipe(0, offset > 0);
         offset = 0;
         return;
       }
       offset = 0;
+      if (opensDrawer) {
+        ensureNavDrawerMounted();
+        openNavDrawer();
+        fireMiniAppHapticProfile("light");
+        return;
+      }
       finishBackSwipe();
     },
     { passive: true },
@@ -1453,7 +1462,7 @@ function bindMiniAppBackSwipe() {
     axis = "";
     const dragged = offset > 0;
     offset = 0;
-    moveMiniAppBackSwipe(0, dragged);
+    if (!opensDrawer) moveMiniAppBackSwipe(0, dragged);
   });
 }
 
