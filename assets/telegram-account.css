@@ -1450,16 +1450,18 @@ html.mini-app-header-light .gp-leave { color: #b91c1c; }
   box-shadow: 0 0 0 1px #92400e, 0 0 8px rgba(245, 158, 11, 0.5);
 }
 
-/* Listing management: one large disclosure target, with labeled actions. */
+/* Compact menu; only the top metadata row reserves space for its trigger. */
 .account-row-stack--managed { position: relative; }
-.account-row-stack--managed > .account-row-head { padding-right: 48px; min-height: 44px; }
-.account-actions-menu { position: absolute; top: 0; right: 0; z-index: 5; }
+.account-row-stack--managed > .account-row-head:not(.account-row-head--phase) { padding-right: 24px; }
+.account-row-stack--managed > .account-row-head--phase .account-row-meta { margin-right: 24px; }
+.account-actions-menu { position: absolute; top: -5px; right: -8px; z-index: 5; }
 .account-actions-menu[open] { z-index: 20; }
-.account-actions-menu > summary { display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: 12px; color: var(--fg); cursor: pointer; list-style: none; font-size: 28px; line-height: 1; }
+.account-actions-menu > summary { display: flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 8px; color: var(--muted); cursor: pointer; list-style: none; line-height: 1; }
+.account-actions-menu > summary svg { width: 16px; height: 16px; display: block; }
 .account-actions-menu > summary::-webkit-details-marker { display: none; }
 .account-actions-menu > summary:focus-visible { outline: 2px solid var(--brand2); outline-offset: 2px; }
 .account-actions-menu[open] > summary { background: color-mix(in srgb, var(--fg) 8%, transparent); }
-.account-actions-popup { position: absolute; top: 48px; right: 0; width: 220px; max-width: calc(100vw - 48px); padding: 6px; border: 1px solid var(--stroke); border-radius: 14px; background: var(--card); box-shadow: 0 8px 28px #0005; }
+.account-actions-popup { position: absolute; top: 36px; right: 8px; width: 220px; max-width: calc(100vw - 48px); padding: 6px; border: 1px solid var(--stroke); border-radius: 14px; background: var(--card); box-shadow: 0 8px 28px #0005; }
 .account-actions-popup > a,
 .account-actions-popup > button { display: flex; justify-content: flex-start; gap: 10px; width: 100%; height: auto; min-height: 44px; padding: 10px; box-sizing: border-box; border: 0; border-radius: 8px; background: transparent; color: var(--fg); font: inherit; font-size: 14px; text-align: left; }
 .account-actions-popup > :hover { background: color-mix(in srgb, var(--fg) 7%, transparent); }

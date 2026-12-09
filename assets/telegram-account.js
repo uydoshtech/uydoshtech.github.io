@@ -215,7 +215,7 @@ function listingRowMainHtml(listing, { hidePhoto = false, ownerActions = true, p
         ${photoBlock}
         ${metaStrip}
         ${ownerActions ? `<details class="account-actions-menu">
-          <summary aria-label="${UyDosh.escapeHtml(UyDosh.t('account.actions', lang))}"><span aria-hidden="true">⋮</span></summary>
+          <summary aria-label="${UyDosh.escapeHtml(UyDosh.t('account.actions', lang))}"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><circle cx="8" cy="3" r="1.5"/><circle cx="8" cy="8" r="1.5"/><circle cx="8" cy="13" r="1.5"/></svg></summary>
           <div class="account-actions-popup">
             <a class="account-edit-btn" href="${editHref}">${UyDosh.iconPencil()}<span>${UyDosh.escapeHtml(UyDosh.t('account.edit', lang))}</span></a>
             <button type="button" class="account-visibility-btn" data-toggle-visibility="${listing.id}" aria-pressed="${listing.is_active ? 'true' : 'false'}">${visibilityIcon}<span>${UyDosh.escapeHtml(visibilityLabel)}</span></button>
