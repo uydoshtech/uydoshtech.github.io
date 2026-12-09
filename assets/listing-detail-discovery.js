@@ -620,7 +620,27 @@
       busy = true; paint('', true);
       try {
         if (!await UyDosh.ensureTelegramMiniAppSession()) throw { status: 401 };
-        const result = await UyDosh.fetchGroupShortlist(group.id, page + 1);
+        const requestedPage = page + 1;
+        const result = await UyDosh.fetchGroupShortlist(group.id, requestedPage, {
+          onUpdate: freshResult => {
+            if (!details.isConnected || busy || actionBusy) return;
+            // Offset pages can shift when someone else adds/removes an option.
+            // Rebase page one; later pages are fetched again on demand.
+            if (requestedPage !== 1) return;
+            items = Array.isArray(freshResult.data) ? freshResult.data : [];
+            page = 1;
+            pages = Number(freshResult.totalPages) || 0;
+            const counter = details.closest('section').querySelector('[data-shortlist-count]');
+            if (counter && Number.isInteger(freshResult.total)) counter.textContent = ` · ${freshResult.total}`;
+            paint();
+          },
+          onError: error => {
+            if (!details.isConnected || ![401, 403, 404].includes(error.status)) return;
+            items = []; page = 0; pages = 0; loaded = true;
+            paint(errorText(error));
+          },
+        });
+        if (!details.isConnected) return;
         const count = details.closest('section').querySelector('[data-shortlist-count]');
         if (count && Number.isInteger(result.total) && result.total >= 0) {
           count.textContent = ` · ${result.total}`;

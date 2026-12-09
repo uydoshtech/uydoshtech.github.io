@@ -23,6 +23,65 @@ async function fetchJson(path, params) {
   return res.json();
 }
 
+// Small, per-WebView cache. Never cache failures or share private data across users.
+const GROUP_CACHE_KEY = 'uydosh_group_data_v1';
+const groupDataPending = new Map();
+let groupDataEpoch = 0;
+let groupDataMemory = null;
+function clearGroupDataCache() {
+  groupDataEpoch++;
+  groupDataPending.clear();
+  groupDataMemory = {};
+  try { sessionStorage.removeItem(GROUP_CACHE_KEY); } catch { /* memory-only mode */ }
+}
+function groupDataEntries() {
+  if (!groupDataMemory) {
+    try { groupDataMemory = JSON.parse(sessionStorage.getItem(GROUP_CACHE_KEY) || '{}'); } catch { groupDataMemory = {}; }
+    if (!groupDataMemory || typeof groupDataMemory !== 'object' || Array.isArray(groupDataMemory)) groupDataMemory = {};
+  }
+  return groupDataMemory;
+}
+function persistGroupData() {
+  const entries = Object.entries(groupDataEntries()).filter(([, entry]) => Date.now() - entry.time < 300000)
+    .sort((a, b) => b[1].time - a[1].time).slice(0, 60);
+  groupDataMemory = Object.fromEntries(entries);
+  try { sessionStorage.setItem(GROUP_CACHE_KEY, JSON.stringify(groupDataMemory)); } catch { /* quota/storage unavailable: keep memory cache */ }
+}
+function cachedGroupData(resource, load, { onUpdate, onError } = {}) {
+  const user = getSessionUserId();
+  const token = getSessionToken();
+  if (!user || !token) return load();
+  const key = JSON.stringify([API_BASE, user, getLang(), resource]);
+  const entries = groupDataEntries();
+  const cached = entries[key];
+  const age = cached ? Date.now() - cached.time : Infinity;
+  const clone = value => JSON.parse(JSON.stringify(value));
+  if (age >= 0 && age < 45000) return Promise.resolve(clone(cached.value));
+  let pending = groupDataPending.get(key);
+  if (!pending) {
+    const epoch = groupDataEpoch;
+    pending = Promise.resolve().then(load).then(value => {
+      if (epoch !== groupDataEpoch || user !== getSessionUserId() || token !== getSessionToken()) {
+        throw Object.assign(new Error('Superseded cache request'), { superseded: true });
+      }
+      groupDataEntries()[key] = { time: Date.now(), value: clone(value) };
+      persistGroupData();
+      return value;
+    }).catch(error => {
+      if ([401, 403, 404].includes(error.status)) clearGroupDataCache();
+      throw error;
+    }).finally(() => {
+      if (groupDataPending.get(key) === pending) groupDataPending.delete(key);
+    });
+    groupDataPending.set(key, pending);
+  }
+  if (age >= 0 && age < 300000) {
+    pending.then(value => onUpdate?.(clone(value)), error => onError?.(error)).catch(() => {});
+    return Promise.resolve(clone(cached.value));
+  }
+  return pending.then(clone);
+}
+
 const SESSION_STORAGE_KEY = "uydosh_session_token";
 const TG_INIT_DATA_KEY = "uydosh_tg_init_data";
 const TG_INIT_DATA_MAX_AGE_SEC = 86400;
@@ -166,6 +225,7 @@ function onMiniAppSessionRevoked(handler) {
 function _triggerMiniAppSessionRevoked(reason, details = null) {
   if (_miniAppSessionRevoked) return;
   _miniAppSessionRevoked = true;
+  clearGroupDataCache();
   stopMiniAppHeartbeatLoop();
   if (_miniAppSocket) {
     try {
@@ -350,6 +410,7 @@ function getSessionToken() {
 }
 
 function setSessionToken(token) {
+  if (token !== getSessionToken()) clearGroupDataCache();
   try {
     if (token) sessionStorage.setItem(SESSION_STORAGE_KEY, token);
     else sessionStorage.removeItem(SESSION_STORAGE_KEY);
@@ -372,6 +433,7 @@ function getSessionUserId() {
 }
 
 function setSessionUserId(id) {
+  if (Number(id) !== Number(getSessionUserId())) clearGroupDataCache();
   try {
     if (id != null && Number.isFinite(Number(id))) {
       sessionStorage.setItem(SESSION_USER_ID_KEY, String(Number(id)));
@@ -444,10 +506,12 @@ async function fetchJsonAuth(path, { method = "GET", body, params } = {}) {
   }
   if (!res.ok) {
     const err = new Error(payload?.error || `HTTP ${res.status}`);
+    if ([401, 403].includes(res.status)) clearGroupDataCache();
     err.status = res.status;
     err.payload = payload;
     throw err;
   }
+  if (method !== 'GET' && /^\/(listings|profiles)(?:\/|$)/.test(path)) clearGroupDataCache();
   return payload;
 }
 
@@ -1318,8 +1382,9 @@ function createProfile(body) {
 }
 
 /** Current (or any) user's profile — public endpoint, no session required. */
-function fetchProfile(userId) {
-  return fetchJson(`/profiles/${encodeURIComponent(userId)}`);
+function fetchProfile(userId, options = {}) {
+  const path = `/profiles/${encodeURIComponent(userId)}`;
+  return cachedGroupData(path, () => fetchJson(path), options);
 }
 
 function checkIfFollowing(userId) {
@@ -1642,13 +1707,15 @@ function listingGroupPath(listingId, suffix) {
   return `/listings/${encodeURIComponent(listingId)}/group${suffix}`;
 }
 
-function fetchGroupShortlistCount(groupId) {
-  return fetchJsonAuth(listingGroupPath(groupId, "/shortlist/count"));
+function fetchGroupShortlistCount(groupId, options = {}) {
+  const path = listingGroupPath(groupId, '/shortlist/count');
+  return cachedGroupData(path, () => fetchJsonAuth(path), options);
 }
-function fetchGroupShortlist(groupId, page = 1, { limit = 50 } = {}) {
-  return fetchJsonAuth(listingGroupPath(groupId, "/shortlist"), {
+function fetchGroupShortlist(groupId, page = 1, { limit = 50, ...options } = {}) {
+  const path = listingGroupPath(groupId, '/shortlist');
+  return cachedGroupData(`${path}?page=${page}&limit=${limit}`, () => fetchJsonAuth(path, {
     params: { page, limit, language: getLang() },
-  });
+  }), options);
 }
 function checkGroupShortlist(groupId, listingId) {
   return fetchJsonAuth(listingGroupPath(groupId, `/shortlist/check/${encodeURIComponent(listingId)}`));
@@ -1721,11 +1788,9 @@ function withdrawListingGroupJoinRequest(listingId) {
   });
 }
 
-function fetchListingGroupMembers(listingId) {
-  return fetchJson(listingGroupPath(listingId, "/members")).then((payload) => {
-    if (Array.isArray(payload?.data)) return payload.data;
-    return [];
-  });
+function fetchListingGroupMembers(listingId, options = {}) {
+  const path = listingGroupPath(listingId, '/members');
+  return cachedGroupData(path, () => fetchJson(path).then(payload => Array.isArray(payload?.data) ? payload.data : []), options);
 }
 
 function leaveListingGroup(listingId) {

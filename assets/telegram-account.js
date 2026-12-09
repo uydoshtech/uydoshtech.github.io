@@ -1206,13 +1206,21 @@ async function loadHousingOptionPreviews() {
   const listings = [...groupListings(), ...(state.memberGroupListings || [])];
   await Promise.all(listings.filter(l => housingOptionsCount(l) !== 0).map(async listing => {
     try {
-      const result = await UyDosh.fetchGroupShortlist(listing.id, 1, { limit: 5 });
-      listing.housingOptionPreviews = (result.data || []).slice(0, 5).map(item => item.listing);
-      if (Number.isInteger(result.total) && result.total >= 0) listing.group_shortlist_count = result.total;
-      if (state.activeTab === TAB_GROUPS) {
-        const link = listEl.querySelector(`[data-housing-group="${Number(listing.id)}"]`);
-        if (link) link.outerHTML = housingOptionsRowHtml(listing);
-      }
+      const applyPreview = result => {
+        listing.housingOptionPreviews = (result.data || []).slice(0, 5).map(item => item.listing);
+        if (Number.isInteger(result.total) && result.total >= 0) listing.group_shortlist_count = result.total;
+        if (state.activeTab === TAB_GROUPS) {
+          const link = listEl.querySelector(`[data-housing-group="${Number(listing.id)}"]`);
+          if (link) link.outerHTML = housingOptionsRowHtml(listing);
+        }
+      };
+      const result = await UyDosh.fetchGroupShortlist(listing.id, 1, {
+        limit: 5, onUpdate: applyPreview,
+        onError: error => {
+          if ([401, 403, 404].includes(error.status)) applyPreview({ data: [], total: 0 });
+        },
+      });
+      applyPreview(result);
     } catch { /* Count-based house icons remain usable if previews are unavailable. */ }
   }));
 }
@@ -1254,7 +1262,6 @@ async function boot() {
   await Promise.all(startup);
   await Promise.all([loadMemberGroupListings(), loadGroupCreateEligibility(), hydrateOwnedGroupProgress()]);
   applyDefaultAccountTab();
-  await loadHousingOptionCounts();
   loadingEl.hidden = true;
   renderActiveTab();
   loadHousingOptionPreviews();
@@ -1265,6 +1272,7 @@ if (isAccountPage) boot();
 const REMOVE_REASON_KEYS = ['inactive', 'rules', 'notFit', 'requested', 'other'];
 
 const participantsRoot = document.getElementById('group-participants-root');
+let participantsSheetRequest = 0;
 const participantsSheetState = {
   listingId: 0,
   listing: null,
@@ -1318,6 +1326,7 @@ function bindGroupCardDetailNavigation() {
 }
 
 function closeParticipantsSheet() {
+  participantsSheetRequest++;
   if (!participantsRoot) return;
   participantsRoot.classList.remove('is-open');
   participantsRoot.hidden = true;
@@ -1537,6 +1546,7 @@ async function resolveParticipantsListing(listingOrId) {
 
 async function openParticipantsSheet(listingOrId, { backTo } = {}) {
   if (!participantsRoot) return;
+  const request = ++participantsSheetRequest;
   let listing;
   try {
     listing = await resolveParticipantsListing(listingOrId);
@@ -1544,6 +1554,7 @@ async function openParticipantsSheet(listingOrId, { backTo } = {}) {
     console.error('Failed to load group listing', err);
     return;
   }
+  if (request !== participantsSheetRequest) return;
   const listingId = Number(listing?.id);
   if (!listing || !Number.isFinite(listingId) || listingId < 1) return;
   UyDosh.haptic?.light?.();
@@ -1566,35 +1577,46 @@ async function openParticipantsSheet(listingOrId, { backTo } = {}) {
       <div class="gp-list"><div class="gp-loading" aria-busy="true"><span class="loading-spinner" aria-hidden="true"></span></div></div>
     </div>`;
   participantsRoot.querySelector('[data-gp-close]')?.addEventListener('click', closeParticipantsSheet);
-  try {
-    const [freshListing, members] = await Promise.all([
-      UyDosh.fetchListing(listingId).then(listingFromPayload).catch(() => null),
-      UyDosh.fetchListingGroupMembers(listingId),
-    ]);
-    if (freshListing?.group_context) {
-      participantsSheetState.listing = { ...listing, ...freshListing };
-      listing = participantsSheetState.listing;
-      ownerId = Number(listing.user_id ?? listing.user?.id);
-      participantsSheetState.isOwner = me > 0 && me === ownerId;
-    }
+  participantsSheetState.profilesById = {};
+  participantsSheetState.myProfile = null;
+  const current = () => request === participantsSheetRequest && !participantsRoot.hidden;
+  let rosterVersion = 0;
+  const applyMembers = members => {
+    if (!current()) return;
+    const version = ++rosterVersion;
     const rows = Array.isArray(members) ? [...members] : [];
-    rows.sort((a, b) => {
-      if (Number(a.user_id) === ownerId) return -1;
-      if (Number(b.user_id) === ownerId) return 1;
-      return 0;
-    });
+    rows.sort((a, b) => (Number(b.user_id) === ownerId) - (Number(a.user_id) === ownerId));
     participantsSheetState.members = rows;
-    const ids = [...new Set(rows.map((m) => Number(m.user_id)).filter((id) => id > 0))];
-    const profileIds = me > 0 ? [...new Set([me, ...ids])] : ids;
-    const profiles = await Promise.all(profileIds.map((id) => UyDosh.fetchProfile(id).catch(() => null)));
-    participantsSheetState.profilesById = {};
-    profileIds.forEach((id, i) => {
-      const profile = profiles[i];
-      if (profile) participantsSheetState.profilesById[id] = profile;
-    });
-    participantsSheetState.myProfile = me > 0 ? participantsSheetState.profilesById[me] || null : null;
     renderParticipantsSheet();
+    const ids = [...new Set([me, ...rows.map(m => Number(m.user_id))].filter(id => id > 0))];
+    for (const id of ids) {
+      const applyProfile = profile => {
+        if (!current() || version !== rosterVersion || !profile) return;
+        participantsSheetState.profilesById[id] = profile;
+        if (id === me) participantsSheetState.myProfile = profile;
+        renderParticipantsSheet();
+      };
+      UyDosh.fetchProfile(id, { onUpdate: applyProfile }).then(applyProfile).catch(() => {});
+    }
+  };
+  // Listing metadata and profiles enrich the roster without blocking its display.
+  UyDosh.fetchListing(listingId).then(listingFromPayload).then(freshListing => {
+    if (!current() || !freshListing?.group_context) return;
+    participantsSheetState.listing = { ...listing, ...freshListing };
+    listing = participantsSheetState.listing;
+    ownerId = Number(listing.user_id ?? listing.user?.id);
+    participantsSheetState.isOwner = me > 0 && me === ownerId;
+    participantsSheetState.members.sort((a, b) => (Number(b.user_id) === ownerId) - (Number(a.user_id) === ownerId));
+    renderParticipantsSheet();
+  }).catch(() => {});
+  try {
+    const members = await UyDosh.fetchListingGroupMembers(listingId, {
+      onUpdate: applyMembers,
+      onError: error => { if (current() && [401, 403, 404].includes(error.status)) closeParticipantsSheet(); },
+    });
+    applyMembers(members);
   } catch (err) {
+    if (!current()) return;
     console.error('Failed to load group members', err);
     closeParticipantsSheet();
   }
