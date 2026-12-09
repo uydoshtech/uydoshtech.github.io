@@ -688,6 +688,7 @@ I18N.ru = {
     'account.empty': 'У вас пока нет объявлений.',
     'account.groupsEmpty': 'У вас пока нет групп.',
     'account.favoritesEmpty': 'У вас пока нет избранных объявлений.',
+    'account.actions': 'Действия с объявлением',
     'account.edit': 'Редактировать',
     'account.deactivate': 'Скрыть',
     'account.activate': 'Показать',

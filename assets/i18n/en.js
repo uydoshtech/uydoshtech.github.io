@@ -686,6 +686,7 @@ I18N.en = {
     'account.empty': "You don't have any listings yet.",
     'account.groupsEmpty': "You don't have any group listings yet.",
     'account.favoritesEmpty': "You don't have any favorite listings yet.",
+    'account.actions': 'Listing actions',
     'account.edit': 'Edit',
     'account.deactivate': 'Hide',
     'account.activate': 'Show',

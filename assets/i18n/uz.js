@@ -687,6 +687,7 @@ I18N.uz = {
     'account.empty': 'Sizda hali e’lonlar yöq.',
     'account.groupsEmpty': 'Sizda hali guruh e’lonlari yöq.',
     'account.favoritesEmpty': 'Sizda hali sevimli e’lonlar yöq.',
+    'account.actions': 'E’lon amallari',
     'account.edit': 'Tahrirlaş',
     'account.deactivate': 'Yaşiriş',
     'account.activate': 'Körsatiş',

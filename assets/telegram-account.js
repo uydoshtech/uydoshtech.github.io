@@ -208,39 +208,21 @@ function listingRowMainHtml(listing, { hidePhoto = false, ownerActions = true, p
             ${statusBadgeHtml(listing, lang)}
           </div>`;
   return `
-      <div class="account-row-stack">
+      <div class="account-row-stack${ownerActions ? ' account-row-stack--managed' : ''}">
         <a class="account-row-head${phasePill ? ' account-row-head--phase' : ''}" href="${detailHref}">
           ${headBody}
         </a>
         ${photoBlock}
         ${metaStrip}
-        ${ownerActions ? `<div class="account-row-actions">
-          <a class="account-edit-btn" href="${editHref}" title="${UyDosh.escapeHtml(UyDosh.t('account.edit', lang))}" aria-label="${UyDosh.escapeHtml(UyDosh.t('account.edit', lang))}">${UyDosh.iconPencil()}</a>
-          <button
-            type="button"
-            class="account-visibility-btn"
-            data-toggle-visibility="${listing.id}"
-            aria-pressed="${listing.is_active ? 'true' : 'false'}"
-            title="${UyDosh.escapeHtml(visibilityLabel)}"
-            aria-label="${UyDosh.escapeHtml(visibilityLabel)}"
-          >${visibilityIcon}</button>
-          <button
-            type="button"
-            class="account-renew-btn"
-            data-renew-listing="${listing.id}"
-            title="${renewFull}"
-            aria-label="${renewFull}"
-            ${canRenew ? '' : 'disabled'}
-          >${UyDosh.iconArrowUp()}</button>
-          <button
-            type="button"
-            class="account-delete-btn"
-            data-delete-listing="${listing.id}"
-            data-haptic="heavy"
-            title="${UyDosh.escapeHtml(UyDosh.t('account.delete', lang))}"
-            aria-label="${UyDosh.escapeHtml(UyDosh.t('account.delete', lang))}"
-          >${UyDosh.iconTrash()}</button>
-        </div>` : ''}
+        ${ownerActions ? `<details class="account-actions-menu">
+          <summary aria-label="${UyDosh.escapeHtml(UyDosh.t('account.actions', lang))}"><span aria-hidden="true">⋮</span></summary>
+          <div class="account-actions-popup">
+            <a class="account-edit-btn" href="${editHref}">${UyDosh.iconPencil()}<span>${UyDosh.escapeHtml(UyDosh.t('account.edit', lang))}</span></a>
+            <button type="button" class="account-visibility-btn" data-toggle-visibility="${listing.id}" aria-pressed="${listing.is_active ? 'true' : 'false'}">${visibilityIcon}<span>${UyDosh.escapeHtml(visibilityLabel)}</span></button>
+            <button type="button" class="account-renew-btn" data-renew-listing="${listing.id}" ${canRenew ? '' : 'disabled'}>${UyDosh.iconArrowUp()}<span>${renewFull}</span></button>
+            <button type="button" class="account-delete-btn" data-delete-listing="${listing.id}" data-haptic="heavy">${UyDosh.iconTrash()}<span>${UyDosh.escapeHtml(UyDosh.t('account.delete', lang))}</span></button>
+          </div>
+        </details>` : ''}
       </div>`;
 }
 
@@ -439,6 +421,24 @@ function showList(html) {
   UyDosh.applyI18n(listEl);
   if (typeof UyDosh.hydrateIcons === 'function') UyDosh.hydrateIcons(listEl);
 }
+
+// Native disclosure keeps Enter/Space support and the expanded state accessible.
+document.addEventListener('click', event => {
+  const selected = event.target.closest?.('.account-actions-menu');
+  for (const menu of document.querySelectorAll('.account-actions-menu[open]')) {
+    if (menu !== selected || event.target.closest('.account-actions-popup a, .account-actions-popup button:not(:disabled)')) {
+      menu.open = false;
+    }
+  }
+});
+document.addEventListener('keydown', event => {
+  if (event.key !== 'Escape') return;
+  for (const menu of document.querySelectorAll('.account-actions-menu[open]')) {
+    menu.open = false;
+    menu.querySelector('summary')?.focus();
+    event.preventDefault();
+  }
+});
 
 function bindVisibilityToggleButtons() {
   for (const btn of listEl.querySelectorAll('[data-toggle-visibility]')) {
@@ -1313,7 +1313,7 @@ function bindParticipantsPills() {
  * intentionally excluded from this card-level navigation.
  */
 function bindGroupCardDetailNavigation() {
-  const interactiveSelector = 'a, button, input, select, textarea, label, [role="button"], [role="link"]';
+  const interactiveSelector = 'a, button, input, select, textarea, label, details, summary, [role="button"], [role="link"]';
   for (const card of listEl.querySelectorAll('[data-group-detail-href]')) {
     card.addEventListener('click', (event) => {
       if (event.defaultPrevented || event.target.closest(interactiveSelector)) return;
