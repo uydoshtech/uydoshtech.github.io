@@ -207,6 +207,7 @@ I18N.uz = {
     'discovery.rating.none': "Hali baho yöq",
     'discovery.rating.count': "{count} baho",
     'discovery.rating.cta': "Guruhga tanlaşda yordam bering: variantni baholang",
+    'discovery.rating.notVoted': "Siz hali ovoz bermadingiz",
     'discovery.rating.you': "Siz",
     'discovery.rating.title': "Uy-joy variantini baholang",
     'discovery.rating.subtitle': "Fikringiz guruhga qaror qabul qilişga yordam beradi",

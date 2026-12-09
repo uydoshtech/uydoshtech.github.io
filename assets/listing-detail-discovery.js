@@ -111,13 +111,13 @@
     if (!user?.name) return '';
     const initials = String(user.name).trim().split(/\s+/).slice(0, 2).map(part => Array.from(part)[0] || '').join('').toUpperCase();
     const avatar = `<span class="discovery-saver-avatar" aria-hidden="true"><span>${e(initials)}</span>${user.avatar_url ? `<img src="${e(UyDosh.photoUrl(user.avatar_url))}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove();" />` : ''}</span>`;
-    const person = `<span class="discovery-saver-person">${avatar}<span>${e(user.name)}</span></span>`;
     const gender = Number(user.gender);
     const verbKey = UyDosh.getLang() !== 'ru' ? 'savedBy'
       : gender === 2 ? 'savedByFemale'
       : gender === 1 ? 'savedByMale'
       : 'savedBy';
-    return `<small class="discovery-saved-by">${e(t(verbKey, { name: '{person}' })).replace('{person}', person)}</small>`;
+    const label = t(verbKey, { name: '' }).trim();
+    return `<small class="discovery-saved-by">${avatar}<span class="discovery-saver-person"><span>${e(label)}</span><span class="discovery-saver-name">${e(user.name)}</span></span></small>`;
   }
   async function bindSave(listing, section) {
     const body = section.querySelector('[data-group-save-body]');
@@ -207,7 +207,7 @@
       const label = t('rating.star', { n: star });
       return interactive
         ? `<button type="button" class="shortlist-star${filled ? ' is-on' : ''}" data-rate-open="${listingId}" data-stars="${star}" aria-label="${e(label)}">${starSvg()}</button>`
-        : `<span class="shortlist-star${filled ? ' is-on' : ''}" aria-hidden="true">${starSvg()}</span>`;
+        : `<span class="shortlist-star${filled ? ' is-on' : ''}" data-stars="${star}" aria-hidden="true">${starSvg()}</span>`;
     }).join('')}</span>`;
   }
   function ratingLabel(stars) {
@@ -268,7 +268,7 @@
       : '';
     return `<section class="shortlist-rating">
       <p class="shortlist-rating-head">${e(t('rating.group'))} · ${hasRating ? `<span class="shortlist-star is-on">${starSvg()}</span> ${e(average.toFixed(1))} · ${e(t('rating.count', { count }))}` : e(t('rating.none'))}</p>
-      ${mine?.stars == null ? `<div class="shortlist-rating-prompt">${starButtons(0, { interactive: true, listingId: Number(item.listing_id) })}<span>${e(t('rating.cta'))}</span></div>` : ''}
+      ${mine?.stars == null ? `<button type="button" class="shortlist-rating-prompt" data-rate-open="${Number(item.listing_id)}" data-stars="0">${starButtons(0)}<span>${e(t('rating.cta'))}</span></button>` : ''}
       ${askAll}
       ${chips ? `<div class="shortlist-rating-chips">${chips}</div>` : ''}
       ${summary ? `<p class="shortlist-rating-summary"><strong>${e(t('rating.summary'))}</strong> ${ratingSummaryHtml(summary, rating.participants)}</p>` : ''}
@@ -424,10 +424,11 @@
         const url = listing ? detailUrl(listing.id, group.id, back) : '';
         const area = listing ? UyDosh.listingLocationLabel(listing, UyDosh.getLang()) : '';
         const price = listing ? D.bounds(listing) : null;
+        const needsVote = Boolean(listing && UyDosh.getSessionUserId()) && currentUserRating(item)?.stars == null;
         return `<article class="discovery-shortlist-item">
           ${photo ? `<a class="discovery-shortlist-photo" href="${e(url)}" aria-label="${e(title)}"><img src="${e(UyDosh.photoUrl(photo))}" alt="" loading="lazy" decoding="async" onerror="this.parentElement.remove();" /></a>` : ''}
           <div class="discovery-shortlist-content">
-            ${budget ? `<div class="discovery-shortlist-status"><span class="discovery-budget-pill budget-${e(budget.fit)}">${e(t(budget.fit))}</span></div>` : ''}
+            ${budget || needsVote ? `<div class="discovery-shortlist-status">${needsVote ? `<span class="discovery-unrated-badge">${e(t('rating.notVoted'))}</span>` : ''}${budget ? `<span class="discovery-budget-pill budget-${e(budget.fit)}">${e(t(budget.fit))}</span>` : ''}</div>` : ''}
             ${listing ? `<div class="discovery-shortlist-title-row">
                 <a class="discovery-shortlist-title" href="${e(url)}"><strong>${e(title)}</strong></a>
                 ${price ? `<div class="discovery-shortlist-price">${e(range(price))}<small>${e(UyDosh.t('card.perMonth'))}</small></div>` : ''}
@@ -552,10 +553,11 @@
         });
       }
       for (const button of body.querySelectorAll('[data-rate-open]')) {
-        button.addEventListener('click', () => {
+        button.addEventListener('click', (event) => {
           const id = Number(button.dataset.rateOpen);
           const row = items.find(candidate => Number(candidate.listing_id) === id);
-          if (row) openRatingDialog(row, Number(button.dataset.stars) || 0);
+          const stars = event.target.closest('.shortlist-rating-prompt .shortlist-star[data-stars]')?.dataset.stars ?? button.dataset.stars;
+          if (row) openRatingDialog(row, Number(stars) || 0);
         });
       }
       for (const button of body.querySelectorAll('[data-ask-rate]')) {
