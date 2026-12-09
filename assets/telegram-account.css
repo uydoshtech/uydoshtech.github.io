@@ -391,20 +391,18 @@ header {
 }
 .account-group-open {
   flex: 0 0 auto;
-  display: grid;
-  place-items: center;
-  width: 36px;
-  height: 36px;
-  border-radius: 12px;
-  background: var(--brand2);
-  color: #fff;
+  display: inline-flex;
+  align-items: center;
+  color: rgba(255, 255, 255, 0.45);
 }
 .account-group-open svg {
-  width: 18px;
-  height: 18px;
+  width: 20px;
+  height: 20px;
+  display: block;
 }
-.account-row-head--phase:active .account-group-open {
-  opacity: 0.9;
+.account-row-head--phase:active .account-group-open,
+.account-chat-row:active .account-group-open {
+  opacity: 0.7;
 }
 .account-phase-pill {
   display: inline-flex;
@@ -1404,6 +1402,7 @@ html.mini-app-header-light .account-participants-label {
   color: #334155;
 }
 html.mini-app-header-light .account-participants-chevron,
+html.mini-app-header-light .account-group-open,
 html.mini-app-header-light .gp-chevron {
   color: #64748b;
 }
@@ -1461,7 +1460,8 @@ html.mini-app-header-light .gp-leave { color: #b91c1c; }
 .account-actions-menu > summary::-webkit-details-marker { display: none; }
 .account-actions-menu > summary:focus-visible { outline: 2px solid var(--brand2); outline-offset: 2px; }
 .account-actions-menu[open] > summary { background: color-mix(in srgb, var(--fg) 8%, transparent); }
-.account-actions-popup { position: absolute; top: 36px; right: 8px; width: 220px; max-width: calc(100vw - 48px); padding: 6px; border: 1px solid var(--stroke); border-radius: 14px; background: var(--card); box-shadow: 0 8px 28px #0005; }
+/* Floating menus need an opaque backing; --card is a translucent surface tint. */
+.account-actions-popup { position: absolute; top: 36px; right: 8px; width: 220px; max-width: calc(100vw - 48px); padding: 6px; border: 1px solid var(--stroke); border-radius: 14px; background: var(--bg); box-shadow: 0 8px 28px #0005; }
 .account-actions-popup > a,
 .account-actions-popup > button { display: flex; justify-content: flex-start; gap: 10px; width: 100%; height: auto; min-height: 44px; padding: 10px; box-sizing: border-box; border: 0; border-radius: 8px; background: transparent; color: var(--fg); font: inherit; font-size: 14px; text-align: left; }
 .account-actions-popup > :hover { background: color-mix(in srgb, var(--fg) 7%, transparent); }
