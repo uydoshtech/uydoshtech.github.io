@@ -162,7 +162,7 @@ I18N.en = {
     'detail.translation.auth': "Open this listing in Telegram to translate.",
     'detail.translation.unavailable': "Translation is currently unavailable.",
     'discovery.similar': "Show similar",
-    'discovery.shortlist': "Group shortlist",
+    'discovery.shortlist': "Option",
     'discovery.findHousing': "Find housing for the group",
     'discovery.findHousingShort': "Find housing",
     'discovery.allListings': "All listings",

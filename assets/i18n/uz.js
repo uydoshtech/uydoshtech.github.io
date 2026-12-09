@@ -163,7 +163,7 @@ I18N.uz = {
     'detail.translation.auth': "Tarjima uçun e’lonni Telegram orqali oçing.",
     'detail.translation.unavailable': "Tarjima hozirça mavjud emas.",
     'discovery.similar': "Öxşaş e’lonlar",
-    'discovery.shortlist': "Guruh uçun variantlar",
+    'discovery.shortlist': "Variant",
     'discovery.findHousing': "Guruh uçun uy topiş",
     'discovery.findHousingShort': "Uy topiş",
     'discovery.allListings': "Barça e’lonlar",

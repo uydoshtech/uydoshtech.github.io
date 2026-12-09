@@ -90,7 +90,7 @@
     const isGroup = D.typeCode(listing) === 'group_forming' || Number(listing.listing_type_id) === 3 || listing.group_context?.is_group_forming;
     return `${isGroup ? '' : areaPricesHtml(listing, D.searchUrl(listing, { group }))}
     ${isGroup && D.canShortlist(listing) ? `<section class="map-section map-section-static discovery-section" id="group-shortlist">
-      <h2>${e(t('shortlist'))}<span data-shortlist-count>${Number.isInteger(shortlistCount) && shortlistCount >= 0 ? ` · ${shortlistCount}` : ''}</span></h2>
+      <h2>${e(t('shortlist'))}<span data-shortlist-count>${Number.isInteger(shortlistCount) && shortlistCount >= 0 ? ` - ${shortlistCount}` : ''}</span></h2>
       <p class="discovery-note">${e(t('shared'))}</p>
       <a class="btn primary" data-group-housing-search href="${e(D.searchUrl(listing, { group: listing.id, housing: true }))}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false" style="flex-shrink:0"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>${e(t('findHousingShort'))}</a>
       <div data-shortlist-details><div data-shortlist-body></div></div>
@@ -642,7 +642,7 @@
             page = 1;
             pages = Number(freshResult.totalPages) || 0;
             const counter = details.closest('section').querySelector('[data-shortlist-count]');
-            if (counter && Number.isInteger(freshResult.total)) counter.textContent = ` · ${freshResult.total}`;
+            if (counter && Number.isInteger(freshResult.total)) counter.textContent = ` - ${freshResult.total}`;
             paint();
           },
           onError: error => {
@@ -654,7 +654,7 @@
         if (!details.isConnected) return;
         const count = details.closest('section').querySelector('[data-shortlist-count]');
         if (count && Number.isInteger(result.total) && result.total >= 0) {
-          count.textContent = ` · ${result.total}`;
+          count.textContent = ` - ${result.total}`;
         }
         const fresh = Array.isArray(result.data) ? result.data : [];
         const existing = new Set(items.map(item => item.listing_id));

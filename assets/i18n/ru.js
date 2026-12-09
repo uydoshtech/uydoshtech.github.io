@@ -162,7 +162,7 @@ I18N.ru = {
     'detail.translation.auth': "Откройте объявление в Telegram для перевода.",
     'detail.translation.unavailable': "Перевод сейчас недоступен.",
     'discovery.similar': "Показать похожие",
-    'discovery.shortlist': "Варианты для группы",
+    'discovery.shortlist': "Вариант",
     'discovery.findHousing': "Найти жильё для группы",
     'discovery.findHousingShort': "Найти жильё",
     'discovery.allListings': "Все объявления",
