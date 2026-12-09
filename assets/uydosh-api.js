@@ -47,7 +47,7 @@ function persistGroupData() {
   groupDataMemory = Object.fromEntries(entries);
   try { sessionStorage.setItem(GROUP_CACHE_KEY, JSON.stringify(groupDataMemory)); } catch { /* quota/storage unavailable: keep memory cache */ }
 }
-function cachedGroupData(resource, load, { onUpdate, onError } = {}) {
+function cachedGroupData(resource, load, { onUpdate, onError, staleWhileRevalidate = true } = {}) {
   const user = getSessionUserId();
   const token = getSessionToken();
   if (!user || !token) return load();
@@ -68,6 +68,9 @@ function cachedGroupData(resource, load, { onUpdate, onError } = {}) {
       persistGroupData();
       return value;
     }).catch(error => {
+      if (epoch !== groupDataEpoch || user !== getSessionUserId() || token !== getSessionToken()) {
+        throw Object.assign(new Error('Superseded cache request'), { superseded: true });
+      }
       if ([401, 403, 404].includes(error.status)) clearGroupDataCache();
       throw error;
     }).finally(() => {
@@ -75,7 +78,7 @@ function cachedGroupData(resource, load, { onUpdate, onError } = {}) {
     });
     groupDataPending.set(key, pending);
   }
-  if (age >= 0 && age < 300000) {
+  if (staleWhileRevalidate && age >= 0 && age < 300000) {
     pending.then(value => onUpdate?.(clone(value)), error => onError?.(error)).catch(() => {});
     return Promise.resolve(clone(cached.value));
   }
@@ -506,7 +509,6 @@ async function fetchJsonAuth(path, { method = "GET", body, params } = {}) {
   }
   if (!res.ok) {
     const err = new Error(payload?.error || `HTTP ${res.status}`);
-    if ([401, 403].includes(res.status)) clearGroupDataCache();
     err.status = res.status;
     err.payload = payload;
     throw err;
@@ -1715,7 +1717,7 @@ function fetchGroupShortlist(groupId, page = 1, { limit = 50, ...options } = {})
   const path = listingGroupPath(groupId, '/shortlist');
   return cachedGroupData(`${path}?page=${page}&limit=${limit}`, () => fetchJsonAuth(path, {
     params: { page, limit, language: getLang() },
-  }), options);
+  }), { ...options, staleWhileRevalidate: page === 1 });
 }
 function checkGroupShortlist(groupId, listingId) {
   return fetchJsonAuth(listingGroupPath(groupId, `/shortlist/check/${encodeURIComponent(listingId)}`));

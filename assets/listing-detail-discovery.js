@@ -397,7 +397,7 @@
     let context = group.group_context || {};
     let pendingInvite = context.group_progress?.pending_landlord_invite_id || null;
     let pendingListing = context.group_progress?.pending_landlord_invite_listing_id || null;
-    let actionBusy = false;
+    let actionBusy = false, actionListingId = null, actionError = '';
     const discussed = new Set();
     function actionHtml(item) {
       if (!item.listing) return '';
@@ -407,7 +407,8 @@
         && !progress?.active_landlord_user_id && (progress ? progress.can_invite_landlord : true);
       return `<div class="shortlist-group-actions">
         ${pending ? `<span class="shortlist-invite-pending">${e(t('invitePending'))}</span>${context.is_owner ? `<button class="btn" data-revoke-landlord="${Number(pending)}">${UyDosh.iconChrome('personMinus')}<span>${e(t('revokeInvite'))}</span></button>` : ''}` : invite ? `<button class="btn" data-invite-landlord="${Number(item.listing_id)}">${UyDosh.iconChrome('personPlus')}<span>${e(t('inviteLandlord'))}</span></button>` : ''}
-        ${context.group_conversation_id ? `<button class="btn" data-discuss-housing="${Number(item.listing_id)}">${UyDosh.iconChrome('chatBubble')}<span>${e(t('discussHousing'))}</span></button>` : ''}
+        ${context.group_conversation_id ? `<button type="button" class="btn" data-discuss-housing="${Number(item.listing_id)}" ${actionBusy && actionListingId === Number(item.listing_id) ? 'aria-busy="true"' : ''}>${UyDosh.iconChrome('chatBubble')}<span>${e(t(actionBusy && actionListingId === Number(item.listing_id) ? 'loading' : 'discussHousing'))}</span></button>` : ''}
+        ${actionError && actionListingId === Number(item.listing_id) ? `<span role="alert">${e(actionError)}</span>` : ''}
       </div>`;
     }
     const back = detailUrl(group.id) + '#group-shortlist';
@@ -451,6 +452,8 @@
         button.addEventListener('click', async () => {
           if (actionBusy || busy) return;
           actionBusy = true;
+          actionListingId = Number(button.dataset.discussHousing || button.dataset.inviteLandlord) || null;
+          actionError = '';
           paint();
           let message = '';
           try {
@@ -468,7 +471,13 @@
                   price_label: UyDosh.formatPrice(listing, UyDosh.getLang()),
                   owner_user_id: listing.user_id, owner_name: owner?.name || null, owner_avatar_url: owner?.avatar_url || null,
                 });
-                await UyDosh.sendConversationMessage(context.group_conversation_id, content);
+                try {
+                  await UyDosh.sendConversationMessage(context.group_conversation_id, content);
+                } catch (error) {
+                  // The card already exists: open its chat instead of treating
+                  // server-side deduplication as a failed discussion action.
+                  if (error?.status !== 409 || error?.payload?.code !== 'LISTING_ALREADY_DISCUSSED') throw error;
+                }
                 discussed.add(id);
               }
               location.href = UyDosh.chatPageUrl(context.group_conversation_id, { backTo: back });
@@ -490,7 +499,9 @@
               }
             }
           } catch (error) {
-            message = error?.status === 409 ? t('oneLandlord') : errorText(error);
+            message = !button.dataset.discussHousing && error?.status === 409 ? t('oneLandlord') : errorText(error);
+            actionError = message;
+            paint(message);
             // Refresh permission flags after a conflict or an uncertain response.
             try {
               const fresh = await UyDosh.fetchListing(group.id);

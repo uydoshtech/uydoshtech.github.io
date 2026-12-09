@@ -1607,7 +1607,7 @@ async function openParticipantsSheet(listingOrId, { backTo } = {}) {
     ownerId = Number(listing.user_id ?? listing.user?.id);
     participantsSheetState.isOwner = me > 0 && me === ownerId;
     participantsSheetState.members.sort((a, b) => (Number(b.user_id) === ownerId) - (Number(a.user_id) === ownerId));
-    renderParticipantsSheet();
+    if (rosterVersion > 0) renderParticipantsSheet();
   }).catch(() => {});
   try {
     const members = await UyDosh.fetchListingGroupMembers(listingId, {

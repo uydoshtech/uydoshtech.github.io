@@ -6,7 +6,7 @@ const source = fs.readFileSync('assets/listing-detail-discovery.js', 'utf8');
 const start = source.indexOf('    function actionHtml(item)');
 const code = source.slice(start, source.indexOf('    const back =', start));
 function html(context, extra = {}, item = { listing_id: 7, listing: {} }) {
-  const sandbox = { UyDosh: { iconChrome: name => `<span>${name}</span>` }, context, pendingInvite: null, pendingListing: null, items: [], e: String, t: k => k, ...extra };
+  const sandbox = { UyDosh: { iconChrome: name => `<span>${name}</span>` }, context, pendingInvite: null, pendingListing: null, items: [], actionBusy: false, actionListingId: null, actionError: '', e: String, t: k => k, ...extra };
   vm.runInNewContext(code + '\nresult = actionHtml(item);', Object.assign(sandbox, { item }));
   return sandbox.result;
 }
@@ -28,4 +28,48 @@ test('pending invitation blocks other invites and allows owner to revoke', () =>
 test('joined landlord or unavailable listing blocks invitations', () => {
   assert.doesNotMatch(html({ is_owner: true, group_progress: { can_invite_landlord: true, active_landlord_user_id: 9 } }), /data-invite-landlord/);
   assert.equal(html({ is_owner: true }, {}, { listing_id: 7 }), '');
+});
+
+const handlersStart = source.indexOf("      body.querySelectorAll('[data-invite-landlord], [data-revoke-landlord], [data-discuss-housing]')");
+const handlersCode = source.slice(handlersStart, source.indexOf("      const carousel =", handlersStart));
+async function clickDiscuss(error) {
+  let handler, sent = 0;
+  const button = { dataset: { discussHousing: '7' }, addEventListener: (_, fn) => { handler = fn; } };
+  const sandbox = {
+    body: { querySelectorAll: () => [button] }, actionBusy: false, busy: false,
+    actionListingId: null, actionError: '', paint: () => {},
+    items: [{ listing_id: 7, listing: { id: 7, user_id: 8, title: 'Home' } }],
+    context: { group_conversation_id: 4 }, group: { id: 10 }, discussed: new Set(),
+    location: { href: '' }, back: '/listing.html?id=10', t: key => key, errorText: () => 'error',
+    UyDosh: {
+      fetchProfile: async () => ({}), getLang: () => 'en', listingLocationLabel: () => '',
+      localized: () => '', formatPrice: () => '$300', fetchListing: async () => ({}),
+      sendConversationMessage: async () => { sent++; if (error) throw error; },
+      chatPageUrl: id => `/telegram/chat.html?id=${id}`,
+    },
+  };
+  vm.runInNewContext(handlersCode, sandbox);
+  await handler();
+  return { sandbox, sent, click: handler };
+}
+test('Discuss opens the group chat after sharing the housing card', async () => {
+  const { sandbox, click } = await clickDiscuss();
+  assert.equal(sandbox.location.href, '/telegram/chat.html?id=4');
+  assert.equal(sandbox.discussed.has(7), true);
+  await click();
+  assert.equal(sandbox.actionBusy, false);
+});
+test('already-discussed housing opens the existing chat on a repeat visit', async () => {
+  const { sandbox } = await clickDiscuss({ status: 409, payload: { code: 'LISTING_ALREADY_DISCUSSED' } });
+  assert.equal(sandbox.location.href, '/telegram/chat.html?id=4');
+  assert.equal(sandbox.actionError, '');
+});
+test('unrelated conflicts and permission failures remain visible and do not navigate', async () => {
+  for (const error of [{ status: 409, payload: { code: 'OTHER' } }, { status: 403 }]) {
+    const { sandbox } = await clickDiscuss(error);
+    assert.equal(sandbox.location.href, '');
+    assert.equal(sandbox.actionError, 'error');
+    assert.equal(sandbox.discussed.size, 0);
+    assert.equal(sandbox.actionBusy, false);
+  }
 });
