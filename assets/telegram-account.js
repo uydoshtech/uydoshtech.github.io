@@ -1802,6 +1802,15 @@ function openRemoveConfirm(memberUserId, name) {
 
 window.UyDosh.openGroupParticipantsSheet = openParticipantsSheet;
 
+window.addEventListener('pageshow', (event) => {
+  if (!event.persisted || !participantsRoot || participantsRoot.hidden) return;
+  const listingId = Number(participantsSheetState.listingId);
+  if (!Number.isFinite(listingId) || listingId < 1) return;
+  openParticipantsSheet(participantsSheetState.listing || listingId, {
+    backTo: participantsSheetState.backTo,
+  });
+});
+
 document.addEventListener('keydown', (event) => {
   if (event.key === 'Escape' && participantsRoot && !participantsRoot.hidden) {
     const confirm = participantsRoot.querySelector('[data-gp-confirm]');

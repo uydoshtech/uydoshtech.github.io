@@ -610,19 +610,17 @@
       }
 
       async function maybeRefreshGroupCompatReport(listingId, bodyEl) {
-        const delays = [2500, 4000];
+        const delays = [2000, 3000, 4000, 5000];
         for (const ms of delays) {
           await new Promise((resolve) => setTimeout(resolve, ms));
           if (!bodyEl.isConnected) return;
-          const slot = bodyEl.querySelector('[data-compat-group-report]');
-          if (!slot || !slot.hidden) return;
           try {
             const fresh = await UyDosh.fetchListing(listingId);
             const report = String(fresh?.group_compatibility_report || '').trim();
-            if (report) {
-              applyGroupCompatReport(bodyEl, report);
-              return;
-            }
+            if (report) applyGroupCompatReport(bodyEl, report);
+            // A profile save marks the cached summary stale and regenerates it
+            // in the background. Keep the previous text until the new one lands.
+            if (report && fresh?.group_compatibility_report_stale !== true) return;
           } catch { /* first GET still generating — try again */ }
         }
       }
@@ -693,6 +691,7 @@
             }
           }
           const report = String(listing.group_compatibility_report || '').trim();
+          const reportStale = listing.group_compatibility_report_stale === true;
           renderGroupCompatibilityBody(bodyEl, {
             members: orderedMembers,
             result,
@@ -700,7 +699,7 @@
             report,
             percentsByUserId,
           });
-          if (!report) {
+          if (!report || reportStale) {
             void maybeRefreshGroupCompatReport(listing.id, bodyEl);
           }
         } catch (err) {

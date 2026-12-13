@@ -706,3 +706,22 @@
       });
 
       load();
+
+      // Swiping back restores this screen with the profiles it rendered before
+      // the save. Fetch the group again so the matrix and summary match the
+      // profile that was just written.
+      window.addEventListener('pageshow', (event) => {
+        if (!event.persisted || !state.listing || !UyDosh.isMiniApp?.()) return;
+        const previousId = state.listing.id;
+        UyDosh.fetchListing(previousId).then((fresh) => {
+          if (!fresh || String(fresh.id) !== String(previousId) || String(state.listing?.id) !== String(previousId)) return;
+          state.listing = fresh;
+          const viewerId = UyDosh.getSessionUserId?.();
+          const ownerId = Number(fresh.user_id ?? fresh.user?.id);
+          const isOwner = viewerId != null && Number.isFinite(ownerId) && ownerId === Number(viewerId);
+          const isGroup = typeof isGroupCompatListing === 'function' && isGroupCompatListing(fresh);
+          if (typeof loadCompatibilityTile === 'function' && (isGroup || !isOwner)) {
+            loadCompatibilityTile(fresh, isOwner);
+          }
+        }).catch(() => {});
+      });

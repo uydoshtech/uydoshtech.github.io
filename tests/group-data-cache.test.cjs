@@ -92,6 +92,17 @@ test('authenticated background access denial reaches onError', async () => {
   await tick(); assert.equal(denied, true);
 });
 
+test('a restored page drops profiles cached before another page saved', async () => {
+  const { c, storage } = setup();
+  await c.cachedGroupData('/profiles/7', () => ({ pets_preference: 'like_pets' }));
+  storage.delete('uydosh_group_data_v1');
+  c.discardRestoredGroupDataMemory();
+  assert.equal(
+    (await c.cachedGroupData('/profiles/7', () => ({ pets_preference: 'dont_like_pets' }))).pets_preference,
+    'dont_like_pets',
+  );
+});
+
 test('logout clears persistent cache and invalidates pending reads', async () => {
   const { c, storage } = setup();
   vm.runInContext("const SESSION_STORAGE_KEY = 'token';\n" + fn('setSessionToken'), c);

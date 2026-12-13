@@ -34,6 +34,13 @@ function clearGroupDataCache() {
   groupDataMemory = {};
   try { sessionStorage.removeItem(GROUP_CACHE_KEY); } catch { /* memory-only mode */ }
 }
+// A page restored from the back-forward cache keeps the JS heap from before
+// the profile save. That save cleared sessionStorage in the other page, so
+// drop the restored memory copy and read storage again on the next fetch.
+function discardRestoredGroupDataMemory() {
+  groupDataPending.clear();
+  groupDataMemory = null;
+}
 function groupDataEntries() {
   if (!groupDataMemory) {
     try { groupDataMemory = JSON.parse(sessionStorage.getItem(GROUP_CACHE_KEY) || '{}'); } catch { groupDataMemory = {}; }
@@ -86,6 +93,12 @@ function cachedGroupData(resource, load, { onUpdate, onError, staleWhileRevalida
 }
 
 const SESSION_STORAGE_KEY = "uydosh_session_token";
+if (typeof window !== "undefined") {
+  window.addEventListener("pageshow", (event) => {
+    if (!event.persisted) return;
+    discardRestoredGroupDataMemory();
+  });
+}
 const TG_INIT_DATA_KEY = "uydosh_tg_init_data";
 const TG_INIT_DATA_MAX_AGE_SEC = 86400;
 
