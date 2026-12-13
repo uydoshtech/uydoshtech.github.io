@@ -209,6 +209,7 @@ I18N.ru = {
     'discovery.rating.count': "{count} оценок",
     'discovery.rating.cta': "Помогите группе выбрать: оцените вариант",
     'discovery.rating.notVoted': "Вы ещё не голосовали",
+    'discovery.rating.vote': "Проголосуйте",
     'discovery.rating.you': "Вы",
     'discovery.rating.title': "Оцените вариант жилья",
     'discovery.rating.subtitle': "Ваше мнение поможет группе принять решение",
