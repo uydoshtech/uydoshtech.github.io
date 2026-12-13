@@ -208,6 +208,7 @@ I18N.en = {
     'discovery.rating.cta': "Help the group choose: rate this option",
     'discovery.rating.notVoted': "You haven’t voted",
     'discovery.rating.vote': "Vote now",
+    'discovery.rating.readOnly': "Participant rating · read only",
     'discovery.rating.you': "You",
     'discovery.rating.title': "Rate housing option",
     'discovery.rating.subtitle': "Your opinion will help the group make a decision",

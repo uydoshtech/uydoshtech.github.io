@@ -264,7 +264,9 @@
       const inner = `${avatar}<span class="shortlist-rating-person">${e(name)}</span><span class="shortlist-rating-chip-side"><span class="shortlist-rating-score">${voteTitle}${stars}</span>${ask}</span>`;
       return isMe
         ? `<button type="button" class="shortlist-rating-chip" data-rate-open="${Number(item.listing_id)}" data-stars="${Number(person.stars) || 0}">${inner}</button>`
-        : `<span class="shortlist-rating-chip">${inner}</span>`;
+        : person.stars != null
+          ? `<button type="button" class="shortlist-rating-chip" data-rate-view="${Number(item.listing_id)}" data-rate-user="${Number(person.user_id)}">${inner}</button>`
+          : `<span class="shortlist-rating-chip">${inner}</span>`;
     }).join('');
     const askAll = unratedOthers.length
       ? `<button type="button" class="btn shortlist-rating-ask-all" data-ask-rate="${Number(item.listing_id)}" ${askAllCooling ? 'disabled' : ''}>${e(t(askAllCooling ? 'rating.asked' : 'rating.askAll'))}</button>`
@@ -276,8 +278,9 @@
       ${summary ? `<p class="shortlist-rating-summary"><strong>${e(t('rating.summary'))}</strong> ${ratingSummaryHtml(summary, rating.participants)}</p>` : ''}
     </section>`;
   }
-  function openRatingDialog(item, initialStars, saveRating = null) {
-    const mine = currentUserRating(item);
+  function openRatingDialog(item, initialStars, saveRating = null, participant = null) {
+    const readOnly = participant != null;
+    const mine = participant || currentUserRating(item);
     const categories = Object.fromEntries(RATING_CATEGORIES.map(([code]) => {
       const saved = Number(mine?.category_ratings?.[code]);
       return [code, saved >= 1 && saved <= 5 ? saved : 0];
@@ -299,8 +302,8 @@
     overlay.innerHTML = `<div class="shortlist-rating-sheet" role="dialog" aria-modal="true" aria-labelledby="shortlist-rating-title">
       <div class="shortlist-rating-sheet-head">
         <div>
-          <h2 id="shortlist-rating-title">${e(t('rating.title'))}</h2>
-          <p>${e(t('rating.subtitle'))}</p>
+          <h2 id="shortlist-rating-title">${e(readOnly ? mine.name || t('rating.group') : t('rating.title'))}</h2>
+          <p>${e(t(readOnly ? 'rating.readOnly' : 'rating.subtitle'))}</p>${readOnly ? starButtons(mine.stars) : ''}
         </div>
         <button type="button" class="shortlist-rating-close" data-rating-close aria-label="${e(t('rating.close'))}">×</button>
       </div>
@@ -308,16 +311,16 @@
         <div><strong>${e(t(`rating.${code}`))}</strong><span>${e(t(`rating.${code}Hint`))}</span></div>
         <div class="shortlist-rating-category-score">
           <span data-rating-label="${code}">${e(ratingLabel(categories[code]))}</span>
-          <span class="shortlist-stars" data-category="${code}">${[1, 2, 3, 4, 5].map(star => `<button type="button" class="shortlist-star${categories[code] >= star ? ' is-on' : ''}" data-star="${star}" aria-label="${e(t('rating.star', { n: star }))}">${starSvg()}</button>`).join('')}</span>
+          <span class="shortlist-stars" data-category="${code}">${[1, 2, 3, 4, 5].map(star => `<button type="button" class="shortlist-star${categories[code] >= star ? ' is-on' : ''}" data-star="${star}" ${readOnly ? 'disabled' : ''} aria-label="${e(t('rating.star', { n: star }))}">${starSvg()}</button>`).join('')}</span>
         </div>
       </section>`).join('')}
       <p class="shortlist-rating-reasons-title">${e(t('rating.reasons'))} <span>(${e(t('rating.optional'))})</span></p>
       <div class="shortlist-rating-reasons">${RATING_REASONS.map(key => {
         const code = RATING_REASON_CODES[key];
-        return `<button type="button" class="shortlist-rating-reason${reasons.has(code) ? ' is-on' : ''}" data-reason="${code}">${e(t(`rating.${key}`))}</button>`;
+        return `<button type="button" class="shortlist-rating-reason${reasons.has(code) ? ' is-on' : ''}" data-reason="${code}" ${readOnly ? 'disabled' : ''}>${e(t(`rating.${key}`))}</button>`;
       }).join('')}</div>
       <p class="shortlist-rating-error" data-rating-error hidden></p>
-      <button type="button" class="btn primary shortlist-rating-submit" data-rating-submit ${selected >= 1 ? '' : 'disabled'}>${e(t('rating.submit'))}</button>
+      ${readOnly ? '' : `<button type="button" class="btn primary shortlist-rating-submit" data-rating-submit ${selected >= 1 ? '' : 'disabled'}>${e(t('rating.submit'))}</button>`}
     </div>`;
     const lockedScrollY = window.scrollY || document.documentElement.scrollTop || 0;
     document.documentElement.classList.add('shortlist-rating-open');
@@ -340,6 +343,7 @@
     function onKey(event) { if (event.key === 'Escape') close(); }
     overlay.addEventListener('click', async event => {
       if (event.target === overlay || event.target.closest('[data-rating-close]')) { close(); return; }
+      if (readOnly) return;
       const star = event.target.closest('[data-star]');
       if (star) {
         const row = star.closest('[data-category]');
@@ -571,6 +575,13 @@
           const row = items.find(candidate => Number(candidate.listing_id) === id);
           const stars = event.target.closest('.shortlist-rating-prompt .shortlist-star[data-stars]')?.dataset.stars ?? button.dataset.stars;
           if (row) openRatingDialog(row, Number(stars) || 0);
+        });
+      }
+      for (const button of body.querySelectorAll('[data-rate-view]')) {
+        button.addEventListener('click', () => {
+          const row = items.find(candidate => Number(candidate.listing_id) === Number(button.dataset.rateView));
+          const person = row?.rating?.participants?.find(candidate => Number(candidate.user_id) === Number(button.dataset.rateUser));
+          if (person?.stars != null) openRatingDialog(row, person.stars, null, person);
         });
       }
       for (const button of body.querySelectorAll('[data-ask-rate]')) {

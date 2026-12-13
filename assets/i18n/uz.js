@@ -209,6 +209,7 @@ I18N.uz = {
     'discovery.rating.cta': "Guruhga tanlaşda yordam bering: variantni baholang",
     'discovery.rating.notVoted': "Siz hali ovoz bermadingiz",
     'discovery.rating.vote': "Ovoz bering",
+    'discovery.rating.readOnly': "Iştirokçi bahosi · faqat köriş",
     'discovery.rating.you': "Siz",
     'discovery.rating.title': "Uy-joy variantini baholang",
     'discovery.rating.subtitle': "Fikringiz guruhga qaror qabul qilişga yordam beradi",
