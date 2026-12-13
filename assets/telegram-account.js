@@ -1340,7 +1340,7 @@ function memberRoleKey(member, listing, me) {
   const userId = Number(member.user_id);
   const ownerId = Number(listing?.user_id ?? listing?.user?.id);
   if (member.role === 'owner' || userId === ownerId) return 'organizer';
-  if (member.role === 'landlord_guest') return 'landlord';
+  if (member.role === 'landlord_guest' || Number(member.user_id) === Number(listing?.group_context?.group_progress?.active_landlord_user_id)) return 'landlord';
   if (userId === me) return 'you';
   return 'participant';
 }
@@ -1392,7 +1392,7 @@ function lifestyleValuesClose(a, b) {
 }
 
 function memberLifestyleHtml(member, roleKey) {
-  if (roleKey === 'organizer') return '';
+  if (roleKey === 'organizer' || roleKey === 'landlord') return '';
   const profile = participantsSheetState.profilesById[Number(member.user_id)];
   if (!profile) return '';
   const mine = participantsSheetState.myProfile;
@@ -1432,6 +1432,8 @@ function canOwnerRemoveMember(member, listing, me) {
 }
 
 function matchPercentHtml(member, me, lang) {
+  if (memberRoleKey(member, participantsSheetState.listing, me) === 'landlord') return '';
+  if (participantsSheetState.members?.some(person => Number(person.user_id) === me && memberRoleKey(person, participantsSheetState.listing, me) === 'landlord')) return '';
   const myProfile = participantsSheetState.myProfile;
   const theirs = participantsSheetState.profilesById[Number(member.user_id)];
   const ownerId = Number(participantsSheetState.listing?.user_id ?? participantsSheetState.listing?.user?.id);
@@ -1487,11 +1489,11 @@ function memberCardHtml(member, listing, lang) {
 function participantsSheetHtml(listing, members, lang) {
   const people = peopleForAvatarStack(listing, members);
   const names = people.map((m) => String(m.name || '').trim()).filter(Boolean).join(', ');
-  const count = people.length || members.length;
   const avatars = accountAvatarStackHtml(people);
   const landlordId = Number(listing?.group_context?.group_progress?.active_landlord_user_id);
   const isLandlord = member => member.role === 'landlord_guest' ||
     (landlordId > 0 && Number(member.user_id ?? member.id) === landlordId);
+  const count = members.filter(member => !isLandlord(member)).length;
   const orderedMembers = [...members.filter(isLandlord), ...members.filter(member => !isLandlord(member))];
   const cards = orderedMembers.map((member) => memberCardHtml(member, listing, lang)).join('');
   return `

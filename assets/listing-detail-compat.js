@@ -639,7 +639,9 @@
 
           const membersRaw = await UyDosh.fetchListingGroupMembers(listing.id);
           const ownerId = Number(listing.user_id ?? listing.user?.id);
-          const members = [...membersRaw].sort((a, b) => {
+          const landlordId = Number(listing.group_context?.group_progress?.active_landlord_user_id);
+          const members = membersRaw.filter(member => member.role !== 'landlord_guest' &&
+            !(landlordId > 0 && Number(member.user_id) === landlordId)).sort((a, b) => {
             if (Number(a.user_id) === ownerId) return -1;
             if (Number(b.user_id) === ownerId) return 1;
             return 0;
@@ -661,7 +663,8 @@
 
           const viewerId = UyDosh.getSessionUserId();
           let viewerProfile = profiles.find((p) => Number(p.user_id) === Number(viewerId));
-          if (!viewerProfile && viewerId != null) {
+          if (!viewerProfile && viewerId != null && Number(viewerId) !== landlordId &&
+              !membersRaw.some(member => Number(member.user_id) === Number(viewerId) && member.role === 'landlord_guest')) {
             const fetched = await fetchProfileOrEmpty(viewerId);
             viewerProfile = { ...fetched, user_id: viewerId };
           }
