@@ -92,6 +92,15 @@ test('authenticated background access denial reaches onError', async () => {
   await tick(); assert.equal(denied, true);
 });
 
+test('a fresh profile read ignores the copy cached moments ago', async () => {
+  const { c } = setup();
+  await c.cachedGroupData('/profiles/7', () => ({ pets_preference: 'have_cat' }));
+  assert.equal(
+    (await c.cachedGroupData('/profiles/7', () => ({ pets_preference: 'dont_like_pets' }), { fresh: true })).pets_preference,
+    'dont_like_pets',
+  );
+});
+
 test('a restored page drops profiles cached before another page saved', async () => {
   const { c, storage } = setup();
   await c.cachedGroupData('/profiles/7', () => ({ pets_preference: 'like_pets' }));

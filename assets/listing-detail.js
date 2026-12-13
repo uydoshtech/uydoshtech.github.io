@@ -707,11 +707,16 @@
 
       load();
 
-      // Swiping back restores this screen with the profiles it rendered before
-      // the save. Fetch the group again so the matrix and summary match the
-      // profile that was just written.
-      window.addEventListener('pageshow', (event) => {
-        if (!event.persisted || !state.listing || !UyDosh.isMiniApp?.()) return;
+      // Returning to this screen (including a back-forward restore that does
+      // not set event.persisted) must rebuild compatibility from current
+      // profiles. The first pageshow is the load above.
+      let compatibilityShown = false;
+      window.addEventListener('pageshow', () => {
+        if (!compatibilityShown) {
+          compatibilityShown = true;
+          return;
+        }
+        if (!state.listing || !UyDosh.isMiniApp?.()) return;
         const previousId = state.listing.id;
         UyDosh.fetchListing(previousId).then((fresh) => {
           if (!fresh || String(fresh.id) !== String(previousId) || String(state.listing?.id) !== String(previousId)) return;

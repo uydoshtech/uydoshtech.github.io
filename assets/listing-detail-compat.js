@@ -362,7 +362,9 @@
 
       async function fetchProfileOrEmpty(id) {
         try {
-          return await UyDosh.fetchProfile(id);
+          // Skip the short group-data cache. A profile saved a moment ago has
+          // to win over the copy this screen loaded before the edit.
+          return await UyDosh.fetchProfile(id, { fresh: true });
         } catch (err) {
           if (err?.status === 404) return {};
           throw err;

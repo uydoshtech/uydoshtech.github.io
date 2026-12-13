@@ -3,7 +3,7 @@
 // the lazy Yandex Maps module loader.
 // Depends on uydosh-core.js (API_BASE). Load after it.
 
-async function fetchJson(path, params) {
+async function fetchJson(path, params, { cache } = {}) {
   const url = new URL(`${API_BASE}${path}`);
   if (params) {
     for (const [k, v] of Object.entries(params)) {
@@ -14,6 +14,7 @@ async function fetchJson(path, params) {
   const res = await fetch(url.toString(), {
     method: "GET",
     headers: { Accept: "application/json" },
+    cache: cache || "default",
   });
   if (!res.ok) {
     const err = new Error(`HTTP ${res.status}`);
@@ -54,7 +55,15 @@ function persistGroupData() {
   groupDataMemory = Object.fromEntries(entries);
   try { sessionStorage.setItem(GROUP_CACHE_KEY, JSON.stringify(groupDataMemory)); } catch { /* quota/storage unavailable: keep memory cache */ }
 }
-function cachedGroupData(resource, load, { onUpdate, onError, staleWhileRevalidate = true } = {}) {
+function rememberGroupData(resource, value) {
+  const user = getSessionUserId();
+  const token = getSessionToken();
+  if (!user || !token) return;
+  const key = JSON.stringify([API_BASE, user, getLang(), resource]);
+  groupDataEntries()[key] = { time: Date.now(), value: JSON.parse(JSON.stringify(value)) };
+  persistGroupData();
+}
+function cachedGroupData(resource, load, { onUpdate, onError, staleWhileRevalidate = true, fresh = false } = {}) {
   const user = getSessionUserId();
   const token = getSessionToken();
   if (!user || !token) return load();
@@ -63,7 +72,9 @@ function cachedGroupData(resource, load, { onUpdate, onError, staleWhileRevalida
   const cached = entries[key];
   const age = cached ? Date.now() - cached.time : Infinity;
   const clone = value => JSON.parse(JSON.stringify(value));
-  if (age >= 0 && age < 45000) return Promise.resolve(clone(cached.value));
+  if (!fresh && age >= 0 && age < 45000) return Promise.resolve(clone(cached.value));
+  // A request started before the profile save must not satisfy a fresh read.
+  if (fresh) groupDataPending.delete(key);
   let pending = groupDataPending.get(key);
   if (!pending) {
     const epoch = groupDataEpoch;
@@ -85,7 +96,7 @@ function cachedGroupData(resource, load, { onUpdate, onError, staleWhileRevalida
     });
     groupDataPending.set(key, pending);
   }
-  if (staleWhileRevalidate && age >= 0 && age < 300000) {
+  if (!fresh && staleWhileRevalidate && age >= 0 && age < 300000) {
     pending.then(value => onUpdate?.(clone(value)), error => onError?.(error)).catch(() => {});
     return Promise.resolve(clone(cached.value));
   }
@@ -1399,7 +1410,9 @@ function createProfile(body) {
 /** Current (or any) user's profile — public endpoint, no session required. */
 function fetchProfile(userId, options = {}) {
   const path = `/profiles/${encodeURIComponent(userId)}`;
-  return cachedGroupData(path, () => fetchJson(path), options);
+  // Group compatibility reads this. A normal browser cache would keep showing
+  // the pet preference from before the save.
+  return cachedGroupData(path, () => fetchJson(path, undefined, { cache: "no-store" }), options);
 }
 
 function checkIfFollowing(userId) {
@@ -1435,9 +1448,14 @@ function fetchDiscoverableUsers({ page = 1, limit = 20, q = "" } = {}) {
  * `null`/`undefined` are both treated as "leave unchanged", not "clear".
  */
 function updateProfile(userId, body) {
-  return fetchJsonAuth(`/profiles/${encodeURIComponent(userId)}`, {
+  const path = `/profiles/${encodeURIComponent(userId)}`;
+  return fetchJsonAuth(path, {
     method: "PUT",
     body,
+  }).then((payload) => {
+    const profile = payload?.profile;
+    if (profile && typeof profile === "object") rememberGroupData(path, profile);
+    return payload;
   });
 }
 

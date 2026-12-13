@@ -1600,7 +1600,7 @@ async function openParticipantsSheet(listingOrId, { backTo } = {}) {
         if (id === me) participantsSheetState.myProfile = profile;
         renderParticipantsSheet();
       };
-      UyDosh.fetchProfile(id, { onUpdate: applyProfile }).then(applyProfile).catch(() => {});
+      UyDosh.fetchProfile(id, { fresh: true, onUpdate: applyProfile }).then(applyProfile).catch(() => {});
     }
   };
   // Listing metadata and profiles enrich the roster without blocking its display.
