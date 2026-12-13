@@ -5,7 +5,7 @@
 .shortlist-star svg { width: 18px; height: 18px; display: block; }
 .shortlist-star svg path { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linejoin: round; }
 .shortlist-star.is-on { color: #e0a100; }
-.shortlist-star.is-on svg path { fill: currentColor; stroke: none; }
+.shortlist-star.is-on svg path { fill: currentColor; stroke: currentColor; }
 button.shortlist-star { cursor: pointer; }
 .shortlist-rating-chips { display: flex; flex-direction: column; align-items: stretch; gap: 6px; }
 .shortlist-rating-chip { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 10px; border: 0; border-radius: 12px; background: var(--card); color: inherit; font: inherit; text-align: left; }
@@ -63,4 +63,5 @@ button.shortlist-rating-chip { cursor: pointer; }
 
 .shortlist-rating-dialog .btn { padding: 12px; border-radius: 12px; background: var(--brand2); color: white; border: 0; font: inherit; cursor: pointer; }
 
-.shortlist-rating-vote-title { display: block; color: #e0a100; font-size: 12px; font-weight: 700; white-space: normal; }
+.shortlist-rating-score { display: inline-flex; flex-direction: column; align-items: center; gap: 4px; }
+.shortlist-rating-vote-title { display: block; color: #e0a100; font-size: 12px; font-weight: 700; white-space: nowrap; }

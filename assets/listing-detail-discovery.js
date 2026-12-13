@@ -260,7 +260,8 @@
         : '';
       const initial = Array.from(String(person.name || name).trim())[0] || '?';
       const avatar = `<span class="shortlist-rating-avatar" aria-hidden="true"><span>${e(initial.toUpperCase())}</span>${person.avatar_url ? `<img src="${e(UyDosh.photoUrl(person.avatar_url))}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}</span>`;
-      const inner = `${avatar}<span class="shortlist-rating-person">${e(name)}${isMe && person.stars == null ? `<span class="shortlist-rating-vote-title">${e(t('rating.vote'))}</span>` : ''}</span><span class="shortlist-rating-chip-side">${stars}${ask}</span>`;
+      const voteTitle = isMe && person.stars == null ? `<span class="shortlist-rating-vote-title">${e(t('rating.vote'))}</span>` : '';
+      const inner = `${avatar}<span class="shortlist-rating-person">${e(name)}</span><span class="shortlist-rating-chip-side"><span class="shortlist-rating-score">${voteTitle}${stars}</span>${ask}</span>`;
       return isMe
         ? `<button type="button" class="shortlist-rating-chip" data-rate-open="${Number(item.listing_id)}" data-stars="${Number(person.stars) || 0}">${inner}</button>`
         : `<span class="shortlist-rating-chip">${inner}</span>`;
