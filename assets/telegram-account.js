@@ -1347,6 +1347,7 @@ function memberRoleKey(member, listing, me) {
 
 function groupPhaseKey(listing) {
   const phase = listing?.group_context?.group_progress?.phase;
+  if (phase === 'moved_in') return 'moved_in';
   if (phase === 'landlord_outreach' || phase === 'landlord_joined') return 'landlord';
   if (phase === 'housing_search' || phase === 'shortlisting') return 'housing';
   if (phase === 'closed') return 'closed';
@@ -1366,6 +1367,7 @@ function groupPhasePillHtml(listing, lang) {
 function groupStatusLabel(listing, lang) {
   const ctx = listing?.group_context;
   const phase = ctx?.group_progress?.phase;
+  if (phase === 'moved_in') return UyDosh.t('home.movedIn', lang);
   if (phase === 'landlord_joined') return UyDosh.t('account.landlordJoined', lang);
   if (phase === 'landlord_outreach') return UyDosh.t('account.waitingLandlord', lang);
   if (phase === 'housing_search' || phase === 'shortlisting') {

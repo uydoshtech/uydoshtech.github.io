@@ -34,11 +34,9 @@
   function searchUrl(listing, { group = null, housing = false } = {}) {
     const filters = similarFilters(listing);
     if (housing) {
-      filters.listingTypeId = 2; // roommate_needed: the shared housing-offer type.
+      filters.listingTypeId = 5; // apartment_rent: the first feed filter, for whole apartments.
       delete filters.minPrice;
       delete filters.maxPrice;
-      const gender = Number(listing.gender);
-      if ([1, 2].includes(gender)) filters.gender = gender;
       const size = positiveId(listing.group_context?.group_size_target ?? listing.group_size_target);
       const price = bounds(listing);
       if (size && price) filters.maxPrice = price.max * size;
@@ -94,6 +92,11 @@
       result[key] = raw !== null && Number.isSafeInteger(n) && n >= 0 ? n : null;
     }
     for (const key of ['withPhoto', 'has3dTour']) result[key] = params.get(key) === 'true';
+    // Older group-search links used roommate offers and inherited group gender.
+    if (result.mode === 'group') {
+      if (result.listingTypeId == null || result.listingTypeId === 2) result.listingTypeId = 5;
+      if (result.listingTypeId === 5) result.gender = null;
+    }
     result.priceSortOrder = ['asc', 'desc'].includes(params.get('priceSortOrder')) ? params.get('priceSortOrder') : null;
     result.area = Object.fromEntries(['uz', 'ru', 'en'].map(lang => [lang, params.get(`area_${lang}`) || '']));
     return result;

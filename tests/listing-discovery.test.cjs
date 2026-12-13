@@ -27,7 +27,7 @@ test('search URLs round-trip context and reject malformed price ranges', () => {
 });
 test('group search presets the total upper budget without excluding cheaper housing', () => {
   const parsed = D.readSearch(D.searchUrl(group, { group: 10, housing: true }).split('?')[1]);
-  assert.equal(parsed.listingTypeId, 2); assert.equal(parsed.minPrice, null); assert.equal(parsed.maxPrice, 360);
+  assert.equal(parsed.listingTypeId, 5); assert.equal(parsed.minPrice, null); assert.equal(parsed.maxPrice, 360);
 });
 test('budget comparison uses target size and explicit ranges without hidden tolerance', () => {
   const budget = D.budget(group, { price: 360 });
@@ -62,13 +62,13 @@ test('list and map API requests forward station and price filters, including zer
   }
 });
 
-test('group search carries gender and every selected district through URL parsing', () => {
+test('group apartment search omits gender and carries every selected district', () => {
  const parsed = D.readSearch(D.searchUrl({...group, gender: 1, location_id:4, search_locations:[{id:4},{id:9},{id:4}]}, {group:10,housing:true}).split('?')[1]);
- assert.equal(parsed.gender,1); assert.deepEqual(plain(parsed.locationIds),[4,9]); assert.equal(parsed.locationId,null);
+ assert.equal(parsed.gender,null); assert.deepEqual(plain(parsed.locationIds),[4,9]); assert.equal(parsed.locationId,null);
 });
 test('group search carries selected stations instead of legacy district', () => {
  const parsed = D.readSearch(D.searchUrl({...group, gender:2, location_id:4, search_subway_stations:[{id:2},{id:8}]}, {group:10,housing:true}).split('?')[1]);
- assert.equal(parsed.gender,2); assert.deepEqual(plain(parsed.subwayStationIds),[2,8]); assert.equal(parsed.locationId,null);
+ assert.equal(parsed.gender,null); assert.deepEqual(plain(parsed.subwayStationIds),[2,8]); assert.equal(parsed.locationId,null);
 });
 
 test('radius search round-trips and replaces old district and station filters', () => {
@@ -78,4 +78,19 @@ test('radius search round-trips and replaces old district and station filters', 
  assert.deepEqual(plain(result.searchArea),search_area);
  assert.deepEqual(plain(result.locationIds),[]);
  assert.equal(result.subwayStationId,null);
+});
+
+
+test('legacy group housing links select apartments and discard gender', () => {
+  for (const query of ['?search=group&group=10&listingTypeId=2&gender=1&maxPrice=600', '?search=group&listingTypeId=5&gender=2&maxPrice=600']) {
+    const parsed = D.readSearch(query);
+    assert.equal(parsed.listingTypeId, 5);
+    assert.equal(parsed.gender, null);
+    assert.equal(parsed.maxPrice, 600);
+  }
+  const similar = D.readSearch('?search=similar&listingTypeId=2&gender=1');
+  assert.equal(similar.listingTypeId, 2);
+  assert.equal(similar.gender, 1);
+  const url = D.searchUrl({...group, gender: 1}, {group: 10, housing: true});
+  assert.equal(new URLSearchParams(url.split('?')[1]).has('gender'), false);
 });
