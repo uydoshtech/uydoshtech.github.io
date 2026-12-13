@@ -158,7 +158,7 @@ function renewLabelHtml(listing, lang) {
   return UyDosh.escapeHtml(UyDosh.t(key, lang).replace('{days}', String(days)));
 }
 
-function listingRowMainHtml(listing, { hidePhoto = false, ownerActions = true, phasePill = false } = {}) {
+function listingRowMainHtml(listing, { hidePhoto = false, hideAmenities = false, ownerActions = true, phasePill = false } = {}) {
   const lang = UyDosh.getLang();
   const title = UyDosh.escapeHtml(listing.title || '');
   const price = UyDosh.formatPrice(listing, lang);
@@ -180,7 +180,7 @@ function listingRowMainHtml(listing, { hidePhoto = false, ownerActions = true, p
               ${accountThumbHtml(listing)}
             </div>
           </a>`;
-  const metaStrip = `
+  const metaStrip = hideAmenities ? '' : `
         <div class="account-row-strip">
           ${amenitiesRowHtml(listing, lang)}
         </div>`;
@@ -242,7 +242,7 @@ function groupListingCardHtml(listing, conversation, { owner = true } = {}) {
   return `
     <article class="account-card account-card--group" data-listing-row="${listing.id}" data-group-detail-href="${detailHref}">
       <div class="account-row-main">
-        ${listingRowMainHtml(listing, { hidePhoto: true, ownerActions: owner, phasePill: true })}
+        ${listingRowMainHtml(listing, { hidePhoto: true, hideAmenities: true, ownerActions: owner, phasePill: true })}
         ${participantsPillHtml(listing, conversation)}
         ${housingOptionsRowHtml(listing)}
       </div>
