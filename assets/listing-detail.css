@@ -735,7 +735,8 @@
       .compat-matrix-cell-alert svg * { stroke: currentColor; fill: none; }
       button.compat-matrix-cell {
         appearance: none; border: 0; margin: 0; width: 100%;
-        font: inherit; cursor: pointer;
+        font-family: inherit; font-size: 12px; font-weight: 400; line-height: 1.3;
+        cursor: pointer;
       }
       button.compat-matrix-cell:active { opacity: 0.82; }
       .compat-matrix-hint {

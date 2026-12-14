@@ -189,6 +189,45 @@ html.mini-app header.uydosh-mini-app-header .nav-menu {
 .housing-option--with .listing-type-chevron { color: #22c55e; }
 .housing-option--without .housing-option-icon,
 .housing-option--without .listing-type-chevron { color: #FF9800; }
+/* Apartment question only: the two cards split the viewport under the question. */
+html.mini-app body:has(.housing-options) .wrap {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  min-height: calc(
+    100dvh
+    - var(--uydosh-fixed-footer-height, 0px)
+    - max(env(safe-area-inset-bottom, 0px), var(--uydosh-tg-inset-bottom, 0px))
+  );
+  padding-bottom: 12px;
+}
+html.mini-app body:has(.housing-options) #form-root,
+html.mini-app body:has(.housing-options) #step-panels,
+html.mini-app body:has(.housing-options) .panel.active,
+html.mini-app body:has(.housing-options) .listing-type-field,
+html.mini-app body:has(.housing-options) .housing-options {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+html.mini-app body:has(.housing-options) .listing-type-field { margin-bottom: 0; }
+html.mini-app body:has(.housing-options) .housing-option {
+  position: relative;
+  flex: 1 1 0;
+  min-height: 0;
+  padding-right: 48px;
+}
+html.mini-app body:has(.housing-options) .housing-option .listing-type-chevron {
+  position: absolute;
+  right: 16px;
+  top: 50%;
+  transform: translateY(-50%);
+}
+html.mini-app body:has(.housing-options) .housing-option .listing-type-chevron svg {
+  width: 26px;
+  height: 26px;
+}
 .housing-budget-total { margin: 0 0 12px; color: var(--muted); }
 .group-size-people {
   display: flex;

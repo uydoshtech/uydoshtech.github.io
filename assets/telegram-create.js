@@ -1807,7 +1807,7 @@ function housingAvailabilityHtml(lang) {
   ];
   const buttons = options.map(([status, tone, icon, titleKey, bodyKey]) => `
     <button type="button" class="listing-type-card housing-option ${tone}${state.form.housingStatus === status ? ' is-active' : ''}"
-      data-housing-status="${status}" data-haptic="selection" aria-pressed="${state.form.housingStatus === status}">
+      data-housing-status="${status}" data-haptic="none" aria-pressed="${state.form.housingStatus === status}">
       <span class="housing-option-icon" aria-hidden="true">${UyDosh.iconChrome(icon)}</span>
       <span class="listing-type-label">${UyDosh.escapeHtml(UyDosh.t(titleKey, lang))}</span>
       <span class="housing-option-foot">
@@ -1884,7 +1884,6 @@ function renderStep0(lang) {
   return `
     <section class="panel active" data-step="0">
       <div class="field listing-type-field" data-validation-anchor="listingType">
-        <span class="field-label" id="listing-type-heading">${UyDosh.escapeHtml(UyDosh.t('create.chooseListingAction', lang))}</span>
         <div class="listing-type-cards" role="group" aria-label="${UyDosh.escapeHtml(UyDosh.t('create.listingType', lang))}">${cards}${gatheringCard}</div>
       </div>
     </section>`;
@@ -3378,6 +3377,7 @@ function bindStepEvents() {
 
   stepPanelsEl.querySelectorAll('[data-housing-status]').forEach((button) => {
     button.addEventListener('click', () => {
+      UyDosh.haptic?.medium?.();
       const status = button.getAttribute('data-housing-status');
       state.form.housingStatus = status;
       state.form.chooseHousing = false;
