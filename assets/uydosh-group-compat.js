@@ -154,13 +154,6 @@ function groupIsPairDealbreaker(a, b, spec) {
   return score != null && score < GROUP_DEALBREAKER_CONFLICT_THRESHOLD;
 }
 
-function groupParticipantInDealbreaker(profile, active, spec) {
-  return active.some((other) => {
-    if (groupProfileId(other) === groupProfileId(profile)) return false;
-    return groupIsPairDealbreaker(profile, other, spec);
-  });
-}
-
 function groupBuildClusters(profiles, spec) {
   const clusters = [];
   const compatible = (a, b) => {
@@ -203,6 +196,40 @@ function groupClusterSummary(clusters, spec) {
   return parts.map((p) => p.text).join(' · ');
 }
 
+function groupConflictValues(profile, active, spec) {
+  const seen = new Set();
+  const values = [];
+  for (const other of active) {
+    if (groupProfileId(other) === groupProfileId(profile)) continue;
+    if (!groupIsPairDealbreaker(profile, other, spec)) continue;
+    const text = spec.displayText(other);
+    if (!text || seen.has(text)) continue;
+    seen.add(text);
+    values.push(text);
+  }
+  return values;
+}
+
+function groupValueMeaning(spec, profile) {
+  if (spec.labelKey !== 'pets_preference') return '';
+  const key = {
+    have_cat: 'compat.pets.haveCat',
+    have_dog: 'compat.pets.haveDog',
+    like_pets: 'compat.pets.likePets',
+    dont_like_pets: 'compat.pets.dontLikePets',
+  }[profile?.pets_preference];
+  return key ? UyDosh.t(key) : '';
+}
+
+function groupCellHint(profile, spec, status, conflictValues) {
+  if (status !== 'conflict') return '';
+  const meaning = groupValueMeaning(spec, profile);
+  const conflict = conflictValues.length
+    ? UyDosh.t('compat.cellConflictsWith').replace('{values}', conflictValues.join(', '))
+    : UyDosh.t('compat.cellNoAgreement');
+  return [meaning, conflict].filter(Boolean).join(' ');
+}
+
 function groupCellStatus({ displayText, sortedClusters, largestCluster, hasDealbreaker }) {
   if (!displayText) return 'missing';
   if (hasDealbreaker) return 'conflict';
@@ -220,17 +247,19 @@ function groupPreferenceMatrixCells(participants, spec) {
   return participants.map((profile) => {
     const displayText = spec.displayText(profile);
     const inLargest = largest?.some((p) => groupProfileId(p) === groupProfileId(profile));
+    const conflictValues = groupConflictValues(profile, active, spec);
     let status = groupCellStatus({
       displayText,
       sortedClusters,
       largestCluster: largest,
-      hasDealbreaker: groupParticipantInDealbreaker(profile, active, spec),
+      hasDealbreaker: conflictValues.length > 0,
     });
     if (status === 'mismatch' && inLargest) status = 'partialMatch';
     return {
       userId: groupProfileId(profile),
       value: displayText || UyDosh.t('profile.lifestyle.notSpecified'),
       status,
+      hint: groupCellHint(profile, spec, status, conflictValues),
     };
   });
 }

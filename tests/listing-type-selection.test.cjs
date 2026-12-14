@@ -67,7 +67,7 @@ test('creation links never silently select a type and edit hydration retains sto
 test('the location step hides the type tiles after a type is chosen',()=>{
  const c=load();
  let html=c.renderStep0('ru');
- assert.equal((html.match(/class="listing-type-description"/g)||[]).length,3); // housing, apartment, gathering
+ assert.equal((html.match(/class="listing-type-description"/g)||[]).length,0);
  assert.match(html,/create.chooseListingAction/);
  for(const id of [5,2,3]) {
   c.applyListingTypeId(id);

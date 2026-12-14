@@ -733,6 +733,20 @@
       }
       .compat-matrix-cell-alert svg { width: 12px; height: 12px; display: block; }
       .compat-matrix-cell-alert svg * { stroke: currentColor; fill: none; }
+      button.compat-matrix-cell {
+        appearance: none; border: 0; margin: 0; width: 100%;
+        font: inherit; cursor: pointer;
+      }
+      button.compat-matrix-cell:active { opacity: 0.82; }
+      .compat-matrix-hint {
+        position: fixed; z-index: 80; max-width: min(260px, calc(100vw - 16px));
+        padding: 10px 12px; border-radius: 12px;
+        background: #1c2836; color: #fff;
+        font-size: 13px; line-height: 1.35; text-align: left;
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+        pointer-events: none;
+      }
+      .compat-matrix-hint[hidden] { display: none; }
       .compat-group-summary { margin: 12px 0 0; font-size: 13px; color: var(--muted); line-height: 1.35; }
       .compat-group-summary .is-match { color: #22c55e; font-weight: 800; }
       .compat-group-summary .is-partial { color: #f59e0b; font-weight: 800; }

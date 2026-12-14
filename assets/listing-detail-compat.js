@@ -457,7 +457,66 @@
         const alert = cell.status === 'conflict'
           ? `<span class="compat-matrix-cell-alert" aria-hidden="true">${UyDosh.iconChrome('alertCircle')}</span>`
           : '';
-        return `<div class="compat-matrix-cell ${groupMatrixCellClass(cell.status)}">${alert}<span>${UyDosh.escapeHtml(cell.value)}</span></div>`;
+        const label = `<span>${UyDosh.escapeHtml(cell.value)}</span>`;
+        if (cell.status === 'conflict' && cell.hint) {
+          return `<button type="button" class="compat-matrix-cell is-conflict" data-matrix-hint="${UyDosh.escapeHtml(cell.hint)}" aria-label="${UyDosh.escapeHtml(cell.value)}">${alert}${label}</button>`;
+        }
+        return `<div class="compat-matrix-cell ${groupMatrixCellClass(cell.status)}">${alert}${label}</div>`;
+      }
+
+      let matrixHintEl = null;
+      let matrixHintAnchor = null;
+
+      function hideMatrixHint() {
+        if (matrixHintEl) matrixHintEl.hidden = true;
+        matrixHintAnchor = null;
+      }
+
+      function ensureMatrixHint() {
+        if (matrixHintEl) return matrixHintEl;
+        const el = document.createElement('div');
+        el.className = 'compat-matrix-hint';
+        el.hidden = true;
+        el.setAttribute('role', 'tooltip');
+        document.body.appendChild(el);
+        document.addEventListener('pointerdown', (event) => {
+          if (!matrixHintEl || matrixHintEl.hidden) return;
+          if (event.target.closest('[data-matrix-hint]')) return;
+          hideMatrixHint();
+        });
+        window.addEventListener('scroll', hideMatrixHint, true);
+        matrixHintEl = el;
+        return el;
+      }
+
+      function showMatrixHint(button) {
+        const text = button.getAttribute('data-matrix-hint');
+        if (!text) return;
+        const el = ensureMatrixHint();
+        el.textContent = text;
+        el.hidden = false;
+        matrixHintAnchor = button;
+        const margin = 8;
+        const rect = button.getBoundingClientRect();
+        const tip = el.getBoundingClientRect();
+        let left = rect.left + rect.width / 2 - tip.width / 2;
+        left = Math.max(margin, Math.min(left, window.innerWidth - tip.width - margin));
+        let top = rect.top - tip.height - margin;
+        if (top < margin) top = Math.min(rect.bottom + margin, window.innerHeight - tip.height - margin);
+        el.style.left = `${Math.round(left)}px`;
+        el.style.top = `${Math.round(top)}px`;
+      }
+
+      function bindMatrixCellHints(bodyEl) {
+        if (bodyEl.dataset.matrixHintsBound === '1') return;
+        bodyEl.dataset.matrixHintsBound = '1';
+        bodyEl.addEventListener('click', (event) => {
+          const button = event.target.closest('[data-matrix-hint]');
+          if (!button || !bodyEl.contains(button)) return;
+          event.preventDefault();
+          if (matrixHintAnchor === button) hideMatrixHint();
+          else showMatrixHint(button);
+        });
       }
 
       function splitCompatReportSentences(text) {
@@ -594,6 +653,7 @@
           : '';
         const reportInner = groupCompatReportInnerHtml(report);
 
+        hideMatrixHint();
         bodyEl.innerHTML = `
           <p class="compat-matrix-title">${UyDosh.escapeHtml(UyDosh.t('compat.groupMatrixTitle'))}</p>
           <p class="compat-matrix-subtitle">${UyDosh.escapeHtml(UyDosh.t('compat.groupMatrixSubtitle'))}</p>
@@ -609,6 +669,7 @@
           const member = members.find((m) => Number(m.user_id) === id);
           setCompatAvatar(el, member);
         });
+        bindMatrixCellHints(bodyEl);
       }
 
       async function maybeRefreshGroupCompatReport(listingId, bodyEl) {
