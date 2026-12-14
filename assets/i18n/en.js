@@ -458,6 +458,7 @@ I18N.en = {
     'create.housing.budgetTotal': 'Group budget: ${min}–${max}',
     'create.step.whereLive': 'Where will we live?',
     'create.step.who': 'Who are we looking for?',
+    'create.step.setup': 'Setup',
     'create.step.home': 'Tell us about your home',
     'create.step.whereWant': 'Where do we want to live?',
     'create.step.team': 'Building the team',

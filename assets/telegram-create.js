@@ -24,7 +24,7 @@ function rangeProgressStyle(value, min, max) {
   const pct = max > min ? ((Number(value) - min) / (max - min)) * 100 : 0;
   return `style="--range-progress: ${Math.min(100, Math.max(0, pct)).toFixed(2)}%"`;
 }
-const STEP_COUNT = 4;
+const STEP_COUNT = 5;
 // Keep in sync with the backend's per-listing photo cap (listingPhotoService.ts).
 const MAX_PHOTOS = 5;
 
@@ -260,6 +260,7 @@ const state = {
     amenityIds: new Set(),
     moveInDate: '',
     privateRoom: false,
+    roomsNumber: null,
     groupSizeTarget: 3,
     housingStatus: null,
     chooseHousing: false,
@@ -283,6 +284,7 @@ function stepTitles(lang) {
     return [
       UyDosh.t('create.step.whereLive', lang),
       UyDosh.t('create.step.who', lang),
+      UyDosh.t('create.step.setup', lang),
       UyDosh.t('create.step.home', lang),
       UyDosh.t('create.step.review', lang),
     ];
@@ -291,6 +293,7 @@ function stepTitles(lang) {
     return [
       UyDosh.t('create.step.whereWant', lang),
       UyDosh.t('create.step.team', lang),
+      UyDosh.t('create.step.setup', lang),
       UyDosh.t('create.step.people', lang),
       UyDosh.t('create.step.review', lang),
     ];
@@ -298,6 +301,7 @@ function stepTitles(lang) {
   return [
     UyDosh.t('create.step.typeLocation', lang),
     UyDosh.t('create.step.details', lang),
+    UyDosh.t('create.step.setup', lang),
     UyDosh.t('create.step.description', lang),
     UyDosh.t('create.step.review', lang),
   ];
@@ -315,6 +319,16 @@ function isDemandSideType(typeId = state.form.listingTypeId) {
 
 function isGroupForming(typeId = state.form.listingTypeId) {
   return typeId === LISTING_TYPE_GROUP_FORMING;
+}
+
+function hasGroupApartment() {
+  return state.form.housingStatus === 'with_apartment';
+}
+
+function roomsChoicePressed(choice) {
+  const rooms = Number(state.form.roomsNumber);
+  if (!Number.isFinite(rooms) || rooms < 1) return false;
+  return choice === 5 ? rooms >= 5 : rooms === choice;
 }
 
 const GROUP_SIZE_MIN = 2;
@@ -526,6 +540,8 @@ function hydrateFormFromListing(listing) {
   );
   state.form.moveInDate = listing.move_in_date ? String(listing.move_in_date).slice(0, 10) : '';
   state.form.privateRoom = Boolean(listing.private_room);
+  const rooms = Number(listing.rooms_number);
+  state.form.roomsNumber = Number.isFinite(rooms) && rooms >= 1 ? rooms : null;
   // Reformatted (not just copied) so listings saved before this formatting
   // existed show up identically to freshly-resolved ones — see
   // `UyDosh.formatAddressText`.
@@ -2214,6 +2230,32 @@ function renderStep1(lang) {
     label: genderLabel(g, lang),
   })).join('');
 
+  return `
+    <section class="panel active" data-step="1">
+      ${priceBlock}
+      <div class="field${genderField.className}" data-validation-anchor="gender">
+        <div class="field-label">${UyDosh.escapeHtml(UyDosh.t('create.gender', lang))}</div>
+        <div class="chips">${genderChips}</div>
+      </div>
+      ${isDemandSideType() ? `<p class="housing-budget-total">${UyDosh.escapeHtml(UyDosh.t('create.housing.budgetTotal', lang).replace('{min}', String(Math.min(state.form.priceMin, state.form.priceMax) * state.form.groupSizeTarget)).replace('{max}', String(Math.max(state.form.priceMin, state.form.priceMax) * state.form.groupSizeTarget)))}</p>` : ''}
+      ${isHousingGroupForm() ? groupSizeFieldHtml(lang) : ''}
+    </section>`;
+}
+
+function roomsFieldHtml(lang) {
+  const label = UyDosh.t('filter.rooms.aria', lang);
+  const options = [1, 2, 3, 4, 5].map((choice) => {
+    const pressed = roomsChoicePressed(choice);
+    return `<button type="button" class="room-count-option${pressed ? ' is-active' : ''}" data-rooms="${choice}" data-haptic="selection" aria-pressed="${pressed ? 'true' : 'false'}">${choice === 5 ? '5+' : choice}</button>`;
+  }).join('');
+  return `
+      <div class="field">
+        <div class="field-label">${UyDosh.escapeHtml(label)}</div>
+        <div class="room-count-options" role="group" aria-label="${UyDosh.escapeHtml(label)}">${options}</div>
+      </div>`;
+}
+
+function renderSetupStep(lang) {
   const amenityChips = state.amenities.map((a) => {
     const id = Number(a.id);
     return UyDosh.chipButtonHtml({
@@ -2226,14 +2268,8 @@ function renderStep1(lang) {
   }).join('');
 
   return `
-    <section class="panel active" data-step="1">
-      ${priceBlock}
-      <div class="field${genderField.className}" data-validation-anchor="gender">
-        <div class="field-label">${UyDosh.escapeHtml(UyDosh.t('create.gender', lang))}</div>
-        <div class="chips">${genderChips}</div>
-      </div>
-      ${isDemandSideType() ? `<p class="housing-budget-total">${UyDosh.escapeHtml(UyDosh.t('create.housing.budgetTotal', lang).replace('{min}', String(Math.min(state.form.priceMin, state.form.priceMax) * state.form.groupSizeTarget)).replace('{max}', String(Math.max(state.form.priceMin, state.form.priceMax) * state.form.groupSizeTarget)))}</p>` : ''}
-      ${isHousingGroupForm() ? groupSizeFieldHtml(lang) : ''}
+    <section class="panel active" data-step="2">
+      ${hasGroupApartment() ? roomsFieldHtml(lang) : ''}
       <div class="field">
         <div class="field-label">${UyDosh.escapeHtml(UyDosh.t('create.amenities', lang))}</div>
         <div class="amenity-grid">${amenityChips}</div>
@@ -2289,7 +2325,7 @@ function renderStep2(lang) {
   const totalPhotoCount = state.existingPhotos.length + state.form.photos.length;
 
   return `
-    <section class="panel active" data-step="2">
+    <section class="panel active" data-step="3">
       <div class="field${titleField.className}" data-validation-anchor="title">
         <label for="listing-title">${UyDosh.escapeHtml(UyDosh.t('create.titleLabel', lang))}</label>
         <input id="listing-title" type="text" maxlength="${TITLE_MAX}" value="${UyDosh.escapeHtml(state.form.title)}" placeholder="${UyDosh.escapeHtml(UyDosh.t('create.titlePlaceholder', lang))}" />
@@ -2364,6 +2400,12 @@ function renderStep3(lang) {
       ? [{
         label: UyDosh.t('create.reviewGroupSize', lang),
         value: UyDosh.t('create.groupSizePeople', lang).replace('{count}', String(state.form.groupSizeTarget)),
+      }]
+      : []),
+    ...(hasGroupApartment() && Number(state.form.roomsNumber) >= 1
+      ? [{
+        label: UyDosh.t('filter.rooms.aria', lang),
+        value: Number(state.form.roomsNumber) >= 5 ? '5+' : String(state.form.roomsNumber),
       }]
       : []),
     { label: UyDosh.t('create.titleLabel', lang), value: state.form.title, clip: true },
@@ -2464,7 +2506,7 @@ function renderStep3(lang) {
       </div>` : '';
 
   return `
-    <section class="panel active" data-step="3">
+    <section class="panel active" data-step="4">
       <div class="review-card">${reviewRows}</div>
       ${reviewPhotosBlock}
       <div class="field">
@@ -2630,7 +2672,8 @@ function renderStep() {
   let html = '';
   if (state.step === 0) html = renderStep0(lang);
   else if (state.step === 1) html = renderStep1(lang);
-  else if (state.step === 2) html = renderStep2(lang);
+  else if (state.step === 2) html = renderSetupStep(lang);
+  else if (state.step === 3) html = renderStep2(lang);
   else html = renderStep3(lang);
 
   disposeSearchAreaMap();
@@ -2711,7 +2754,7 @@ async function loadGeminiListingUiVisibility() {
   } catch {
     state.geminiListingUiHidden = false;
   }
-  if (state.step === 2) renderStep();
+  if (state.step === 3) renderStep();
 }
 
 /**
@@ -3598,6 +3641,15 @@ function bindStepEvents() {
     });
   });
 
+  stepPanelsEl.querySelectorAll('[data-rooms]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const choice = Number(btn.getAttribute('data-rooms'));
+      state.form.roomsNumber = roomsChoicePressed(choice) ? null : choice;
+      showFormError('');
+      renderStep();
+    });
+  });
+
   stepPanelsEl.querySelectorAll('[data-amenity-id]').forEach((btn) => {
     btn.addEventListener('click', () => {
       const id = Number(btn.getAttribute('data-amenity-id'));
@@ -3783,7 +3835,7 @@ function validateStep(step) {
       };
     }
   }
-  if (step === 2) {
+  if (step === 3) {
     const title = state.form.title.trim();
     const description = state.form.description.trim();
     if (!title) {
@@ -3840,6 +3892,9 @@ async function submitListing() {
       description: state.form.description.trim(),
       gender: state.form.gender,
       groupSizeTarget: isHousingGroupForm() ? state.form.groupSizeTarget : undefined,
+      roomsNumber: hasGroupApartment()
+        ? (Number(state.form.roomsNumber) >= 1 ? Number(state.form.roomsNumber) : null)
+        : undefined,
       amenityIds: [...state.form.amenityIds],
       moveInDate: state.form.moveInDate || undefined,
       privateRoom: !isDemandSideType() ? state.form.privateRoom : undefined,

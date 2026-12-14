@@ -1565,7 +1565,7 @@ function listingCardHtml(listing) {
     metaParts.push(`<span>${UyDosh.iconMetro(line)}${UyDosh.escapeHtml(metro)}</span>`);
   }
   const roomsHtml = Number.isFinite(rooms) && rooms > 0
-    ? `<span class="rooms-badge">${rooms} ${UyDosh.escapeHtml(UyDosh.t('card.rooms'))}</span>`
+    ? `<span class="rooms-badge">${rooms >= 5 ? '5+' : rooms} ${UyDosh.escapeHtml(UyDosh.t('card.rooms'))}</span>`
     : '';
   const privateRoomHtml = listing.private_room
     ? `<div class="meta meta-private-room"><span>${UyDosh.iconLock()}${UyDosh.escapeHtml(UyDosh.t('card.privateRoom'))}</span></div>`

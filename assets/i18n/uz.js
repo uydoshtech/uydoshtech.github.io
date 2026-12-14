@@ -459,6 +459,7 @@ I18N.uz = {
     'create.housing.budgetTotal': 'Guruh byudjeti: ${min}–${max}',
     'create.step.whereLive': 'Qayerda yashaymiz?',
     'create.step.who': 'Kimni qidiramiz?',
+    'create.step.setup': 'Sharoit',
     'create.step.home': 'Uyingiz haqida',
     'create.step.whereWant': 'Qayerda yashamoqchimiz?',
     'create.step.team': 'Jamoa yig‘amiz',

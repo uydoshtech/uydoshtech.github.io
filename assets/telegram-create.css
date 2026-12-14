@@ -241,9 +241,9 @@ html.mini-app body:has(.housing-options) .housing-option .listing-type-chevron s
   height: 48px;
   padding: 0;
   border-radius: 50%;
-  border: 1.5px solid rgba(255, 255, 255, 0.28);
-  background: transparent;
-  color: rgba(255, 255, 255, 0.55);
+  border: 1.5px solid #22c55e;
+  background: rgba(34, 197, 94, 0.22);
+  color: #86efac;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -252,20 +252,34 @@ html.mini-app body:has(.housing-options) .housing-option .listing-type-chevron s
 }
 .group-size-person svg { width: 24px; height: 24px; display: block; }
 .group-size-person.is-you {
-  border-color: #22c55e;
-  background: rgba(34, 197, 94, 0.22);
-  color: #86efac;
   cursor: default;
-}
-.group-size-person.is-open {
-  border-color: rgba(148, 163, 184, 0.85);
-  color: rgba(203, 213, 225, 0.9);
 }
 .group-size-person.is-extra {
   opacity: 0.38;
 }
-.group-size-person.is-selected {
-  box-shadow: 0 0 0 2px rgba(34, 197, 94, 0.35);
+.room-count-options {
+  display: flex;
+  gap: 8px;
+}
+.room-count-option {
+  appearance: none;
+  flex: 1 1 0;
+  min-width: 0;
+  height: 52px;
+  padding: 0;
+  border-radius: 14px;
+  border: 1px solid var(--stroke);
+  background: transparent;
+  color: var(--fg);
+  font: inherit;
+  font-size: 18px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.room-count-option.is-active {
+  background: var(--brand2);
+  border-color: var(--brand2);
+  color: #fff;
 }
 .group-size-seeking {
   margin: 8px 0 0;

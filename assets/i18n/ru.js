@@ -460,6 +460,7 @@ I18N.ru = {
     'create.housing.budgetTotal': 'Общий бюджет группы: ${min}–${max}',
     'create.step.whereLive': 'Где будем жить?',
     'create.step.who': 'Кого ищем?',
+    'create.step.setup': 'Условия',
     'create.step.home': 'Расскажи о вашем доме',
     'create.step.whereWant': 'Где хотим жить?',
     'create.step.team': 'Собираем команду',

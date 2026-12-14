@@ -376,7 +376,7 @@
         const genderBadge = UyDosh.genderBadgeHtml(l, lang);
         if (genderBadge) primaryBadges.push(genderBadge);
         if (Number.isFinite(rooms) && rooms > 0) {
-          primaryBadges.push(`<span class="badge">${rooms} ${UyDosh.escapeHtml(UyDosh.t('card.rooms'))}</span>`);
+          primaryBadges.push(`<span class="badge">${rooms >= 5 ? '5+' : rooms} ${UyDosh.escapeHtml(UyDosh.t('card.rooms'))}</span>`);
         }
         if (price) {
           primaryBadges.push(`<span class="price">${price}<small>${UyDosh.escapeHtml(UyDosh.t('card.perMonth'))}</small></span>`);
