@@ -30,7 +30,7 @@ test('each card selects exactly one type and exposes its existing location flow'
   c.applyListingTypeId(String(id));
   assert.equal(c.state.form.listingTypeId,id);
   const html=c.renderStep0('ru');
-  assert.equal((html.match(/aria-pressed="true"/g)||[]).length,1);
+  assert.doesNotMatch(html,/listing-type-card/);
   assert.match(html,id===3?/id="search-location"/:/id="listing-address"/);
   c.updateWizardFooter();assert.equal(c.wizardNextBtn.disabled,false);
  }
@@ -64,7 +64,7 @@ test('creation links never silently select a type and edit hydration retains sto
  assert.doesNotMatch(hydrate,/state\.form\.listingTypeId = isDemandSideType\(typeId\)/);
 });
 
-test('descriptions collapse after selection while icons remain, including returning to the step',()=>{
+test('the location step hides the type tiles after a type is chosen',()=>{
  const c=load();
  let html=c.renderStep0('ru');
  assert.equal((html.match(/class="listing-type-description"/g)||[]).length,3); // housing, apartment, gathering
@@ -72,10 +72,8 @@ test('descriptions collapse after selection while icons remain, including return
  for(const id of [5,2,3]) {
   c.applyListingTypeId(id);
   html=c.renderStep0('ru');
-  assert.match(html,/listing-type-field is-compact/);
-  assert.equal((html.match(/class="listing-type-glyph"/g)||[]).length,2);
-  assert.doesNotMatch(html,/listing-type-description|create.chooseListingAction/);
-  assert.equal((html.match(/class="listing-type-label"/g)||[]).length,2);
+  assert.doesNotMatch(html,/listing-type-field|listing-type-card|listing-type-glyph|create.chooseListingAction/);
+  assert.match(html,id===3?/id="search-location"/:/id="listing-address"/);
   c.state.step=1;c.state.step=0;
   assert.equal(c.renderStep0('ru'),html);
  }

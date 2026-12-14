@@ -14,6 +14,26 @@
      specific selector. */
   --uydosh-fixed-footer-height: calc(var(--wizard-footer-height) + 12px);
 }
+/* The listing wizard keeps the main tab bar. The Next bar sits above it,
+   and the page padding has to clear both. */
+html.mini-app.mini-app-has-tabbar {
+  --uydosh-fixed-footer-height: calc(
+    var(--wizard-footer-height) + var(--uydosh-tabbar-height, 58px) + 12px
+  );
+}
+html.mini-app.mini-app-has-tabbar .wizard-footer {
+  bottom: calc(
+    var(--uydosh-tabbar-height, 58px)
+    + max(env(safe-area-inset-bottom, 0px), var(--uydosh-tg-inset-bottom, 0px))
+  );
+  padding-bottom: 12px;
+}
+html.mini-app.mini-app-has-tabbar .form-error-banner {
+  bottom: calc(
+    var(--wizard-footer-height) + var(--uydosh-tabbar-height, 58px) + 8px
+    + max(env(safe-area-inset-bottom, 0px), var(--uydosh-tg-inset-bottom, 0px))
+  );
+}
 .wrap {
   padding-bottom: 24px;
 }

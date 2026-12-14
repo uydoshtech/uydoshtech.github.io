@@ -953,7 +953,7 @@ function shouldMountMiniAppTabbar() {
   if (/listing\.html/i.test(path)) return false;
   if (/chat\.html/i.test(path)) return false;
   if (/\/event\.html/i.test(path)) return false;
-  if (/create\.html/i.test(path)) return false;
+  if (/hostel-create\.html/i.test(path)) return false;
   if (/profile\.html/i.test(path)) return false;
   if (/concierge\.html/i.test(path)) return false;
   if (/delete-account/i.test(path)) return false;

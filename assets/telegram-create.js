@@ -1819,13 +1819,18 @@ function renderStep0(lang) {
       ? legacyLocationTabsHtml(lang)
       : roommateLocationSectionHtml(lang);
 
+  // The type is chosen on the first screen. Later visits to this step are
+  // the location wizard, so the two type tiles stay off it.
+  if (compact) {
+    return `<section class="panel active" data-step="0">${locationSection}</section>`;
+  }
+
   return `
     <section class="panel active" data-step="0">
-      <div class="field listing-type-field${compact ? ' is-compact' : ''}" data-validation-anchor="listingType">
-        ${compact ? '' : `<span class="field-label" id="listing-type-heading">${UyDosh.escapeHtml(UyDosh.t('create.chooseListingAction', lang))}</span>`}
+      <div class="field listing-type-field" data-validation-anchor="listingType">
+        <span class="field-label" id="listing-type-heading">${UyDosh.escapeHtml(UyDosh.t('create.chooseListingAction', lang))}</span>
         <div class="listing-type-cards" role="group" aria-label="${UyDosh.escapeHtml(UyDosh.t('create.listingType', lang))}">${cards}${gatheringCard}</div>
       </div>
-      ${locationSection}
     </section>`;
 }
 
@@ -2447,12 +2452,14 @@ function sizeLocationList() {
   if (!Number.isFinite(viewportHeight) || viewportHeight <= 0) return;
   const top = list.getBoundingClientRect().top;
   if (!Number.isFinite(top)) return;
-  const footerHeight = wizardFooterEl.hidden ? 0 : wizardFooterEl.getBoundingClientRect().height;
+  const footerTop = wizardFooterEl.hidden
+    ? viewportHeight
+    : wizardFooterEl.getBoundingClientRect().top;
   let trailingHeight = 0;
   for (let sib = list.closest('.field')?.nextElementSibling; sib; sib = sib.nextElementSibling) {
     trailingHeight += sib.getBoundingClientRect().height + STEP_PANEL_GAP_PX;
   }
-  const available = Math.max(160, Math.round(viewportHeight - top - footerHeight - trailingHeight - 10));
+  const available = Math.max(160, Math.round(footerTop - top - trailingHeight - 10));
 
   if (list.classList.contains('station-list-grid')) {
     list.style.height = 'auto';
