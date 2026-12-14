@@ -913,8 +913,12 @@ function updateTelegramBackButton() {
   if (!webApp?.BackButton) return;
   const params = new URLSearchParams(location.search);
   const nestedEntry = Boolean(state.editingListingId) || params.get("type") === "group_forming";
-  const onFirstStep = !state.step || state.step <= 0;
-  if (successRoot.hidden === false || formRoot.hidden || (onFirstStep && !nestedEntry)) {
+  // The type cards, the apartment question, and the location form all share
+  // step 0. Back stays available once the user has left the opening cards.
+  const onOpeningCards = (!state.step || state.step <= 0)
+    && state.form.listingTypeId == null
+    && !state.form.chooseHousing;
+  if (successRoot.hidden === false || formRoot.hidden || (onOpeningCards && !nestedEntry)) {
     webApp.BackButton.hide();
     return;
   }
@@ -4097,12 +4101,35 @@ function goNext() {
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
+// Step 0 stacks the opening cards, the apartment question, and the location
+// form. Back walks that stack before it leaves the wizard.
+function returnToPreviousCreateScreen() {
+  if (state.form.listingTypeId != null && isHousingGroupForm()) {
+    state.form.listingTypeId = null;
+    state.form.housingStatus = null;
+    state.form.chooseHousing = true;
+  } else if (state.form.listingTypeId != null || state.form.chooseHousing) {
+    state.form.listingTypeId = null;
+    state.form.housingStatus = null;
+    state.form.chooseHousing = false;
+  } else {
+    return false;
+  }
+  showFormError('');
+  renderStep();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+  return true;
+}
+
 // Telegram's header BackButton is not a DOM element, so the haptic has to be
-// fired here. On the first step it leaves the wizard; after that it returns
-// to the previous step.
+// fired here. On the opening cards it leaves the wizard; after that it
+// returns to the previous screen.
 function goBack() {
   if (state.dictationState === 'recording') cancelActiveDictation();
   haptic();
+  if (state.step <= 0 && !state.editingListingId && returnToPreviousCreateScreen()) {
+    return;
+  }
   if (state.step <= 0) {
     location.href = state.editingListingId
       ? UyDosh.listingPageUrl(state.editingListingId)

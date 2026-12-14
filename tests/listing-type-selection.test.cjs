@@ -135,3 +135,37 @@ test('radius mode requires a loaded map and preserves required selection', () =>
  c.state.searchAreaMapReady=true;c.updateWizardFooter();
  assert.equal(c.wizardNextBtn.disabled,false);assert.equal(c.validateStep(0),null);
 });
+
+test('back from the location screen returns to the apartment question', () => {
+  const state = {
+    form: { listingTypeId: 3, housingStatus: 'without_apartment', chooseHousing: false },
+    step: 0,
+    editingListingId: null,
+  };
+  const shown = [];
+  const context = vm.createContext({
+    state,
+    LISTING_TYPE_ROOMMATE_NEEDED: 2,
+    LISTING_TYPE_GROUP_FORMING: 3,
+    showFormError() {},
+    renderStep() { shown.push(state.form.chooseHousing); },
+    window: { scrollTo() {} },
+  });
+  const start = source.indexOf('function isHousingGroupForm(');
+  const end = source.indexOf('function isDemandSideType(');
+  vm.runInContext(source.slice(start, end), context);
+  vm.runInContext(source.slice(
+    source.indexOf('function returnToPreviousCreateScreen('),
+    source.indexOf('// Telegram\'s header BackButton'),
+  ), context);
+  assert.equal(context.returnToPreviousCreateScreen(), true);
+  assert.equal(state.form.listingTypeId, null);
+  assert.equal(state.form.housingStatus, null);
+  assert.equal(state.form.chooseHousing, true);
+  assert.equal(shown.length, 1);
+  state.form.listingTypeId = 5;
+  state.form.chooseHousing = false;
+  assert.equal(context.returnToPreviousCreateScreen(), true);
+  assert.equal(state.form.chooseHousing, false);
+  assert.equal(state.form.listingTypeId, null);
+});
