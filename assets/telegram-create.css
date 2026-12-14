@@ -185,9 +185,9 @@ html.mini-app header.uydosh-mini-app-header .nav-menu {
 }
 .housing-option .listing-type-description { flex: 1; }
 .housing-option--with .housing-option-icon,
-.housing-option--with .listing-type-chevron { color: #FF9800; }
+.housing-option--with .listing-type-chevron { color: #22c55e; }
 .housing-option--without .housing-option-icon,
-.housing-option--without .listing-type-chevron { color: #22c55e; }
+.housing-option--without .listing-type-chevron { color: #FF9800; }
 .housing-budget-total { margin: 0 0 12px; color: var(--muted); }
 .listing-type-card.is-active {
   border-color: var(--brand2);

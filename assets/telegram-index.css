@@ -334,14 +334,14 @@ html.mini-app .view-tabs + .feed-sticky {
   border-color: #64B5F6;
 }
 .chip-housing-status[data-housing-status="with_apartment"] {
-  border-color: #FF9800;
-  color: #FF9800;
-  background: color-mix(in srgb, #FF9800 14%, transparent);
-}
-.chip-housing-status[data-housing-status="without_apartment"] {
   border-color: #22c55e;
   color: #22c55e;
   background: color-mix(in srgb, #22c55e 14%, transparent);
+}
+.chip-housing-status[data-housing-status="without_apartment"] {
+  border-color: #FF9800;
+  color: #FF9800;
+  background: color-mix(in srgb, #FF9800 14%, transparent);
 }
 .chip-type-cycle[data-listing-type="2"][aria-pressed="true"] {
   border-color: #FF9800;
