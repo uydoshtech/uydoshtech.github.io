@@ -1511,15 +1511,18 @@ function feedCardTitle(listing) {
 }
 
 /**
- * Owner portrait in the photo's top-right corner. The handle comes from the
- * listing contact, or from the owner's Telegram username on the feed payload.
+ * Author portrait in the photo's top-right corner. Prefer the person the
+ * contact button writes to. Imported posts are owned by the import account,
+ * so that account's username is not a fallback.
  * A person glyph stays underneath so a missing photo still reads as an avatar.
  */
 function listingOwnerAvatarHtml(listing) {
   const fromContact = typeof UyDosh.listingContactTelegram === 'function'
     ? UyDosh.listingContactTelegram(listing)
     : '';
-  const fromUser = String(listing?.user?.telegram_username || '').trim().replace(/^@+/, '');
+  const fromUser = listing?.is_imported
+    ? ''
+    : String(listing?.user?.telegram_username || '').trim().replace(/^@+/, '');
   const handle = fromContact || fromUser;
   const url = handle && typeof UyDosh.telegramAvatarUrl === 'function'
     ? UyDosh.telegramAvatarUrl(handle)
