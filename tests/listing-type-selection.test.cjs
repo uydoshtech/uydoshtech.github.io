@@ -19,10 +19,26 @@ function load() {
 test('new listings begin unselected, hide locations, and disable Next',()=>{
  assert.match(source,/listingTypeId: null/);
  const c=load(),html=c.renderStep0('ru');
- assert.equal((html.match(/aria-pressed="false"/g)||[]).length,2);
+ assert.equal((html.match(/aria-pressed="false"/g)||[]).length,3);
  assert.doesNotMatch(html,/is-active|id="listing-address"|id="search-location"/);
  assert.equal(c.validateStep(0).anchor,'listingType');
  c.updateWizardFooter();assert.equal(c.wizardNextBtn.disabled,true);
+});
+test('a tapped opening card stays put, draws the blue frame, and enables Next',()=>{
+ const c=load();
+ const tone = { housing: 'group', apartment: 'apartment', gathering: 'gathering' };
+ for (const choice of ['housing','apartment','gathering']) {
+  c.state.form.openingChoice=choice;
+  c.state.form.listingTypeId=null;
+  c.state.form.chooseHousing=false;
+  const html=c.renderStep0('ru');
+  assert.equal((html.match(/is-active/g)||[]).length,1);
+  assert.match(html,new RegExp(`listing-type-row--${tone[choice]}[^"]*is-active`));
+  assert.equal((html.match(/aria-pressed="true"/g)||[]).length,1);
+  assert.doesNotMatch(html,/id="listing-address"|id="search-location"|create-gathering\\.html/);
+  c.updateWizardFooter();
+  assert.equal(c.wizardNextBtn.disabled,false);
+ }
 });
 test('each card selects exactly one type and exposes its existing location flow',()=>{
  const c=load();

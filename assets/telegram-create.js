@@ -263,6 +263,7 @@ const state = {
     groupSizeTarget: 3,
     housingStatus: null,
     chooseHousing: false,
+    openingChoice: null,
     title: '',
     description: '',
     photos: [],
@@ -990,7 +991,16 @@ function updateWizardFooter() {
   wizardNextLabelEl.textContent = UyDosh.t(nextKey, lang);
   wizardNextLabelEl.removeAttribute('data-i18n');
 
-  wizardNextBtn.disabled = state.submitting || state.form.listingTypeId === null || (state.step === 0 && (state.form.locationMode === LOCATION_MODE_RADIUS || state.form.locationMode === LOCATION_MODE_UNIVERSITY) && !state.searchAreaMapReady);
+  const openingReady = state.form.openingChoice === 'housing'
+    || state.form.openingChoice === 'apartment'
+    || state.form.openingChoice === 'gathering';
+  const mapBlocked = !onOpeningCards
+    && state.step === 0
+    && (state.form.locationMode === LOCATION_MODE_RADIUS || state.form.locationMode === LOCATION_MODE_UNIVERSITY)
+    && !state.searchAreaMapReady;
+  wizardNextBtn.disabled = state.submitting
+    || (onOpeningCards ? !openingReady : state.form.listingTypeId === null)
+    || mapBlocked;
   wizardNextSpinnerEl.hidden = !state.submitting;
   wizardNextIconEl.hidden = state.submitting || isLast;
 }
@@ -1830,23 +1840,17 @@ function renderStep0(lang) {
   }
   const compact = state.form.listingTypeId !== null;
   const typeOptions = [
-    { id: 'housing', tone: 'group', label: UyDosh.t('create.housingGroup', lang), description: UyDosh.t('create.housingGroup.description', lang) },
-    { id: LISTING_TYPE_APARTMENT_RENT, tone: 'apartment', label: UyDosh.t('create.apartmentRent', lang), description: UyDosh.t('create.typeDescription.apartmentRent', lang) },
+    { choice: 'housing', tone: 'group', iconId: LISTING_TYPE_GROUP_FORMING, label: UyDosh.t('create.housingGroup', lang), description: UyDosh.t('create.housingGroup.description', lang) },
+    { choice: 'apartment', tone: 'apartment', iconId: LISTING_TYPE_APARTMENT_RENT, label: UyDosh.t('create.apartmentRent', lang), description: UyDosh.t('create.typeDescription.apartmentRent', lang) },
   ];
   const chevron = `<span class="listing-type-chevron" aria-hidden="true">${UyDosh.iconChrome('chevronRight')}</span>`;
   const cards = typeOptions.map((opt) => {
-    const active = opt.id === 'housing'
-      ? isHousingGroupForm()
-      : opt.id === state.form.listingTypeId;
-    const iconId = opt.id === 'housing' ? LISTING_TYPE_GROUP_FORMING : opt.id;
-    const attrs = opt.id === 'housing'
-      ? 'data-create-intent="housing"'
-      : `data-listing-type="${opt.id}"`;
+    const active = state.form.openingChoice === opt.choice;
     return `
       <button type="button" class="listing-type-card listing-type-row listing-type-row--${opt.tone}${active ? ' is-active' : ''}"
-        ${attrs} data-haptic="selection"
+        data-opening-choice="${opt.choice}" data-haptic="selection"
         aria-pressed="${active}">
-        <span class="listing-type-glyph" aria-hidden="true">${UyDosh.filterListingTypeIcon(iconId, { pressed: false })}</span>
+        <span class="listing-type-glyph" aria-hidden="true">${UyDosh.filterListingTypeIcon(opt.iconId, { pressed: false })}</span>
         <span class="listing-type-copy">
           <span class="listing-type-label">${UyDosh.escapeHtml(opt.label)}</span>
           <span class="listing-type-description">${UyDosh.escapeHtml(opt.description)}</span>
@@ -1860,14 +1864,15 @@ function renderStep0(lang) {
     uz: ['Kompaniya yig‘ish', 'Kino, konsertlar, stol o‘yinlari, sayrlar va boshqalar'],
     en: ['Get people together', 'Movies, concerts, board games, walks, and more'],
   }[lang] || ['Собрать компанию', 'Кино, концерты, настолки, прогулки и не только'];
-  const gatheringCard = `<a class="listing-type-card listing-type-row listing-type-row--gathering gathering-type-card" href="/telegram/create-gathering.html">
+  const gatheringActive = state.form.openingChoice === 'gathering';
+  const gatheringCard = `<button type="button" class="listing-type-card listing-type-row listing-type-row--gathering gathering-type-card${gatheringActive ? ' is-active' : ''}" data-opening-choice="gathering" data-haptic="selection" aria-pressed="${gatheringActive}">
     <span class="listing-type-glyph gathering-type-glyph" aria-hidden="true">${UyDosh.iconChrome('users')}<span class="gathering-type-spark">${UyDosh.iconChrome('sparkles')}</span></span>
     <span class="listing-type-copy">
       <span class="listing-type-label">${UyDosh.escapeHtml(gatheringCopy[0])}</span>
       <span class="listing-type-description">${UyDosh.escapeHtml(gatheringCopy[1])}</span>
     </span>
     ${chevron}
-  </a>`;
+  </button>`;
 
   const locationSection = state.form.listingTypeId === null
     ? ''
@@ -3365,12 +3370,10 @@ function bindNearbyMetroEvents() {
 }
 
 function bindStepEvents() {
-  stepPanelsEl.querySelectorAll('[data-create-intent="housing"]').forEach((button) => {
+  stepPanelsEl.querySelectorAll('[data-opening-choice]').forEach((button) => {
     button.addEventListener('click', () => {
-      state.form.chooseHousing = true;
-      state.form.listingTypeId = null;
-      state.form.housingStatus = null;
-      UyDosh.logMiniAppEvent('housing_group_creation_started', { source: 'native', step: 0 });
+      state.form.openingChoice = button.getAttribute('data-opening-choice');
+      showFormError('');
       renderStep();
     });
   });
@@ -3391,16 +3394,6 @@ function bindStepEvents() {
         source: 'native',
         step: 0,
       });
-    });
-  });
-
-  stepPanelsEl.querySelectorAll('[data-listing-type]').forEach((button) => {
-    button.addEventListener('click', () => {
-      state.form.chooseHousing = false;
-      state.form.housingStatus = null;
-      applyListingTypeId(button.getAttribute('data-listing-type'));
-      // Rendering replaces the cards; keep keyboard focus on the chosen one.
-      stepPanelsEl.querySelector(`[data-listing-type="${state.form.listingTypeId}"]`)?.focus();
     });
   });
 
@@ -4116,8 +4109,43 @@ async function startScanFlow(listingId) {
   });
 }
 
+function onOpeningCards() {
+  return (!state.step || state.step <= 0)
+    && state.form.listingTypeId == null
+    && !state.form.chooseHousing;
+}
+
+function confirmOpeningChoice() {
+  const choice = state.form.openingChoice;
+  if (choice === 'gathering') {
+    location.href = '/telegram/create-gathering.html';
+    return;
+  }
+  if (choice === 'housing') {
+    state.form.chooseHousing = true;
+    state.form.listingTypeId = null;
+    state.form.housingStatus = null;
+    UyDosh.logMiniAppEvent('housing_group_creation_started', { source: 'native', step: 0 });
+    showFormError('');
+    renderStep();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    return;
+  }
+  if (choice === 'apartment') {
+    state.form.chooseHousing = false;
+    state.form.housingStatus = null;
+    showFormError('');
+    applyListingTypeId(LISTING_TYPE_APARTMENT_RENT);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+}
+
 function goNext() {
   if (state.dictationState === 'recording') cancelActiveDictation();
+  if (onOpeningCards()) {
+    if (state.form.openingChoice) confirmOpeningChoice();
+    return;
+  }
   const validation = validateStep(state.step);
   if (validation) {
     haptic('heavy');
