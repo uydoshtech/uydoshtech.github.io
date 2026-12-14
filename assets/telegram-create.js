@@ -324,6 +324,38 @@ function isValidGroupSize(value) {
   return Number.isInteger(n) && n >= GROUP_SIZE_MIN && n <= GROUP_SIZE_MAX;
 }
 
+/** Person circles for the group-size picker. The first seat is the creator. */
+function groupSizeFieldHtml(lang) {
+  const target = isValidGroupSize(state.form.groupSizeTarget)
+    ? state.form.groupSizeTarget
+    : GROUP_SIZE_MIN;
+  const seeking = target - 1;
+  const seats = Array.from({ length: GROUP_SIZE_MAX }, (_, index) => {
+    const place = index + 1;
+    const included = place <= target;
+    const isYou = place === 1;
+    const icon = UyDosh.iconChrome(isYou ? 'person' : 'personPlus');
+    const tone = isYou ? 'is-you' : included ? 'is-open' : 'is-extra';
+    if (place < GROUP_SIZE_MIN) {
+      return `<span class="group-size-person ${tone}" aria-hidden="true">${icon}</span>`;
+    }
+    const label = UyDosh.t('create.groupSizePeople', lang).replace('{count}', String(place));
+    return `<button type="button" class="group-size-person ${tone}${place === target ? ' is-selected' : ''}" data-group-size="${place}" data-haptic="selection" aria-pressed="${place === target ? 'true' : 'false'}" aria-label="${UyDosh.escapeHtml(label)}">${icon}</button>`;
+  }).join('');
+  const captionKey = seeking === 1
+    ? 'create.groupSizeSeeking.one'
+    : seeking < 5
+      ? 'create.groupSizeSeeking.few'
+      : 'create.groupSizeSeeking.many';
+  const caption = UyDosh.t(captionKey, lang).replace('{count}', String(seeking));
+  return `
+      <div class="field${fieldErrorAttrs('groupSize').className}" data-validation-anchor="groupSize">
+        <div class="field-label">${UyDosh.escapeHtml(UyDosh.t('create.groupSize', lang))}</div>
+        <div class="group-size-people" role="group" aria-label="${UyDosh.escapeHtml(UyDosh.t('create.groupSize', lang))}">${seats}</div>
+        <p class="group-size-seeking">${UyDosh.escapeHtml(caption)}</p>
+      </div>`;
+}
+
 /// Both listing types can be tagged with several metro stations: a
 /// roommate-needed apartment is one fixed place, but it can genuinely sit
 /// within walking distance of more than one station (this is exactly what
@@ -2197,19 +2229,7 @@ function renderStep1(lang) {
         <div class="chips">${genderChips}</div>
       </div>
       ${isDemandSideType() ? `<p class="housing-budget-total">${UyDosh.escapeHtml(UyDosh.t('create.housing.budgetTotal', lang).replace('{min}', String(Math.min(state.form.priceMin, state.form.priceMax) * state.form.groupSizeTarget)).replace('{max}', String(Math.max(state.form.priceMin, state.form.priceMax) * state.form.groupSizeTarget)))}</p>` : ''}
-      ${isHousingGroupForm() ? `
-      <div class="field${fieldErrorAttrs('groupSize').className}" data-validation-anchor="groupSize">
-        <div class="field-label">${UyDosh.escapeHtml(UyDosh.t('create.groupSize', lang))}</div>
-        <div class="chips">${Array.from({ length: GROUP_SIZE_MAX - GROUP_SIZE_MIN + 1 }, (_, i) => {
-          const size = GROUP_SIZE_MIN + i;
-          return UyDosh.chipButtonHtml({
-            attrs: { 'data-group-size': size },
-            pressed: state.form.groupSizeTarget === size,
-            label: String(size),
-            ariaLabel: UyDosh.t('create.groupSizePeople', lang).replace('{count}', String(size)),
-          });
-        }).join('')}</div>
-      </div>` : ''}
+      ${isHousingGroupForm() ? groupSizeFieldHtml(lang) : ''}
       <div class="field">
         <div class="field-label">${UyDosh.escapeHtml(UyDosh.t('create.amenities', lang))}</div>
         <div class="amenity-grid">${amenityChips}</div>
