@@ -568,7 +568,7 @@ function listingTypeIdsQueryParam() {
 
 function housingStatusQueryParam() {
   if (state.filters.listingTypeId !== LISTING_TYPE_HOUSING_GROUPS) return undefined;
-  return state.filters.housingStatus || undefined;
+  return activeHousingStatus();
 }
 
 function isHostelsOnlyFilter() {
@@ -832,18 +832,22 @@ function listingTypeCycleChipHtml(typeOptions, lang, { compact = false } = {}) {
   `;
 }
 
-function housingStatusChipsHtml(lang) {
+function activeHousingStatus() {
+  return state.filters.housingStatus === 'without_apartment'
+    ? 'without_apartment'
+    : 'with_apartment';
+}
+
+function housingStatusChipHtml(lang) {
   if (state.filters.listingTypeId !== LISTING_TYPE_HOUSING_GROUPS) return '';
-  const options = [
-    ['', UyDosh.t('filter.housing.all', lang)],
-    ['with_apartment', UyDosh.t('filter.housing.withApartment', lang)],
-    ['without_apartment', UyDosh.t('filter.housing.withoutApartment', lang)],
-  ];
-  const buttons = options.map(([value, label]) => {
-    const pressed = (state.filters.housingStatus || '') === value;
-    return `<button type="button" class="chip${pressed ? ' is-pressed' : ''}" data-housing-status="${value}" aria-pressed="${pressed}">${UyDosh.escapeHtml(label)}</button>`;
-  }).join('');
-  return `<div class="chips housing-status-chips" role="group">${buttons}</div>`;
+  const status = activeHousingStatus();
+  const label = UyDosh.t(
+    status === 'without_apartment'
+      ? 'filter.housing.withoutApartment'
+      : 'filter.housing.withApartment',
+    lang,
+  );
+  return `<button type="button" class="chip chip-housing-status" data-housing-status-cycle data-housing-status="${status}" aria-pressed="true" aria-label="${UyDosh.escapeHtml(label)}">${UyDosh.escapeHtml(label)}</button>`;
 }
 
 function renderFilters() {
@@ -1065,7 +1069,7 @@ function renderFilters() {
             <div class="filter-row filter-row-type">
               <div class="chips chips-type" role="group" aria-label="${UyDosh.escapeHtml(UyDosh.t('filter.type.aria', lang))}">
                 ${typeChips}
-                ${housingStatusChipsHtml(lang)}
+                ${housingStatusChipHtml(lang)}
               </div>
               ${filtersToggleHtml}
             </div>
@@ -1094,6 +1098,7 @@ function renderFilters() {
             <div class="filter-row filter-row-compact">
               <div class="chips chips-compact" role="group" aria-label="${UyDosh.escapeHtml(UyDosh.t('filter.type.aria', lang))}">
                 ${typeChipCompact}
+                ${housingStatusChipHtml(lang)}
                 ${roomsFilterApplies() ? roomsChipHtml(lang) : genderApplies ? genderChipCompact : ''}
                 ${districtChipCompact}
                 ${lineChipCompact}
@@ -1153,10 +1158,11 @@ function renderFilters() {
     });
   });
 
-  filtersEl.querySelectorAll('[data-housing-status]').forEach((btn) => {
+  filtersEl.querySelectorAll('[data-housing-status-cycle]').forEach((btn) => {
     btn.addEventListener('click', () => {
-      const value = btn.getAttribute('data-housing-status');
-      state.filters.housingStatus = value || null;
+      state.filters.housingStatus = activeHousingStatus() === 'with_apartment'
+        ? 'without_apartment'
+        : 'with_apartment';
       persistFilters();
       logSearchEvent();
       resetAndLoad();
@@ -1175,7 +1181,11 @@ function renderFilters() {
         : index === order.length - 1
           ? LISTING_TYPE_ALL
           : order[index + 1];
-      if (state.filters.listingTypeId !== LISTING_TYPE_HOUSING_GROUPS) {
+      if (state.filters.listingTypeId === LISTING_TYPE_HOUSING_GROUPS) {
+        if (state.filters.housingStatus !== 'without_apartment') {
+          state.filters.housingStatus = 'with_apartment';
+        }
+      } else {
         state.filters.housingStatus = null;
       }
       persistFilters();
