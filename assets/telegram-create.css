@@ -166,18 +166,12 @@ html.mini-app header.uydosh-mini-app-header .nav-menu {
 }
 .housing-options { gap: 12px; }
 .housing-option {
-  position: relative;
   flex-direction: column;
-  align-items: flex-start;
+  align-items: stretch;
   gap: 8px;
-  padding: 16px 44px 16px 16px;
+  padding: 16px;
 }
-.housing-option > .listing-type-chevron {
-  position: absolute;
-  right: 16px;
-  top: 50%;
-  transform: translateY(-50%);
-}
+.wizard-header[hidden] { display: none; }
 .housing-option-icon {
   width: 28px;
   height: 28px;

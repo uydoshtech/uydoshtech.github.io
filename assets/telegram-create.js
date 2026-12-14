@@ -1802,15 +1802,18 @@ function roommateLocationSectionHtml(lang) {
 
 function housingAvailabilityHtml(lang) {
   const options = [
-    ['with_apartment', 'housing-option--with', 'house', 'create.housing.with.title'],
-    ['without_apartment', 'housing-option--without', 'users', 'create.housing.without.title'],
+    ['with_apartment', 'housing-option--with', 'house', 'create.housing.with.title', 'create.housing.with.description'],
+    ['without_apartment', 'housing-option--without', 'users', 'create.housing.without.title', 'create.housing.without.description'],
   ];
-  const buttons = options.map(([status, tone, icon, titleKey]) => `
+  const buttons = options.map(([status, tone, icon, titleKey, bodyKey]) => `
     <button type="button" class="listing-type-card housing-option ${tone}${state.form.housingStatus === status ? ' is-active' : ''}"
       data-housing-status="${status}" data-haptic="selection" aria-pressed="${state.form.housingStatus === status}">
       <span class="housing-option-icon" aria-hidden="true">${UyDosh.iconChrome(icon)}</span>
       <span class="listing-type-label">${UyDosh.escapeHtml(UyDosh.t(titleKey, lang))}</span>
-      <span class="listing-type-chevron" aria-hidden="true">${UyDosh.iconChrome('chevronRight')}</span>
+      <span class="housing-option-foot">
+        <span class="listing-type-description">${UyDosh.escapeHtml(UyDosh.t(bodyKey, lang))}</span>
+        <span class="listing-type-chevron" aria-hidden="true">${UyDosh.iconChrome('chevronRight')}</span>
+      </span>
     </button>`).join('');
   return `
     <section class="panel active" data-step="0">
@@ -1846,6 +1849,7 @@ function renderStep0(lang) {
         <span class="listing-type-glyph" aria-hidden="true">${UyDosh.filterListingTypeIcon(iconId, { pressed: false })}</span>
         <span class="listing-type-copy">
           <span class="listing-type-label">${UyDosh.escapeHtml(opt.label)}</span>
+          <span class="listing-type-description">${UyDosh.escapeHtml(opt.description)}</span>
         </span>
         ${chevron}
       </button>`;
@@ -1860,6 +1864,7 @@ function renderStep0(lang) {
     <span class="listing-type-glyph gathering-type-glyph" aria-hidden="true">${UyDosh.iconChrome('users')}<span class="gathering-type-spark">${UyDosh.iconChrome('sparkles')}</span></span>
     <span class="listing-type-copy">
       <span class="listing-type-label">${UyDosh.escapeHtml(gatheringCopy[0])}</span>
+      <span class="listing-type-description">${UyDosh.escapeHtml(gatheringCopy[1])}</span>
     </span>
     ${chevron}
   </a>`;
@@ -2611,6 +2616,12 @@ function renderStep() {
   stepTitleEl.textContent = titles[state.step] || '';
 
   renderProgress();
+  // The opening choice and the apartment question already carry their own
+  // heading. The step title and progress bar only return once a type is chosen.
+  document.querySelector('.wizard-header')?.toggleAttribute(
+    'hidden',
+    state.step === 0 && state.form.listingTypeId == null,
+  );
 
   let html = '';
   if (state.step === 0) html = renderStep0(lang);
