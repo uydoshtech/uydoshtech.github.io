@@ -992,6 +992,9 @@ function updateWizardFooter() {
   const onOpeningCards = (!state.step || state.step <= 0)
     && state.form.listingTypeId == null
     && !state.form.chooseHousing;
+  const onHousingQuestion = (!state.step || state.step <= 0)
+    && state.form.listingTypeId == null
+    && Boolean(state.form.chooseHousing);
   const showBack = !(onOpeningCards && !nestedEntry);
   wizardBackBtn.hidden = !showBack;
   wizardBackBtn.disabled = state.submitting;
@@ -1010,12 +1013,15 @@ function updateWizardFooter() {
   const openingReady = state.form.openingChoice === 'housing'
     || state.form.openingChoice === 'apartment'
     || state.form.openingChoice === 'gathering';
+  const housingReady = state.form.housingStatus === 'with_apartment'
+    || state.form.housingStatus === 'without_apartment';
   const mapBlocked = !onOpeningCards
+    && !onHousingQuestion
     && state.step === 0
     && (state.form.locationMode === LOCATION_MODE_RADIUS || state.form.locationMode === LOCATION_MODE_UNIVERSITY)
     && !state.searchAreaMapReady;
   wizardNextBtn.disabled = state.submitting
-    || (onOpeningCards ? !openingReady : state.form.listingTypeId === null)
+    || (onOpeningCards ? !openingReady : onHousingQuestion ? !housingReady : state.form.listingTypeId === null)
     || mapBlocked;
   wizardNextSpinnerEl.hidden = !state.submitting;
   wizardNextIconEl.hidden = state.submitting || isLast;
@@ -3424,19 +3430,9 @@ function bindStepEvents() {
   stepPanelsEl.querySelectorAll('[data-housing-status]').forEach((button) => {
     button.addEventListener('click', () => {
       UyDosh.haptic?.medium?.();
-      const status = button.getAttribute('data-housing-status');
-      state.form.housingStatus = status;
-      state.form.chooseHousing = false;
-      const typeId = status === 'without_apartment'
-        ? LISTING_TYPE_GROUP_FORMING
-        : LISTING_TYPE_ROOMMATE_NEEDED;
-      state.form.listingTypeId = null;
-      applyListingTypeId(typeId);
-      UyDosh.logMiniAppEvent('housing_availability_selected', {
-        housing_status: status,
-        source: 'native',
-        step: 0,
-      });
+      state.form.housingStatus = button.getAttribute('data-housing-status');
+      showFormError('');
+      renderStep();
     });
   });
 
@@ -4170,6 +4166,30 @@ function onOpeningCards() {
     && !state.form.chooseHousing;
 }
 
+function onHousingQuestion() {
+  return (!state.step || state.step <= 0)
+    && state.form.listingTypeId == null
+    && Boolean(state.form.chooseHousing);
+}
+
+function confirmHousingChoice() {
+  const status = state.form.housingStatus;
+  if (status !== 'with_apartment' && status !== 'without_apartment') return;
+  state.form.chooseHousing = false;
+  const typeId = status === 'without_apartment'
+    ? LISTING_TYPE_GROUP_FORMING
+    : LISTING_TYPE_ROOMMATE_NEEDED;
+  state.form.listingTypeId = null;
+  showFormError('');
+  applyListingTypeId(typeId);
+  UyDosh.logMiniAppEvent('housing_availability_selected', {
+    housing_status: status,
+    source: 'native',
+    step: 0,
+  });
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
 function confirmOpeningChoice() {
   const choice = state.form.openingChoice;
   if (choice === 'gathering') {
@@ -4199,6 +4219,10 @@ function goNext() {
   if (state.dictationState === 'recording') cancelActiveDictation();
   if (onOpeningCards()) {
     if (state.form.openingChoice) confirmOpeningChoice();
+    return;
+  }
+  if (onHousingQuestion()) {
+    if (state.form.housingStatus) confirmHousingChoice();
     return;
   }
   const validation = validateStep(state.step);
