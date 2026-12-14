@@ -370,12 +370,15 @@ function participantsPillHtml(listing, conversation) {
   const rawCount = listing?.group_context?.group_member_count ?? listing?.group_member_count;
   const reportedCount = rawCount == null ? NaN : Number(rawCount);
   const count = Number.isInteger(reportedCount) && reportedCount >= 0 ? reportedCount : people.length;
+  const href = UyDosh.escapeHtml(
+    `${UyDosh.listingPageUrl(listing.id, { backTo: UyDosh.MINI_APP_GROUPS_PATH })}#group-members`,
+  );
   return `
-        <button type="button" class="account-participants-pill" data-open-participants="${listing.id}" data-haptic="selection">
+        <a class="account-participants-pill" href="${href}" data-haptic="selection">
           <span class="account-participants-avatars">${avatars}</span>
           <span class="account-participants-label">${UyDosh.escapeHtml(UyDosh.t('account.participants', lang))} · ${count}</span>
           <span class="account-participants-chevron" aria-hidden="true">${UyDosh.iconChrome?.('chevronRight') || ''}</span>
-        </button>`;
+        </a>`;
 }
 
 /** Favorites rows link to the listing (not editable — it may not be the viewer's own) and offer a heart to unfavorite. */
@@ -711,7 +714,6 @@ function renderGroups() {
   bindVisibilityToggleButtons();
   bindRenewButtons();
   bindDeleteButtons();
-  bindParticipantsPills();
   bindGroupCardDetailNavigation();
 }
 
@@ -1296,15 +1298,6 @@ function openMemberProfile(userId) {
     ? UyDosh.profilePageUrl(id, { backTo })
     : `${UyDosh.MINI_APP_PROFILE_PATH}?user=${encodeURIComponent(id)}&back=${encodeURIComponent(backTo)}`;
   location.href = href;
-}
-
-function bindParticipantsPills() {
-  for (const btn of listEl.querySelectorAll('[data-open-participants]')) {
-    btn.addEventListener('click', () => {
-      const id = Number(btn.getAttribute('data-open-participants'));
-      if (Number.isFinite(id) && id > 0) openParticipantsSheet(id);
-    });
-  }
 }
 
 /**

@@ -242,9 +242,11 @@
       let activeGroupTab = new URLSearchParams(location.search).get('view') === '3d' ? 'scan' : 'description';
       // The Groups card links here with #group-shortlist. That section lives
       // inside the housing panel, which stays hidden until this tab is selected.
+      // #group-members opens the participants tab (compatibility matrix).
       const pendingRateHousingId = Number(new URLSearchParams(location.search).get('rate'));
       let openHousingTabFromHash = location.hash === '#group-shortlist'
         || (Number.isInteger(pendingRateHousingId) && pendingRateHousingId > 0);
+      let openMembersTabFromHash = location.hash === '#group-members';
 
       function listingTabIconHtml(key) {
         if (key === 'description') return UyDosh.iconArticle();
@@ -478,6 +480,9 @@
         if (isGroupPage && openHousingTabFromHash) {
           activeGroupTab = 'housing';
           openHousingTabFromHash = false;
+        } else if (isGroupPage && openMembersTabFromHash) {
+          activeGroupTab = 'compatibility';
+          openMembersTabFromHash = false;
         }
         // Cover is only useful to someone browsing the feed. A group opened
         // from Моё → Группы already knows which listing this is; the photo
