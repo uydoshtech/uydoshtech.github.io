@@ -1076,7 +1076,7 @@ function renderFilters() {
             <div class="filter-row filter-row-gender">
               <div class="filter-controls">
                 ${roomsFilterApplies() ? roomsChipHtml(lang) : genderApplies ? genderSwitch : ''}
-                ${photoChip}
+                ${state.filters.listingTypeId === LISTING_TYPE_HOUSING_GROUPS ? '' : photoChip}
                 <!-- ${threeDChip} -->
                 ${priceSortChip}
               </div>
@@ -1086,6 +1086,7 @@ function renderFilters() {
               <div class="chips chips-metro" role="group" aria-label="${UyDosh.escapeHtml(UyDosh.t('filter.line.aria', lang))}">
                 ${districtChip}
                 ${lineChip}
+                ${state.filters.listingTypeId === LISTING_TYPE_HOUSING_GROUPS ? photoChip : ''}
                 <!-- ${periodChip} -->
               </div>
             </div>

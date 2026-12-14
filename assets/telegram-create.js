@@ -1757,19 +1757,23 @@ function roommateLocationSectionHtml(lang) {
 
 function housingAvailabilityHtml(lang) {
   const options = [
-    ['with_apartment', 'housing-option--with', 'create.housing.with.title', 'create.housing.with.description'],
-    ['without_apartment', 'housing-option--without', 'create.housing.without.title', 'create.housing.without.description'],
+    ['with_apartment', 'housing-option--with', 'house', 'create.housing.with.title', 'create.housing.with.description'],
+    ['without_apartment', 'housing-option--without', 'users', 'create.housing.without.title', 'create.housing.without.description'],
   ];
-  const buttons = options.map(([status, tone, titleKey, bodyKey]) => `
+  const buttons = options.map(([status, tone, icon, titleKey, bodyKey]) => `
     <button type="button" class="listing-type-card housing-option ${tone}${state.form.housingStatus === status ? ' is-active' : ''}"
       data-housing-status="${status}" data-haptic="selection" aria-pressed="${state.form.housingStatus === status}">
+      <span class="housing-option-icon" aria-hidden="true">${UyDosh.iconChrome(icon)}</span>
       <span class="listing-type-label">${UyDosh.escapeHtml(UyDosh.t(titleKey, lang))}</span>
-      <span class="listing-type-description">${UyDosh.escapeHtml(UyDosh.t(bodyKey, lang))}</span>
+      <span class="housing-option-foot">
+        <span class="listing-type-description">${UyDosh.escapeHtml(UyDosh.t(bodyKey, lang))}</span>
+        <span class="listing-type-chevron" aria-hidden="true">${UyDosh.iconChrome('chevronRight')}</span>
+      </span>
     </button>`).join('');
   return `
     <section class="panel active" data-step="0">
       <div class="field listing-type-field" data-validation-anchor="listingType">
-        <span class="field-label">${UyDosh.escapeHtml(UyDosh.t('create.housing.question', lang))}</span>
+        <span class="field-label housing-question">${UyDosh.escapeHtml(UyDosh.t('create.housing.question', lang))}</span>
         <div class="listing-type-cards housing-options">${buttons}</div>
       </div>
     </section>`;
@@ -1781,9 +1785,10 @@ function renderStep0(lang) {
   }
   const compact = state.form.listingTypeId !== null;
   const typeOptions = [
-    { id: 'housing', label: UyDosh.t('create.housingGroup', lang), description: UyDosh.t('create.housingGroup.description', lang) },
-    { id: LISTING_TYPE_APARTMENT_RENT, label: UyDosh.t('filter.type.apartmentRent', lang), description: UyDosh.t('create.typeDescription.apartmentRent', lang) },
+    { id: 'housing', tone: 'group', label: UyDosh.t('create.housingGroup', lang), description: UyDosh.t('create.housingGroup.description', lang) },
+    { id: LISTING_TYPE_APARTMENT_RENT, tone: 'apartment', label: UyDosh.t('create.apartmentRent', lang), description: UyDosh.t('create.typeDescription.apartmentRent', lang) },
   ];
+  const chevron = `<span class="listing-type-chevron" aria-hidden="true">${UyDosh.iconChrome('chevronRight')}</span>`;
   const cards = typeOptions.map((opt) => {
     const active = opt.id === 'housing'
       ? isHousingGroupForm()
@@ -1793,24 +1798,30 @@ function renderStep0(lang) {
       ? 'data-create-intent="housing"'
       : `data-listing-type="${opt.id}"`;
     return `
-      <button type="button" class="listing-type-card${active ? ' is-active' : ''}"
+      <button type="button" class="listing-type-card listing-type-row listing-type-row--${opt.tone}${active ? ' is-active' : ''}"
         ${attrs} data-haptic="selection"
         aria-pressed="${active}">
         <span class="listing-type-glyph" aria-hidden="true">${UyDosh.filterListingTypeIcon(iconId, { pressed: false })}</span>
-        <span class="listing-type-label">${UyDosh.escapeHtml(opt.label)}</span>
-        ${compact ? '' : `<span class="listing-type-description">${UyDosh.escapeHtml(opt.description)}</span>`}
+        <span class="listing-type-copy">
+          <span class="listing-type-label">${UyDosh.escapeHtml(opt.label)}</span>
+          <span class="listing-type-description">${UyDosh.escapeHtml(opt.description)}</span>
+        </span>
+        ${chevron}
       </button>`;
   }).join('');
 
   const gatheringCopy = {
-    ru: ['Собираю компанию', 'Мафия дома, настолки, кино или концерт — придумай план и найди тех, кто пойдёт с тобой.'],
-    uz: ['Birga boramiz', 'Uyda mafiya, stol öyinlari, kino yoki konsert — reja tuzing va hamroh toping.'],
-    en: ['Find your people', 'Mafia at home, board games, a movie or a concert — make a plan and find your people.'],
-  }[lang] || ['Собираю компанию', 'Придумай план и найди тех, кто пойдёт с тобой.'];
-  const gatheringCard = compact ? '' : `<a class="listing-type-card gathering-type-card" href="/telegram/create-gathering.html">
+    ru: ['Собрать компанию', 'Кино, концерты, настолки, прогулки и не только'],
+    uz: ['Kompaniya yig‘ish', 'Kino, konsertlar, stol o‘yinlari, sayrlar va boshqalar'],
+    en: ['Get people together', 'Movies, concerts, board games, walks, and more'],
+  }[lang] || ['Собрать компанию', 'Кино, концерты, настолки, прогулки и не только'];
+  const gatheringCard = `<a class="listing-type-card listing-type-row listing-type-row--gathering gathering-type-card" href="/telegram/create-gathering.html">
     <span class="listing-type-glyph gathering-type-glyph" aria-hidden="true">${UyDosh.iconChrome('users')}<span class="gathering-type-spark">${UyDosh.iconChrome('sparkles')}</span></span>
-    <span class="listing-type-label">${UyDosh.escapeHtml(gatheringCopy[0])}</span>
-    <span class="listing-type-description">${UyDosh.escapeHtml(gatheringCopy[1])}</span>
+    <span class="listing-type-copy">
+      <span class="listing-type-label">${UyDosh.escapeHtml(gatheringCopy[0])}</span>
+      <span class="listing-type-description">${UyDosh.escapeHtml(gatheringCopy[1])}</span>
+    </span>
+    ${chevron}
   </a>`;
 
   const locationSection = state.form.listingTypeId === null
