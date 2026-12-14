@@ -338,12 +338,16 @@ function housingOptionsCount(listing) {
 function housingAvatarStackHtml(listing) {
   const previews = listing.housingOptionPreviews || [];
   const count = housingOptionsCount(listing) ?? previews.length;
-  const slots = Math.min(5, Math.max(1, count));
+  const maxFaces = 5;
+  // The last face is covered by the overflow badge, so it is not a shown option.
+  const overflow = count > maxFaces;
+  const slots = overflow ? maxFaces : Math.max(1, count);
+  const hidden = overflow ? count - (maxFaces - 1) : 0;
   const icon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M4 10.5 12 4l8 6.5"/><path d="M6 9.5V20h12V9.5"/></svg>';
   return `<span class="account-participants-avatars account-housing-avatars" aria-hidden="true">${Array.from({ length: slots }, (_, index) => {
     const photo = previews[index] ? UyDosh.primaryPhoto(previews[index]) : null;
     const url = photo ? UyDosh.photoUrl(photo) : '';
-    const remaining = index === 4 && count > 5 ? count - 5 : 0;
+    const remaining = overflow && index === slots - 1 ? hidden : 0;
     return `<span class="account-participants-avatar account-housing-avatar">${icon}${url ? `<img src="${UyDosh.escapeHtml(url)}" alt="" loading="lazy" onerror="this.remove();" />` : ''}${remaining ? `<span class="account-housing-more">+${remaining}</span>` : ''}</span>`;
   }).join('')}</span>`;
 }

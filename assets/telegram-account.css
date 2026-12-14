@@ -1453,7 +1453,6 @@ html.mini-app-header-light .gp-leave { color: #b91c1c; }
 .account-row-stack--managed { position: relative; }
 .account-row-stack--managed > .account-row-head:not(.account-row-head--phase) { padding-right: 24px; }
 .account-row-stack--managed > .account-row-head--phase .account-row-meta { margin-right: 24px; }
-.account-row-stack--managed > .account-row-head--phase .account-row-title-line > .account-group-open { transform: translateY(16px); }
 .account-actions-menu { position: absolute; top: -5px; right: -8px; z-index: 5; }
 .account-actions-menu[open] { z-index: 20; }
 .account-actions-menu > summary { display: flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 8px; color: var(--muted); cursor: pointer; list-style: none; line-height: 1; }
