@@ -1586,6 +1586,8 @@ function fetchListings({
   page = 1,
   limit = 20,
   listingTypeId,
+  listingTypeIds,
+  housingStatus,
   gender,
   roomsNumber,
   withPhoto,
@@ -1610,7 +1612,9 @@ function fetchListings({
   }
   if (locationIds?.length) params.locationIds = locationIds.join(",");
   if (subwayStationIds?.length) params.subwayStationIds = subwayStationIds.join(",");
-  if (listingTypeId) params.listingTypeId = listingTypeId;
+  if (listingTypeIds) params.listingTypeIds = listingTypeIds;
+  else if (listingTypeId) params.listingTypeId = listingTypeId;
+  if (housingStatus) params.housingStatus = housingStatus;
   if (gender) params.gender = gender;
   if (roomsNumber) params.roomsNumber = roomsNumber;
   if (withPhoto != null) params.withPhoto = String(withPhoto);
@@ -1933,6 +1937,8 @@ function fetchListingsForMap({
   page = 1,
   limit = 300,
   listingTypeId,
+  listingTypeIds,
+  housingStatus,
   gender,
   roomsNumber,
   withPhoto,
@@ -1955,7 +1961,9 @@ function fetchListingsForMap({
   }
   if (locationIds?.length) params.locationIds = locationIds.join(",");
   if (subwayStationIds?.length) params.subwayStationIds = subwayStationIds.join(",");
-  if (listingTypeId) params.listingTypeId = listingTypeId;
+  if (listingTypeIds) params.listingTypeIds = listingTypeIds;
+  else if (listingTypeId) params.listingTypeId = listingTypeId;
+  if (housingStatus) params.housingStatus = housingStatus;
   if (gender) params.gender = gender;
   if (roomsNumber) params.roomsNumber = roomsNumber;
   if (withPhoto != null) params.withPhoto = String(withPhoto);

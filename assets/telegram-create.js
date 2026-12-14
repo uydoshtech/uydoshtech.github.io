@@ -260,6 +260,8 @@ const state = {
     moveInDate: '',
     privateRoom: false,
     groupSizeTarget: 3,
+    housingStatus: null,
+    chooseHousing: false,
     title: '',
     description: '',
     photos: [],
@@ -275,12 +277,32 @@ function haptic(type = 'light') {
 }
 
 function stepTitles(lang) {
+  if (state.form.housingStatus === 'with_apartment') {
+    return [
+      UyDosh.t('create.step.whereLive', lang),
+      UyDosh.t('create.step.who', lang),
+      UyDosh.t('create.step.home', lang),
+      UyDosh.t('create.step.review', lang),
+    ];
+  }
+  if (state.form.housingStatus === 'without_apartment') {
+    return [
+      UyDosh.t('create.step.whereWant', lang),
+      UyDosh.t('create.step.team', lang),
+      UyDosh.t('create.step.people', lang),
+      UyDosh.t('create.step.review', lang),
+    ];
+  }
   return [
     UyDosh.t('create.step.typeLocation', lang),
     UyDosh.t('create.step.details', lang),
     UyDosh.t('create.step.description', lang),
     UyDosh.t('create.step.review', lang),
   ];
+}
+
+function isHousingGroupForm(typeId = state.form.listingTypeId) {
+  return typeId === LISTING_TYPE_ROOMMATE_NEEDED || typeId === LISTING_TYPE_GROUP_FORMING;
 }
 
 /** Demand-side types (room-needed + group-forming): search area, budget
@@ -416,6 +438,13 @@ function hydrateFormFromListing(listing) {
   state.form.listingTypeId = listingTypeCycleOrder().includes(typeId)
     ? typeId
     : LISTING_TYPE_ROOMMATE_NEEDED;
+  state.form.chooseHousing = false;
+  state.form.housingStatus = listing.housing_status
+    || (state.form.listingTypeId === LISTING_TYPE_GROUP_FORMING
+      ? 'without_apartment'
+      : state.form.listingTypeId === LISTING_TYPE_ROOMMATE_NEEDED
+        ? 'with_apartment'
+        : null);
 
   const searchStations = Array.isArray(listing.search_subway_stations)
     ? listing.search_subway_stations
@@ -1726,20 +1755,48 @@ function roommateLocationSectionHtml(lang) {
     ${nearbyMetroSectionHtml(lang)}`;
 }
 
+function housingAvailabilityHtml(lang) {
+  const options = [
+    ['with_apartment', 'housing-option--with', 'create.housing.with.title', 'create.housing.with.description'],
+    ['without_apartment', 'housing-option--without', 'create.housing.without.title', 'create.housing.without.description'],
+  ];
+  const buttons = options.map(([status, tone, titleKey, bodyKey]) => `
+    <button type="button" class="listing-type-card housing-option ${tone}${state.form.housingStatus === status ? ' is-active' : ''}"
+      data-housing-status="${status}" data-haptic="selection" aria-pressed="${state.form.housingStatus === status}">
+      <span class="listing-type-label">${UyDosh.escapeHtml(UyDosh.t(titleKey, lang))}</span>
+      <span class="listing-type-description">${UyDosh.escapeHtml(UyDosh.t(bodyKey, lang))}</span>
+    </button>`).join('');
+  return `
+    <section class="panel active" data-step="0">
+      <div class="field listing-type-field" data-validation-anchor="listingType">
+        <span class="field-label">${UyDosh.escapeHtml(UyDosh.t('create.housing.question', lang))}</span>
+        <div class="listing-type-cards housing-options">${buttons}</div>
+      </div>
+    </section>`;
+}
+
 function renderStep0(lang) {
+  if (state.form.chooseHousing && state.form.listingTypeId == null) {
+    return housingAvailabilityHtml(lang);
+  }
   const compact = state.form.listingTypeId !== null;
   const typeOptions = [
-    { id: LISTING_TYPE_ROOMMATE_NEEDED, label: UyDosh.t('filter.type.roommateNeeded', lang), description: UyDosh.t('create.typeDescription.roommateNeeded', lang) },
+    { id: 'housing', label: UyDosh.t('create.housingGroup', lang), description: UyDosh.t('create.housingGroup.description', lang) },
     { id: LISTING_TYPE_APARTMENT_RENT, label: UyDosh.t('filter.type.apartmentRent', lang), description: UyDosh.t('create.typeDescription.apartmentRent', lang) },
-    { id: LISTING_TYPE_GROUP_FORMING, label: UyDosh.t('filter.type.groupForming', lang), description: UyDosh.t('create.typeDescription.groupForming', lang) },
   ];
   const cards = typeOptions.map((opt) => {
-    const active = opt.id === state.form.listingTypeId;
+    const active = opt.id === 'housing'
+      ? isHousingGroupForm()
+      : opt.id === state.form.listingTypeId;
+    const iconId = opt.id === 'housing' ? LISTING_TYPE_GROUP_FORMING : opt.id;
+    const attrs = opt.id === 'housing'
+      ? 'data-create-intent="housing"'
+      : `data-listing-type="${opt.id}"`;
     return `
       <button type="button" class="listing-type-card${active ? ' is-active' : ''}"
-        data-listing-type="${opt.id}" data-haptic="selection"
+        ${attrs} data-haptic="selection"
         aria-pressed="${active}">
-        <span class="listing-type-glyph" aria-hidden="true">${UyDosh.filterListingTypeIcon(opt.id, { pressed: false })}</span>
+        <span class="listing-type-glyph" aria-hidden="true">${UyDosh.filterListingTypeIcon(iconId, { pressed: false })}</span>
         <span class="listing-type-label">${UyDosh.escapeHtml(opt.label)}</span>
         ${compact ? '' : `<span class="listing-type-description">${UyDosh.escapeHtml(opt.description)}</span>`}
       </button>`;
@@ -2110,7 +2167,8 @@ function renderStep1(lang) {
         <div class="field-label">${UyDosh.escapeHtml(UyDosh.t('create.gender', lang))}</div>
         <div class="chips">${genderChips}</div>
       </div>
-      ${isGroupForming() ? `
+      ${isDemandSideType() ? `<p class="housing-budget-total">${UyDosh.escapeHtml(UyDosh.t('create.housing.budgetTotal', lang).replace('{min}', String(Math.min(state.form.priceMin, state.form.priceMax) * state.form.groupSizeTarget)).replace('{max}', String(Math.max(state.form.priceMin, state.form.priceMax) * state.form.groupSizeTarget)))}</p>` : ''}
+      ${isHousingGroupForm() ? `
       <div class="field${fieldErrorAttrs('groupSize').className}" data-validation-anchor="groupSize">
         <div class="field-label">${UyDosh.escapeHtml(UyDosh.t('create.groupSize', lang))}</div>
         <div class="chips">${Array.from({ length: GROUP_SIZE_MAX - GROUP_SIZE_MIN + 1 }, (_, i) => {
@@ -3251,8 +3309,38 @@ function bindNearbyMetroEvents() {
 }
 
 function bindStepEvents() {
+  stepPanelsEl.querySelectorAll('[data-create-intent="housing"]').forEach((button) => {
+    button.addEventListener('click', () => {
+      state.form.chooseHousing = true;
+      state.form.listingTypeId = null;
+      state.form.housingStatus = null;
+      UyDosh.logMiniAppEvent('housing_group_creation_started', { source: 'native', step: 0 });
+      renderStep();
+    });
+  });
+
+  stepPanelsEl.querySelectorAll('[data-housing-status]').forEach((button) => {
+    button.addEventListener('click', () => {
+      const status = button.getAttribute('data-housing-status');
+      state.form.housingStatus = status;
+      state.form.chooseHousing = false;
+      const typeId = status === 'without_apartment'
+        ? LISTING_TYPE_GROUP_FORMING
+        : LISTING_TYPE_ROOMMATE_NEEDED;
+      state.form.listingTypeId = null;
+      applyListingTypeId(typeId);
+      UyDosh.logMiniAppEvent('housing_availability_selected', {
+        housing_status: status,
+        source: 'native',
+        step: 0,
+      });
+    });
+  });
+
   stepPanelsEl.querySelectorAll('[data-listing-type]').forEach((button) => {
     button.addEventListener('click', () => {
+      state.form.chooseHousing = false;
+      state.form.housingStatus = null;
       applyListingTypeId(button.getAttribute('data-listing-type'));
       // Rendering replaces the cards; keep keyboard focus on the chosen one.
       stepPanelsEl.querySelector(`[data-listing-type="${state.form.listingTypeId}"]`)?.focus();
@@ -3631,7 +3719,7 @@ function validateStep(step) {
         anchor: 'gender',
       };
     }
-    if (isGroupForming() && !isValidGroupSize(state.form.groupSizeTarget)) {
+    if (isHousingGroupForm() && !isValidGroupSize(state.form.groupSizeTarget)) {
       return {
         message: UyDosh.t('create.errorGroupSizeRequired', lang),
         anchor: 'groupSize',
@@ -3694,13 +3782,14 @@ async function submitListing() {
     const body = {
       title: state.form.title.trim(),
       listingTypeId: state.form.listingTypeId,
+      housingStatus: state.form.housingStatus || undefined,
       price: priceForRequest(),
       minPrice: isDemandSideType() ? bounds.min : undefined,
       maxPrice: isDemandSideType() ? bounds.max : undefined,
       searchArea: isDemandSideType() && (state.form.locationMode === LOCATION_MODE_RADIUS || state.form.locationMode === LOCATION_MODE_UNIVERSITY) ? state.form.searchArea : null,
       description: state.form.description.trim(),
       gender: state.form.gender,
-      groupSizeTarget: isGroupForming() ? state.form.groupSizeTarget : undefined,
+      groupSizeTarget: isHousingGroupForm() ? state.form.groupSizeTarget : undefined,
       amenityIds: [...state.form.amenityIds],
       moveInDate: state.form.moveInDate || undefined,
       privateRoom: !isDemandSideType() ? state.form.privateRoom : undefined,
@@ -3765,6 +3854,14 @@ async function submitListing() {
           source: 'telegram_create',
           listing_type_id: state.form.listingTypeId,
         });
+        if (isHousingGroupForm()) {
+          state.housingPublished = true;
+          UyDosh.logMiniAppEvent('housing_group_created', {
+            housing_status: state.form.housingStatus,
+            source: 'native',
+            step: state.step,
+          });
+        }
       }
     }
 
@@ -4112,5 +4209,15 @@ async function boot() {
         : UyDosh.t('create.errorGeneric', UyDosh.getLang());
   }
 }
+
+window.addEventListener('pagehide', () => {
+  if (state.housingPublished) return;
+  if (!state.form.chooseHousing && !isHousingGroupForm()) return;
+  UyDosh.logMiniAppEvent('housing_group_creation_abandoned', {
+    housing_status: state.form.housingStatus,
+    source: 'native',
+    step: state.step,
+  });
+});
 
 boot();

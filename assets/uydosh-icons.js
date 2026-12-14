@@ -373,6 +373,8 @@ const LISTING_TYPE_HOSTEL = 4;
 // Whole-apartment rent (`listing_types.code = apartment_rent`). Id 5 matches
 // the migration so it does not collide with the hostel filter id.
 const LISTING_TYPE_APARTMENT_RENT = 5;
+/** Client-only feed chip. Queries listing types 2 and 3 together. Never sent as listingTypeId. */
+const LISTING_TYPE_HOUSING_GROUPS = 6;
 
 const GENDER_ANY = 0;
 const GENDER_MALE = 1;
@@ -888,6 +890,7 @@ Object.assign(window.UyDosh, {
   LISTING_TYPE_GROUP_FORMING,
   LISTING_TYPE_HOSTEL,
   LISTING_TYPE_APARTMENT_RENT,
+  LISTING_TYPE_HOUSING_GROUPS,
   GENDER_ANY,
   GENDER_MALE,
   GENDER_FEMALE,

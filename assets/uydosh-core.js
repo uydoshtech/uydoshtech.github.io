@@ -351,6 +351,20 @@ function hostelPlaceholderImageUrl() {
  *  Group-forming uses "Group n/m" when occupancy counts are on the listing. */
 function listingTypeBadgeLabel(listing, lang = getLang()) {
   if (!listing) return '';
+  if (listing.housing_status === 'with_apartment') {
+    return t('card.housing.withApartment', lang);
+  }
+  if (listing.housing_status === 'without_apartment') {
+    if (!listing.is_imported) {
+      const occupancy = groupFormingOccupancyLabel(listing);
+      if (occupancy) {
+        return t('card.type.groupOccupancy', lang)
+          .replace('{n}', occupancy.n)
+          .replace('{m}', occupancy.m);
+      }
+    }
+    return t('card.housing.withoutApartment', lang);
+  }
   if (isRoommateNeededListing(listing)) {
     const gender = Number(listing.gender);
     return gender === 2
@@ -374,6 +388,7 @@ function groupFormingOccupancyLabel(listing) {
   const target = Number(
     listing?.group_context?.group_size_target ?? listing?.group_size_target,
   );
+  if (listing?.is_imported) return null;
   if (!Number.isFinite(target) || target < 1) return null;
   let filled = Number(
     listing?.group_context?.group_member_count ?? listing?.group_member_count,

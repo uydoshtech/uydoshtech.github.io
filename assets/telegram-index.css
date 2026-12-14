@@ -333,6 +333,8 @@ html.mini-app .view-tabs + .feed-sticky {
 .chip-type-cycle[data-listing-type="1"][aria-pressed="true"] {
   border-color: #64B5F6;
 }
+.housing-status-chips { margin-top: 8px; }
+.housing-status-chips .chip[aria-pressed="true"] { border-color: var(--brand2); }
 .chip-type-cycle[data-listing-type="2"][aria-pressed="true"] {
   border-color: #FF9800;
 }
