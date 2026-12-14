@@ -317,7 +317,7 @@ function readStoredFilters() {
         ? parsed.housingStatus
         : null,
       gender: Number(parsed.gender) || GENDER_ANY,
-      roomsNumber: [1, 2, 3, 4].includes(Number(parsed.roomsNumber))
+      roomsNumber: [1, 2, 3, 4, 5].includes(Number(parsed.roomsNumber))
         ? Number(parsed.roomsNumber)
         : null,
       withPhoto:
@@ -467,7 +467,7 @@ function hasActiveFilters() {
   return (
     f.listingTypeId !== LISTING_TYPE_ALL ||
     (genderFilterApplies() && f.gender !== GENDER_ANY) ||
-    (roomsFilterApplies() && roomsQueryParam() != null) ||
+    (roomsFilterApplies() && (roomsQueryParam() != null || minRoomsQueryParam() != null)) ||
     f.withPhoto !== DEFAULT_WITH_PHOTO ||
     // 3D chip is commented out below, so a saved 3D filter must not keep the reset button on.
     // f.has3dTour !== DEFAULT_HAS_3D_TOUR ||
@@ -602,12 +602,20 @@ function roomsQueryParam() {
   return n >= 1 && n <= 4 ? n : undefined;
 }
 
+/** 5 on the rooms chip means five or more, not an exact count. */
+function minRoomsQueryParam() {
+  if (!roomsFilterApplies()) return undefined;
+  return Number(state.filters.roomsNumber) >= 5 ? 5 : undefined;
+}
+
 function roomsChipHtml(lang) {
   const n = Number(state.filters.roomsNumber);
-  const selected = n >= 1 && n <= 4;
-  const label = selected
-    ? UyDosh.t(`filter.rooms.${n}`, lang)
-    : UyDosh.t('filter.rooms.label', lang);
+  const selected = n >= 1 && n <= 5;
+  const label = n >= 5
+    ? UyDosh.t('filter.rooms.5plus', lang)
+    : n >= 1
+      ? UyDosh.t(`filter.rooms.${n}`, lang)
+      : UyDosh.t('filter.rooms.label', lang);
   return UyDosh.chipButtonHtml({
     className: 'chip chip-rooms',
     attrs: { 'data-rooms-cycle': true },
@@ -662,7 +670,7 @@ function logSearchEvent() {
   UyDosh.logMiniAppEvent('search', {
     listing_type_id: state.filters.listingTypeId,
     gender: genderQueryParam() ?? GENDER_ANY,
-    rooms_number: roomsQueryParam() ?? 0,
+    rooms_number: minRoomsQueryParam() ?? roomsQueryParam() ?? 0,
     with_photo: state.filters.withPhoto ? 'true' : 'false',
     has_3d_tour: state.filters.has3dTour ? 'true' : 'false',
     subway_line_id: state.filters.subwayLineId,
@@ -743,6 +751,7 @@ function ensureFeedMap() {
           housingStatus: housingStatusQueryParam(),
           gender: genderQueryParam(),
           roomsNumber: roomsQueryParam(),
+          minRoomsNumber: minRoomsQueryParam(),
           withPhoto: withPhotoQueryParam(),
           has3dTour: has3dTourQueryParam(),
           subwayLineId: subwayLineQueryParam(),
@@ -1249,7 +1258,7 @@ function renderFilters() {
   filtersEl.querySelectorAll('[data-rooms-cycle]').forEach((btn) => {
     btn.addEventListener('click', () => {
       if (!roomsFilterApplies()) return;
-      const order = [1, 2, 3, 4];
+      const order = [1, 2, 3, 4, 5];
       const index = order.indexOf(Number(state.filters.roomsNumber));
       state.filters.roomsNumber = index === -1
         ? order[0]
@@ -1830,6 +1839,7 @@ async function loadMore() {
         housingStatus: housingStatusQueryParam(),
         gender: genderQueryParam(),
         roomsNumber: roomsQueryParam(),
+        minRoomsNumber: minRoomsQueryParam(),
         withPhoto: withPhotoQueryParam(),
         has3dTour: has3dTourQueryParam(),
         subwayLineId: subwayLineQueryParam(),

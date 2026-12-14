@@ -476,6 +476,7 @@ I18N.en = {
     'filter.rooms.2': '2 rooms',
     'filter.rooms.3': '3 rooms',
     'filter.rooms.4': '4 rooms',
+    'filter.rooms.5plus': '5+ rooms',
     'filter.photo.label': 'Photo:',
     'filter.photo.withPhoto': 'Photos',
     'filter.photo.aria': 'Listings with photos',

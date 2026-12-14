@@ -132,6 +132,7 @@ const stepTitleEl = document.getElementById('step-title');
 const progressEl = document.getElementById('progress');
 const formErrorEl = document.getElementById('form-error');
 const wizardFooterEl = document.getElementById('wizard-footer');
+const wizardBackBtn = document.getElementById('wizard-back');
 const wizardNextBtn = document.getElementById('wizard-next');
 const wizardNextLabelEl = document.getElementById('wizard-next-label');
 const wizardNextIconEl = document.getElementById('wizard-next-icon');
@@ -937,8 +938,16 @@ function updateWizardFooter() {
   wizardFooterEl.hidden = false;
   const lang = UyDosh.getLang();
   const isLast = state.step >= STEP_COUNT - 1;
+  const params = new URLSearchParams(location.search);
+  const nestedEntry = Boolean(state.editingListingId) || params.get('type') === 'group_forming';
+  const onOpeningCards = (!state.step || state.step <= 0)
+    && state.form.listingTypeId == null
+    && !state.form.chooseHousing;
+  const showBack = !(onOpeningCards && !nestedEntry);
+  wizardBackBtn.hidden = !showBack;
+  wizardBackBtn.disabled = state.submitting;
 
-  wizardNextBtn.classList.add('full');
+  wizardNextBtn.classList.toggle('full', !showBack);
 
   const isEdit = Boolean(state.editingListingId);
   const nextKey = state.submitting
@@ -4177,6 +4186,11 @@ async function boot() {
     updateDefaultTitle();
     renderStep();
     updateWizardFooter();
+  });
+
+  wizardBackBtn.addEventListener('click', () => {
+    if (state.submitting) return;
+    goBack();
   });
 
   wizardNextBtn.addEventListener('click', () => {

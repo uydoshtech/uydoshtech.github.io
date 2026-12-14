@@ -213,6 +213,58 @@ html.mini-app header.uydosh-mini-app-header .nav-menu {
 .listing-type-glyph .chip-icon svg { width: 28px; height: 28px; display: block; }
 .listing-type-label { min-width: 0; font-size: 16px; font-weight: 700; line-height: 1.25; }
 .listing-type-description { color: var(--muted); font-size: 13px; line-height: 1.35; overflow-wrap: anywhere; }
+/* Opening choice only: the three actions split the space under the title. */
+html.mini-app body:has(.listing-type-row) .wrap {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  min-height: calc(
+    100dvh
+    - var(--uydosh-fixed-footer-height, 0px)
+    - max(env(safe-area-inset-bottom, 0px), var(--uydosh-tg-inset-bottom, 0px))
+  );
+  padding-bottom: 12px;
+}
+html.mini-app body:has(.listing-type-row) #form-root,
+html.mini-app body:has(.listing-type-row) #step-panels,
+html.mini-app body:has(.listing-type-row) .panel.active,
+html.mini-app body:has(.listing-type-row) .listing-type-field,
+html.mini-app body:has(.listing-type-row) .listing-type-cards {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+html.mini-app body:has(.listing-type-row) .listing-type-field { margin-bottom: 0; }
+html.mini-app body:has(.listing-type-row) .listing-type-cards { gap: 12px; }
+html.mini-app body:has(.listing-type-row) .listing-type-row {
+  flex: 1 1 0;
+  min-height: 0;
+  padding: 18px 16px;
+  gap: 16px;
+}
+html.mini-app body:has(.listing-type-row) .listing-type-glyph {
+  width: 64px;
+  height: 64px;
+  border-radius: 16px;
+}
+html.mini-app body:has(.listing-type-row) .listing-type-glyph .chip-icon,
+html.mini-app body:has(.listing-type-row) .listing-type-glyph .chip-icon svg,
+html.mini-app body:has(.listing-type-row) .gathering-type-glyph > svg {
+  width: 36px;
+  height: 36px;
+}
+html.mini-app body:has(.listing-type-row) .listing-type-label { font-size: 22px; }
+html.mini-app body:has(.listing-type-row) .listing-type-description { font-size: 16px; }
+html.mini-app body:has(.listing-type-row) .listing-type-chevron svg {
+  width: 26px;
+  height: 26px;
+}
+html.mini-app body:has(.listing-type-row) .gathering-type-spark { right: 6px; top: 6px; }
+html.mini-app body:has(.listing-type-row) .gathering-type-spark svg {
+  width: 18px;
+  height: 18px;
+}
 /* After an explicit choice, keep icons and labels in compact buttons. */
 .listing-type-field.is-compact { margin-bottom: 0; gap: 0; }
 .is-compact .listing-type-card {

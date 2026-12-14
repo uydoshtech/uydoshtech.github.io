@@ -10,7 +10,7 @@ function load() {
     UyDosh:{getLang:()=> 'ru',t:key=>key,escapeHtml:s=>s,filterListingTypeIcon:()=>'<svg></svg>',iconChrome:()=>'',logMiniAppEvent(){}},
     legacyLocationTabsHtml:()=>'<div id="search-location"></div>',roommateLocationSectionHtml:()=>'<input id="listing-address">',
     supportsMultiLocation:()=>true,updateDefaultTitle(){},renderStep(){},applyNearbyStations(){},updateTelegramBackButton(){},hideTelegramMainButton(){},
-    formRoot:{hidden:false},successRoot:{hidden:true},wizardFooterEl:element(),wizardNextBtn:element(),wizardBackBtn:element(),wizardNextLabelEl:element(),wizardNextSpinnerEl:element(),wizardNextIconEl:element()});
+    URLSearchParams,location:{search:''},formRoot:{hidden:false},successRoot:{hidden:true},wizardFooterEl:element(),wizardNextBtn:element(),wizardBackBtn:element(),wizardNextLabelEl:element(),wizardNextSpinnerEl:element(),wizardNextIconEl:element()});
   for (const [start,end] of [ ['function isHousingGroupForm(', 'function isDemandSideType('], ['function isDemandSideType(', 'function isGroupForming('], ['function listingTypeCycleOrder(', 'function listingTypeLabel('], ['function renderStep0(', 'const ADDRESS_SUGGEST_MIN_LENGTH'], ['function validateStep(', 'async function submitListing('], ['function updateWizardFooter(', 'function renderProgress('] ]) {
     vm.runInContext(source.slice(source.indexOf(start),source.indexOf(end)),context);
   }

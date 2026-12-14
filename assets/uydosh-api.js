@@ -1590,6 +1590,7 @@ function fetchListings({
   housingStatus,
   gender,
   roomsNumber,
+  minRoomsNumber,
   withPhoto,
   has3dTour,
   subwayLineId,
@@ -1616,7 +1617,8 @@ function fetchListings({
   else if (listingTypeId) params.listingTypeId = listingTypeId;
   if (housingStatus) params.housingStatus = housingStatus;
   if (gender) params.gender = gender;
-  if (roomsNumber) params.roomsNumber = roomsNumber;
+  if (minRoomsNumber) params.minRoomsNumber = minRoomsNumber;
+  else if (roomsNumber) params.roomsNumber = roomsNumber;
   if (withPhoto != null) params.withPhoto = String(withPhoto);
   if (has3dTour != null) params.has3dTour = String(has3dTour);
   if (subwayStationId) params.subwayStationId = subwayStationId;
@@ -1941,6 +1943,7 @@ function fetchListingsForMap({
   housingStatus,
   gender,
   roomsNumber,
+  minRoomsNumber,
   withPhoto,
   has3dTour,
   subwayLineId,
@@ -1965,7 +1968,8 @@ function fetchListingsForMap({
   else if (listingTypeId) params.listingTypeId = listingTypeId;
   if (housingStatus) params.housingStatus = housingStatus;
   if (gender) params.gender = gender;
-  if (roomsNumber) params.roomsNumber = roomsNumber;
+  if (minRoomsNumber) params.minRoomsNumber = minRoomsNumber;
+  else if (roomsNumber) params.roomsNumber = roomsNumber;
   if (withPhoto != null) params.withPhoto = String(withPhoto);
   if (has3dTour != null) params.has3dTour = String(has3dTour);
   if (subwayStationId) params.subwayStationId = subwayStationId;

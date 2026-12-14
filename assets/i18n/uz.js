@@ -477,6 +477,7 @@ I18N.uz = {
     'filter.rooms.2': '2 xona',
     'filter.rooms.3': '3 xona',
     'filter.rooms.4': '4 xona',
+    'filter.rooms.5plus': '5+ xona',
     'filter.photo.label': 'Surat:',
     'filter.photo.withPhoto': 'Suratli',
     'filter.photo.aria': 'Suratli e’lonlar',

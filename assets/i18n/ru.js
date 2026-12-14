@@ -478,6 +478,7 @@ I18N.ru = {
     'filter.rooms.2': '2 комнаты',
     'filter.rooms.3': '3 комнаты',
     'filter.rooms.4': '4 комнаты',
+    'filter.rooms.5plus': '5+ комнат',
     'filter.photo.label': 'Фото:',
     'filter.photo.withPhoto': 'С фото',
     'filter.photo.aria': 'Только с фото',
