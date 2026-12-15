@@ -284,15 +284,17 @@ html.mini-app.create-flow-immersive.mini-app-has-tabbar .form-error-banner {
 .group-size-people {
   display: flex;
   align-items: flex-start;
-  gap: 8px;
+  justify-content: space-between;
+  gap: 6px;
+  width: 100%;
 }
 .group-size-seat {
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 4px;
-  width: 48px;
-  flex: 0 0 auto;
+  width: 40px;
+  flex: 0 0 40px;
 }
 .group-size-you {
   color: #86efac;
@@ -303,8 +305,8 @@ html.mini-app.create-flow-immersive.mini-app-has-tabbar .form-error-banner {
 .group-size-person {
   appearance: none;
   box-sizing: border-box;
-  width: 48px;
-  height: 48px;
+  width: 40px;
+  height: 40px;
   padding: 0;
   border-radius: 50%;
   border: 1.5px solid #22c55e;
@@ -316,7 +318,7 @@ html.mini-app.create-flow-immersive.mini-app-has-tabbar .form-error-banner {
   flex: 0 0 auto;
   cursor: pointer;
 }
-.group-size-person svg { width: 24px; height: 24px; display: block; }
+.group-size-person svg { width: 20px; height: 20px; display: block; }
 .group-size-person.is-you {
   cursor: default;
 }
@@ -454,6 +456,7 @@ html.mini-app body:has(.listing-type-row) .gathering-type-spark svg {
 .panel { gap: 12px; }
 .field { gap: 6px; }
 .progress { margin-bottom: 10px; }
+html.mini-app body:has(#listing-address) .progress { margin-bottom: 22px; }
 #listing-description { min-height: clamp(120px, 22dvh, 180px); }
 .address-map-preview { max-height: clamp(160px, 28dvh, 240px); }
 
@@ -492,6 +495,7 @@ html.mini-app body:has(.panel.active[data-step="1"]) .panel.active {
 .who-block {
   margin: 0;
   padding: 16px;
+  gap: 14px;
   border: 1px solid var(--stroke);
   border-radius: 18px;
   background: color-mix(in srgb, var(--fg) 6%, transparent);
