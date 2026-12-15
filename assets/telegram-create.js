@@ -2207,11 +2207,20 @@ function bindAddressAutocomplete() {
   });
 }
 
+function groupBudgetTotalText(lang = UyDosh.getLang()) {
+  const low = Math.min(state.form.priceMin, state.form.priceMax);
+  const high = Math.max(state.form.priceMin, state.form.priceMax);
+  const size = state.form.groupSizeTarget;
+  return UyDosh.t('create.housing.budgetTotal', lang)
+    .replace('{min}', String(low * size))
+    .replace('{max}', String(high * size));
+}
+
 function renderStep1(lang) {
   const singlePrice = !isDemandSideType();
   const priceField = fieldErrorAttrs('price');
   const budgetNote = isDemandSideType()
-    ? `<p class="housing-budget-total">${UyDosh.escapeHtml(UyDosh.t('create.housing.budgetTotal', lang).replace('{min}', String(Math.min(state.form.priceMin, state.form.priceMax) * state.form.groupSizeTarget)).replace('{max}', String(Math.max(state.form.priceMin, state.form.priceMax) * state.form.groupSizeTarget)))}</p>`
+    ? `<p class="housing-budget-total">${UyDosh.escapeHtml(groupBudgetTotalText(lang))}</p>`
     : '';
   const priceBlock = singlePrice
     ? `
@@ -2264,7 +2273,7 @@ function roomsFieldHtml(lang) {
     return `<button type="button" class="room-count-option${pressed ? ' is-active' : ''}" data-rooms="${choice}" data-haptic="selection" aria-pressed="${pressed ? 'true' : 'false'}">${choice === 5 ? '5+' : choice}</button>`;
   }).join('');
   return `
-      <div class="field">
+      <div class="field who-block">
         <div class="field-label">${UyDosh.escapeHtml(label)}</div>
         <div class="room-count-options" role="group" aria-label="${UyDosh.escapeHtml(label)}">${options}</div>
       </div>`;
@@ -2285,11 +2294,11 @@ function renderSetupStep(lang) {
   return `
     <section class="panel active" data-step="2">
       ${hasGroupApartment() ? roomsFieldHtml(lang) : ''}
-      <div class="field">
+      <div class="field who-block">
         <div class="field-label">${UyDosh.escapeHtml(UyDosh.t('create.amenities', lang))}</div>
         <div class="amenity-grid">${amenityChips}</div>
       </div>
-      <div class="field">
+      <div class="field who-block">
         <div class="field-label">${UyDosh.escapeHtml(UyDosh.t('create.moveInDate', lang))}</div>
         <div class="date-field-wrap">
           <input
@@ -2305,7 +2314,7 @@ function renderSetupStep(lang) {
         </div>
       </div>
       ${!isDemandSideType() ? `
-      <div class="toggle-row">
+      <div class="toggle-row who-block">
         <span class="toggle-row-label">${UyDosh.escapeHtml(UyDosh.t('create.privateRoom', lang))}</span>
         <button
           type="button"
@@ -3594,6 +3603,8 @@ function bindStepEvents() {
     const field = priceMinInput?.closest('.field');
     const valueEl = field?.querySelector('.price-value');
     if (valueEl) valueEl.textContent = `$${state.form.priceMin} – $${state.form.priceMax}`;
+    const totalEl = field?.querySelector('.housing-budget-total');
+    if (totalEl) totalEl.textContent = groupBudgetTotalText();
     return field;
   }
   function setRangeProgress(input, value) {
@@ -4186,6 +4197,19 @@ function closeCreateFlow() {
     : UyDosh.MINI_APP_FEED_PATH;
 }
 
+function alignWizardClose() {
+  const closeBtn = document.getElementById('wizard-close');
+  if (!closeBtn || closeBtn.hidden) return;
+  const header = document.querySelector('.wizard-header');
+  const title = document.getElementById('step-title');
+  if (!header || header.hidden || !title || !title.offsetHeight) {
+    closeBtn.style.top = '';
+    return;
+  }
+  const titleTop = title.getBoundingClientRect().top + window.scrollY;
+  closeBtn.style.top = `${titleTop + (title.offsetHeight - closeBtn.offsetHeight) / 2}px`;
+}
+
 function syncCreateFlowChrome() {
   const immersive = pastOpeningCreateScreen()
     && formRoot.hidden === false
@@ -4196,6 +4220,7 @@ function syncCreateFlowChrome() {
     closeBtn.hidden = !immersive;
     closeBtn.setAttribute('aria-label', UyDosh.t('create.close', UyDosh.getLang()));
   }
+  alignWizardClose();
 }
 
 function onOpeningCards() {
@@ -4370,6 +4395,7 @@ async function boot() {
   });
 
   document.getElementById('wizard-close')?.addEventListener('click', closeCreateFlow);
+  window.addEventListener('resize', alignWizardClose);
 
   const webApp = tg();
   hideTelegramMainButton();

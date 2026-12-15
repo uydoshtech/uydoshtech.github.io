@@ -216,7 +216,8 @@ html.mini-app body:has(.housing-options) .listing-type-field { margin-bottom: 0;
    Only the fields below them sit in the middle. A resolved pin removes
    [hidden] from the map and the address fields return under the title. */
 html.mini-app body:has(#address-map-preview[hidden]) .wrap,
-html.mini-app body:has(.panel.active[data-step="1"]) .wrap {
+html.mini-app body:has(.panel.active[data-step="1"]) .wrap,
+html.mini-app body:has(.panel.active[data-step="2"]) .wrap {
   display: flex;
   flex-direction: column;
   box-sizing: border-box;
@@ -228,7 +229,8 @@ html.mini-app body:has(.panel.active[data-step="1"]) .wrap {
   );
 }
 html.mini-app body:has(#address-map-preview[hidden]) #form-root,
-html.mini-app body:has(.panel.active[data-step="1"]) #form-root {
+html.mini-app body:has(.panel.active[data-step="1"]) #form-root,
+html.mini-app body:has(.panel.active[data-step="2"]) #form-root {
   flex: 1;
   display: flex;
   flex-direction: column;
@@ -236,11 +238,13 @@ html.mini-app body:has(.panel.active[data-step="1"]) #form-root {
   min-height: 0;
 }
 html.mini-app body:has(#address-map-preview[hidden]) .wizard-header,
-html.mini-app body:has(.panel.active[data-step="1"]) .wizard-header {
+html.mini-app body:has(.panel.active[data-step="1"]) .wizard-header,
+html.mini-app body:has(.panel.active[data-step="2"]) .wizard-header {
   flex: 0 0 auto;
 }
 html.mini-app body:has(#address-map-preview[hidden]) #step-panels,
-html.mini-app body:has(.panel.active[data-step="1"]) #step-panels {
+html.mini-app body:has(.panel.active[data-step="1"]) #step-panels,
+html.mini-app body:has(.panel.active[data-step="2"]) #step-panels {
   flex: 1;
   display: flex;
   flex-direction: column;
@@ -489,7 +493,8 @@ html.mini-app body:has(#listing-address) .progress { margin-bottom: 22px; }
   width: 16px;
   height: 16px;
 }
-html.mini-app body:has(.panel.active[data-step="1"]) .panel.active {
+html.mini-app body:has(.panel.active[data-step="1"]) .panel.active,
+html.mini-app body:has(.panel.active[data-step="2"]) .panel.active {
   gap: 16px;
 }
 .who-block {
@@ -859,10 +864,10 @@ input[type="range"]::-moz-range-thumb {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 12px 14px;
+  padding: 16px;
   border: 1px solid var(--stroke);
-  border-radius: 14px;
-  background: rgba(127, 127, 127, 0.06);
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--fg) 6%, transparent);
 }
 .toggle-row-label {
   flex: 1;
