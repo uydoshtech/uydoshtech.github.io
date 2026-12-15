@@ -365,7 +365,7 @@ function groupSizeFieldHtml(lang) {
       : 'create.groupSizeSeeking.many';
   const caption = UyDosh.t(captionKey, lang).replace('{count}', String(seeking));
   return `
-      <div class="field${fieldErrorAttrs('groupSize').className}" data-validation-anchor="groupSize">
+        <div class="field who-block${fieldErrorAttrs('groupSize').className}" data-validation-anchor="groupSize">
         <div class="field-label">${UyDosh.escapeHtml(UyDosh.t('create.groupSize', lang))}</div>
         <div class="group-size-people" role="group" aria-label="${UyDosh.escapeHtml(UyDosh.t('create.groupSize', lang))}">${seats}</div>
         <p class="group-size-seeking">${UyDosh.escapeHtml(caption)}</p>
@@ -459,9 +459,9 @@ function listingTypeLabel(typeId, lang) {
  * reads better than a bare letter.
  */
 function genderLabel(gender, lang) {
-  return gender === 2
-    ? UyDosh.t('create.genderFemale', lang)
-    : UyDosh.t('create.genderMale', lang);
+  if (Number(gender) === GENDER_FEMALE) return UyDosh.t('create.genderFemale', lang);
+  if (Number(gender) === GENDER_MALE) return UyDosh.t('create.genderMale', lang);
+  return UyDosh.t('create.genderAny', lang);
 }
 
 /** Pre-fill title with preset hashtag; preserves manual edits like mobile create flow. */
@@ -533,7 +533,10 @@ function hydrateFormFromListing(listing) {
   const p = Number(listing.price);
   if (Number.isFinite(p) && p > 0) state.form.price = p;
 
-  state.form.gender = Number(listing.gender) || 1;
+  const storedGender = Number(listing.gender);
+  state.form.gender = storedGender === 0 || storedGender === 1 || storedGender === 2
+    ? storedGender
+    : 1;
   const groupSize = Number(listing.group_size_target);
   state.form.groupSizeTarget = isValidGroupSize(groupSize) ? groupSize : 3;
   state.form.amenityIds = new Set(
@@ -735,6 +738,9 @@ function listingTypeReviewBadgeHtml(lang) {
 }
 
 function genderReviewBadgeHtml(lang) {
+  if (Number(state.form.gender) === GENDER_ANY) {
+    return `<span class="badge badge-gender">${UyDosh.iconGenderAny()}${UyDosh.escapeHtml(UyDosh.t('create.genderAny', lang))}</span>`;
+  }
   return UyDosh.genderBadgeHtml({ gender: state.form.gender }, lang);
 }
 
@@ -2204,15 +2210,18 @@ function bindAddressAutocomplete() {
 function renderStep1(lang) {
   const singlePrice = !isDemandSideType();
   const priceField = fieldErrorAttrs('price');
+  const budgetNote = isDemandSideType()
+    ? `<p class="housing-budget-total">${UyDosh.escapeHtml(UyDosh.t('create.housing.budgetTotal', lang).replace('{min}', String(Math.min(state.form.priceMin, state.form.priceMax) * state.form.groupSizeTarget)).replace('{max}', String(Math.max(state.form.priceMin, state.form.priceMax) * state.form.groupSizeTarget)))}</p>`
+    : '';
   const priceBlock = singlePrice
     ? `
-      <div class="field${priceField.className}" data-validation-anchor="price">
+      <div class="field who-block${priceField.className}" data-validation-anchor="price">
         <div class="field-label">${UyDosh.escapeHtml(UyDosh.t('create.price', lang))}</div>
         <div class="price-value">$${state.form.price}</div>
         <input type="range" min="${PRICE_MIN}" max="${PRICE_MAX}" step="5" value="${state.form.price}" ${rangeProgressStyle(state.form.price, PRICE_MIN, PRICE_MAX)} data-price-single />
       </div>`
     : `
-      <div class="field${priceField.className}" data-validation-anchor="price">
+      <div class="field who-block${priceField.className}" data-validation-anchor="price">
         <div class="field-label">${UyDosh.escapeHtml(UyDosh.t('create.priceRange', lang))}</div>
         <div class="price-value">$${state.form.priceMin} – $${state.form.priceMax}</div>
         <div class="price-row">
@@ -2225,25 +2234,25 @@ function renderStep1(lang) {
             <input type="range" min="${PRICE_MIN}" max="${PRICE_MAX}" step="5" value="${state.form.priceMax}" ${rangeProgressStyle(state.form.priceMax, PRICE_MIN, PRICE_MAX)} data-price-max />
           </div>
         </div>
+        ${budgetNote}
       </div>`;
 
   const genderField = fieldErrorAttrs('gender');
-  const genderChips = [1, 2].map((g) => UyDosh.chipButtonHtml({
+  const genderChips = [GENDER_MALE, GENDER_FEMALE, GENDER_ANY].map((g) => UyDosh.chipButtonHtml({
     className: 'chip gender-chip',
     attrs: { 'data-gender': g },
-    pressed: state.form.gender === g,
-    icon: UyDosh.filterGenderIcon(g, { pressed: false }),
+    pressed: Number(state.form.gender) === g,
+    icon: g === GENDER_ANY ? UyDosh.iconGenderAny() : UyDosh.filterGenderIcon(g, { pressed: false }),
     label: genderLabel(g, lang),
   })).join('');
 
   return `
     <section class="panel active" data-step="1">
       ${priceBlock}
-      <div class="field${genderField.className}" data-validation-anchor="gender">
+      <div class="field who-block${genderField.className}" data-validation-anchor="gender">
         <div class="field-label">${UyDosh.escapeHtml(UyDosh.t('create.gender', lang))}</div>
         <div class="chips">${genderChips}</div>
       </div>
-      ${isDemandSideType() ? `<p class="housing-budget-total">${UyDosh.escapeHtml(UyDosh.t('create.housing.budgetTotal', lang).replace('{min}', String(Math.min(state.form.priceMin, state.form.priceMax) * state.form.groupSizeTarget)).replace('{max}', String(Math.max(state.form.priceMin, state.form.priceMax) * state.form.groupSizeTarget)))}</p>` : ''}
       ${isHousingGroupForm() ? groupSizeFieldHtml(lang) : ''}
     </section>`;
 }
@@ -3622,7 +3631,9 @@ function bindStepEvents() {
   stepPanelsEl.querySelectorAll('[data-gender]').forEach((btn) => {
     btn.addEventListener('click', () => {
       state.form.gender = Number(btn.getAttribute('data-gender'));
-      if (state.form.gender) showFormError('');
+      if (state.form.gender === GENDER_ANY || state.form.gender === GENDER_MALE || state.form.gender === GENDER_FEMALE) {
+        showFormError('');
+      }
       updateDefaultTitle();
       renderStep();
     });
@@ -3812,7 +3823,7 @@ function validateStep(step) {
     }
   }
   if (step === 1) {
-    if (!state.form.gender) {
+    if (state.form.gender !== GENDER_ANY && state.form.gender !== GENDER_MALE && state.form.gender !== GENDER_FEMALE) {
       return {
         message: UyDosh.t('create.errorGenderRequired', lang),
         anchor: 'gender',

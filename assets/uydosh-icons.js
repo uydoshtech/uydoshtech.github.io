@@ -782,12 +782,12 @@ function descriptionTemplateText(listingTypeId, gender, lang = getLang()) {
 /** Default listing title hashtag; mirrors mobile [ListingUtils.presetListingTitleL10nKey]. */
 function presetListingTitleText(listingTypeId, gender, lang = getLang()) {
   const typeId = Number(listingTypeId);
-  const g = Number(gender) === 2 ? 2 : 1;
+  const g = Number(gender);
   if (typeId === 3) return t('create.presetTitle.groupForming', lang);
   if (typeId === 2) {
-    return g === 2
-      ? t('create.presetTitle.femaleRoommate', lang)
-      : t('create.presetTitle.maleRoommate', lang);
+    if (g === 2) return t('create.presetTitle.femaleRoommate', lang);
+    if (g === 0) return t('create.presetTitle.anyRoommate', lang);
+    return t('create.presetTitle.maleRoommate', lang);
   }
   return g === 2
     ? t('create.presetTitle.femaleRoom', lang)

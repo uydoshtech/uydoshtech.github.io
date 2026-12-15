@@ -486,6 +486,28 @@ html.mini-app body:has(.listing-type-row) .gathering-type-spark svg {
   width: 16px;
   height: 16px;
 }
+html.mini-app body:has(.panel.active[data-step="1"]) .panel.active {
+  gap: 16px;
+}
+.who-block {
+  margin: 0;
+  padding: 16px;
+  border: 1px solid var(--stroke);
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--fg) 6%, transparent);
+}
+.who-block .chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.who-block .gender-chip {
+  flex: 1 1 0;
+  justify-content: center;
+  min-width: 0;
+  font-size: 14px;
+  padding: 10px 8px;
+}
 select, input[type="text"], input[type="number"], input[type="date"], input[type="tel"], textarea {
   width: 100%;
   border: 1px solid var(--stroke);
