@@ -531,6 +531,21 @@ html.mini-app body:has(.panel.active[data-step="2"]) .panel.active {
   font-size: 14px;
   padding: 10px 8px;
 }
+/* Selected outline follows the glyph (GENDER_COLORS / iconGenderAny in
+   uydosh-badges.js) instead of the shared brand-blue chip border. Labels
+   stay foreground; only the frame and wash pick up the icon color. */
+.who-block .gender-chip[data-gender="1"][aria-pressed="true"] {
+  border-color: #2196F3;
+  background: color-mix(in srgb, #2196F3 12%, transparent);
+}
+.who-block .gender-chip[data-gender="2"][aria-pressed="true"] {
+  border-color: #C45A7C;
+  background: color-mix(in srgb, #C45A7C 12%, transparent);
+}
+.who-block .gender-chip[data-gender="0"][aria-pressed="true"] {
+  border-color: var(--fg);
+  background: color-mix(in srgb, var(--fg) 8%, transparent);
+}
 select, input[type="text"], input[type="number"], input[type="date"], input[type="tel"], textarea {
   width: 100%;
   border: 1px solid var(--stroke);

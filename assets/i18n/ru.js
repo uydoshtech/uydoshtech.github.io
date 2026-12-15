@@ -556,7 +556,7 @@ I18N.ru = {
     'create.nearbyStationRemove': 'Убрать',
     'create.walkMinutes': '{count} мин пешком',
     'create.price': 'Цена',
-    'create.priceRange': 'Бюджет',
+    'create.priceRange': 'Бюджет на человека',
     'create.gender': 'Для кого',
     'create.genderAny': 'Неважно',
     'create.genderMale': 'Парень',
