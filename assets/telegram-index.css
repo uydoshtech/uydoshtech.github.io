@@ -464,9 +464,9 @@ html.mini-app .view-tabs + .feed-sticky {
   --gender-switch-pad: 3px;
   position: relative;
   display: inline-flex;
-  flex: 1 1 auto;
-  min-width: 0;
-  max-width: 230px;
+  flex: 0 0 auto;
+  width: max-content;
+  max-width: 100%;
   padding: var(--gender-switch-pad);
   border-radius: 999px;
   border: 1px solid var(--stroke);
@@ -475,41 +475,16 @@ html.mini-app .view-tabs + .feed-sticky {
   overflow: hidden;
 }
 .gender-switch-thumb {
-  position: absolute;
-  top: var(--gender-switch-pad);
-  bottom: var(--gender-switch-pad);
-  left: var(--gender-switch-pad);
-  width: calc((100% - var(--gender-switch-pad) * 2) / 2);
-  border-radius: 999px;
-  background: transparent;
-  border: 2px solid var(--brand);
-  box-shadow: none;
-  opacity: 0;
-  transition: transform 220ms cubic-bezier(0.4, 0, 0.2, 1), border-color 220ms ease, opacity 160ms ease;
-  pointer-events: none;
-  z-index: 0;
-}
-.gender-switch[data-selected="1"] .gender-switch-thumb,
-.gender-switch[data-selected="2"] .gender-switch-thumb {
-  opacity: 1;
-}
-.gender-switch[data-selected="1"] .gender-switch-thumb {
-  transform: translateX(0);
-  border-color: #2196F3;
-}
-.gender-switch[data-selected="2"] .gender-switch-thumb {
-  transform: translateX(100%);
-  border-color: #C45A7C;
+  display: none;
 }
 .gender-switch-segment {
   appearance: none;
   position: relative;
   z-index: 1;
-  flex: 1 1 0;
+  flex: 0 0 auto;
   width: auto;
   min-width: 0;
-  max-width: 108px;
-  border: 0;
+  border: 2px solid transparent;
   background: transparent;
   border-radius: 999px;
   color: var(--muted);
@@ -518,7 +493,7 @@ html.mini-app .view-tabs + .feed-sticky {
   align-items: center;
   justify-content: center;
   gap: 3px;
-  padding: 5px 4px;
+  padding: 4px 10px;
   font-size: 12px;
   font-weight: 600;
   line-height: 1;
@@ -555,9 +530,11 @@ html.mini-app .view-tabs + .feed-sticky {
 }
 .gender-switch[data-selected="1"] .gender-switch-segment[aria-pressed="true"] {
   color: #2196F3;
+  border-color: #2196F3;
 }
 .gender-switch[data-selected="2"] .gender-switch-segment[aria-pressed="true"] {
   color: #C45A7C;
+  border-color: #C45A7C;
 }
 .chip-photo[aria-pressed="true"] {
   color: var(--fg);

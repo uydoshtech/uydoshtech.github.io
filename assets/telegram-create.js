@@ -261,7 +261,7 @@ const state = {
     moveInDate: '',
     privateRoom: false,
     roomsNumber: null,
-    groupSizeTarget: 3,
+    groupSizeTarget: 2,
     housingStatus: null,
     chooseHousing: false,
     openingChoice: null,
@@ -538,7 +538,7 @@ function hydrateFormFromListing(listing) {
     ? storedGender
     : 1;
   const groupSize = Number(listing.group_size_target);
-  state.form.groupSizeTarget = isValidGroupSize(groupSize) ? groupSize : 3;
+  state.form.groupSizeTarget = isValidGroupSize(groupSize) ? groupSize : GROUP_SIZE_MIN;
   state.form.amenityIds = new Set(
     (Array.isArray(listing.amenities) ? listing.amenities : []).map((a) => Number(a.id)),
   );
