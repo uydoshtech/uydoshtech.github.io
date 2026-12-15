@@ -160,7 +160,7 @@ html.mini-app header.uydosh-mini-app-header .nav-menu {
 .listing-type-chevron svg { width: 18px; height: 18px; display: block; }
 .listing-type-field > .housing-question {
   display: block;
-  margin: 28px 44px 0 0;
+  margin: 0;
   color: var(--fg);
   font-size: 22px;
   font-weight: 700;
@@ -190,7 +190,49 @@ html.mini-app header.uydosh-mini-app-header .nav-menu {
 .housing-option .listing-type-description { font-size: 17px; line-height: 1.4; }
 .housing-option--with .housing-option-icon { color: #22c55e; }
 .housing-option--without .housing-option-icon { color: #FF9800; }
+html.mini-app body:has(.housing-options) header.uydosh-mini-app-header { display: none; }
+html.mini-app body:has(.housing-options) .wrap {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  padding-bottom: 0;
+  min-height: calc(
+    100dvh
+    - var(--uydosh-fixed-footer-height, 0px)
+    - max(env(safe-area-inset-bottom, 0px), var(--uydosh-tg-inset-bottom, 0px))
+  );
+}
+html.mini-app body:has(.housing-options) #form-root,
+html.mini-app body:has(.housing-options) #step-panels,
+html.mini-app body:has(.housing-options) .panel.active {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 0;
+}
 html.mini-app body:has(.housing-options) .listing-type-field { margin-bottom: 0; gap: 20px; }
+/* Empty address step: title, progress, field and hint sit in the middle.
+   A resolved pin removes [hidden] from the map and this block returns to the top. */
+html.mini-app body:has(#address-map-preview[hidden]) header.uydosh-mini-app-header { display: none; }
+html.mini-app body:has(#address-map-preview[hidden]) .wrap {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  padding-bottom: 0;
+  min-height: calc(
+    100dvh
+    - var(--uydosh-fixed-footer-height, 0px)
+    - max(env(safe-area-inset-bottom, 0px), var(--uydosh-tg-inset-bottom, 0px))
+  );
+}
+html.mini-app body:has(#address-map-preview[hidden]) #form-root {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 0;
+}
 .wizard-close {
   position: fixed;
   z-index: 95;
