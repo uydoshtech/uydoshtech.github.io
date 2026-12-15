@@ -554,7 +554,7 @@ I18N.en = {
     'create.nearbyStationRemove': 'Remove',
     'create.walkMinutes': '{count} min walk',
     'create.price': 'Price',
-    'create.priceRange': 'Budget',
+    'create.priceRange': 'Budget per person',
     'create.gender': 'For',
     'create.genderAny': 'Anyone',
     'create.genderMale': 'Guy',

@@ -555,7 +555,7 @@ I18N.uz = {
     'create.nearbyStationRemove': 'Olib taşlaş',
     'create.walkMinutes': '{count} daq. piyoda',
     'create.price': 'Narx',
-    'create.priceRange': 'Byudjet',
+    'create.priceRange': 'Har bir kishi byudjeti',
     'create.gender': 'Kim uçun',
     'create.genderAny': 'Farqi yo‘q',
     'create.genderMale': 'Yigit',
