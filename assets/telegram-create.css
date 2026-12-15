@@ -159,6 +159,8 @@ html.mini-app header.uydosh-mini-app-header .nav-menu {
 }
 .listing-type-chevron svg { width: 18px; height: 18px; display: block; }
 .listing-type-field > .housing-question {
+  display: block;
+  margin: 28px 44px 0 0;
   color: var(--fg);
   font-size: 22px;
   font-weight: 700;
@@ -169,64 +171,58 @@ html.mini-app header.uydosh-mini-app-header .nav-menu {
   flex-direction: column;
   align-items: stretch;
   gap: 8px;
-  padding: 16px;
+  padding: 16px 18px;
 }
 .wizard-header[hidden] { display: none; }
+.housing-option-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
 .housing-option-icon {
   width: 28px;
   height: 28px;
   display: inline-flex;
+  flex: 0 0 auto;
 }
 .housing-option-icon svg { width: 28px; height: 28px; display: block; }
 .housing-option .listing-type-label { font-size: 22px; }
-.housing-option-foot {
-  display: flex;
+.housing-option .listing-type-description { font-size: 17px; line-height: 1.4; }
+.housing-option--with .housing-option-icon { color: #22c55e; }
+.housing-option--without .housing-option-icon { color: #FF9800; }
+html.mini-app body:has(.housing-options) .listing-type-field { margin-bottom: 0; gap: 20px; }
+.wizard-close {
+  position: fixed;
+  z-index: 95;
+  top: calc(8px + max(env(safe-area-inset-top, 0px), var(--uydosh-tg-inset-top, 0px)));
+  right: 8px;
+  width: 40px;
+  height: 40px;
+  display: inline-flex;
   align-items: center;
-  gap: 12px;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--fg);
+  cursor: pointer;
 }
-.housing-option .listing-type-description { flex: 1; font-size: 17px; line-height: 1.4; }
-.housing-option--with .housing-option-icon,
-.housing-option--with .listing-type-chevron { color: #22c55e; }
-.housing-option--without .housing-option-icon,
-.housing-option--without .listing-type-chevron { color: #FF9800; }
-/* Apartment question only: the two cards split the viewport under the question. */
-html.mini-app body:has(.housing-options) .wrap {
-  display: flex;
-  flex-direction: column;
-  box-sizing: border-box;
-  min-height: calc(
-    100dvh
-    - var(--uydosh-fixed-footer-height, 0px)
-    - max(env(safe-area-inset-bottom, 0px), var(--uydosh-tg-inset-bottom, 0px))
+.wizard-close svg { width: 22px; height: 22px; display: block; }
+.wizard-close[hidden] { display: none !important; }
+html.mini-app.create-flow-immersive .mini-app-tabbar { display: none !important; }
+html.mini-app.create-flow-immersive.mini-app-has-tabbar {
+  --uydosh-fixed-footer-height: calc(var(--wizard-footer-height) + 12px);
+}
+html.mini-app.create-flow-immersive.mini-app-has-tabbar .wizard-footer {
+  bottom: 0;
+  padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+}
+html.mini-app.create-flow-immersive.mini-app-has-tabbar .form-error-banner {
+  bottom: calc(
+    var(--wizard-footer-height) + 8px
+    + max(env(safe-area-inset-bottom, 0px), var(--uydosh-tg-inset-bottom, 0px))
   );
-  padding-bottom: 12px;
-}
-html.mini-app body:has(.housing-options) #form-root,
-html.mini-app body:has(.housing-options) #step-panels,
-html.mini-app body:has(.housing-options) .panel.active,
-html.mini-app body:has(.housing-options) .listing-type-field,
-html.mini-app body:has(.housing-options) .housing-options {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-}
-html.mini-app body:has(.housing-options) .listing-type-field { margin-bottom: 0; gap: 28px; }
-html.mini-app body:has(.housing-options) .housing-option {
-  position: relative;
-  flex: 1 1 0;
-  min-height: 0;
-  padding-right: 48px;
-}
-html.mini-app body:has(.housing-options) .housing-option .listing-type-chevron {
-  position: absolute;
-  right: 16px;
-  top: 50%;
-  transform: translateY(-50%);
-}
-html.mini-app body:has(.housing-options) .housing-option .listing-type-chevron svg {
-  width: 26px;
-  height: 26px;
 }
 .housing-budget-total { margin: 0 0 12px; color: var(--muted); }
 .group-size-people {

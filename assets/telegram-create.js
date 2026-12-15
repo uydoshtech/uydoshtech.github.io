@@ -1840,12 +1840,11 @@ function housingAvailabilityHtml(lang) {
   const buttons = options.map(([status, tone, icon, titleKey, bodyKey]) => `
     <button type="button" class="listing-type-card housing-option ${tone}${state.form.housingStatus === status ? ' is-active' : ''}"
       data-housing-status="${status}" data-haptic="none" aria-pressed="${state.form.housingStatus === status}">
-      <span class="housing-option-icon" aria-hidden="true">${UyDosh.iconChrome(icon)}</span>
-      <span class="listing-type-label">${UyDosh.escapeHtml(UyDosh.t(titleKey, lang))}</span>
-      <span class="housing-option-foot">
-        <span class="listing-type-description">${UyDosh.escapeHtml(UyDosh.t(bodyKey, lang))}</span>
-        <span class="listing-type-chevron" aria-hidden="true">${UyDosh.iconChrome('chevronRight')}</span>
+      <span class="housing-option-head">
+        <span class="housing-option-icon" aria-hidden="true">${UyDosh.iconChrome(icon)}</span>
+        <span class="listing-type-label">${UyDosh.escapeHtml(UyDosh.t(titleKey, lang))}</span>
       </span>
+      <span class="listing-type-description">${UyDosh.escapeHtml(UyDosh.t(bodyKey, lang))}</span>
     </button>`).join('');
   return `
     <section class="panel active" data-step="0">
@@ -2674,6 +2673,7 @@ function renderStep() {
     'hidden',
     state.step === 0 && state.form.listingTypeId == null,
   );
+  syncCreateFlowChrome();
 
   let html = '';
   if (state.step === 0) html = renderStep0(lang);
@@ -4160,6 +4160,32 @@ async function startScanFlow(listingId) {
   });
 }
 
+function pastOpeningCreateScreen() {
+  return !((!state.step || state.step <= 0)
+    && state.form.listingTypeId == null
+    && !state.form.chooseHousing);
+}
+
+function closeCreateFlow() {
+  if (state.submitting) return;
+  haptic();
+  location.href = state.editingListingId
+    ? UyDosh.listingPageUrl(state.editingListingId)
+    : UyDosh.MINI_APP_FEED_PATH;
+}
+
+function syncCreateFlowChrome() {
+  const immersive = pastOpeningCreateScreen()
+    && formRoot.hidden === false
+    && successRoot.hidden !== false;
+  document.documentElement.classList.toggle('create-flow-immersive', immersive);
+  const closeBtn = document.getElementById('wizard-close');
+  if (closeBtn) {
+    closeBtn.hidden = !immersive;
+    closeBtn.setAttribute('aria-label', UyDosh.t('create.close', UyDosh.getLang()));
+  }
+}
+
 function onOpeningCards() {
   return (!state.step || state.step <= 0)
     && state.form.listingTypeId == null
@@ -4330,6 +4356,8 @@ async function boot() {
     if (state.submitting) return;
     goNext();
   });
+
+  document.getElementById('wizard-close')?.addEventListener('click', closeCreateFlow);
 
   const webApp = tg();
   hideTelegramMainButton();

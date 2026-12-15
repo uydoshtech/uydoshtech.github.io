@@ -575,6 +575,7 @@ I18N.en = {
     'create.addPhoto': 'Add photo',
     'create.next': 'Next',
     'create.back': 'Back',
+    'create.close': 'Close',
     'create.publish': 'Publish',
     'create.publishing': 'Publishing…',
     'create.success': 'Listing submitted!',

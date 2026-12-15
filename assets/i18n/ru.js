@@ -577,6 +577,7 @@ I18N.ru = {
     'create.addPhoto': 'Добавить фото',
     'create.next': 'Далее',
     'create.back': 'Назад',
+    'create.close': 'Закрыть',
     'create.publish': 'Опубликовать',
     'create.publishing': 'Публикация…',
     'create.success': 'Объявление отправлено!',

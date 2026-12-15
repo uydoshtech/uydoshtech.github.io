@@ -576,6 +576,7 @@ I18N.uz = {
     'create.addPhoto': 'Surat qöşiş',
     'create.next': 'Keyingi',
     'create.back': 'Orqaga',
+    'create.close': 'Yopish',
     'create.publish': 'Joylaş',
     'create.publishing': 'Joylanmoqda…',
     'create.success': 'E’lon yuborildi!',
