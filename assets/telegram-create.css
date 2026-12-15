@@ -233,6 +233,25 @@ html.mini-app body:has(#address-map-preview[hidden]) #form-root {
   justify-content: center;
   min-height: 0;
 }
+html.mini-app body:has(.panel.active[data-step="1"]) header.uydosh-mini-app-header { display: none; }
+html.mini-app body:has(.panel.active[data-step="1"]) .wrap {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  padding-bottom: 0;
+  min-height: calc(
+    100dvh
+    - var(--uydosh-fixed-footer-height, 0px)
+    - max(env(safe-area-inset-bottom, 0px), var(--uydosh-tg-inset-bottom, 0px))
+  );
+}
+html.mini-app body:has(.panel.active[data-step="1"]) #form-root {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 0;
+}
 .wizard-close {
   position: fixed;
   z-index: 95;
@@ -269,8 +288,22 @@ html.mini-app.create-flow-immersive.mini-app-has-tabbar .form-error-banner {
 .housing-budget-total { margin: 0 0 12px; color: var(--muted); }
 .group-size-people {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 8px;
+}
+.group-size-seat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  width: 48px;
+  flex: 0 0 auto;
+}
+.group-size-you {
+  color: #86efac;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
 }
 .group-size-person {
   appearance: none;

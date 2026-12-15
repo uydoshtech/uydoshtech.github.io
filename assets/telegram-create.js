@@ -345,6 +345,7 @@ function groupSizeFieldHtml(lang) {
     ? state.form.groupSizeTarget
     : GROUP_SIZE_MIN;
   const seeking = target - 1;
+  const youLabel = UyDosh.t('create.groupSizeYou', lang);
   const seats = Array.from({ length: GROUP_SIZE_MAX }, (_, index) => {
     const place = index + 1;
     const included = place <= target;
@@ -352,7 +353,7 @@ function groupSizeFieldHtml(lang) {
     const icon = UyDosh.iconChrome(isYou ? 'person' : 'personPlus');
     const tone = isYou ? 'is-you' : included ? 'is-open' : 'is-extra';
     if (place < GROUP_SIZE_MIN) {
-      return `<span class="group-size-person ${tone}" aria-hidden="true">${icon}</span>`;
+      return `<span class="group-size-seat"><span class="group-size-person ${tone}" aria-hidden="true">${icon}</span><span class="group-size-you">${UyDosh.escapeHtml(youLabel)}</span></span>`;
     }
     const label = UyDosh.t('create.groupSizePeople', lang).replace('{count}', String(place));
     return `<button type="button" class="group-size-person ${tone}${place === target ? ' is-selected' : ''}" data-group-size="${place}" data-haptic="selection" aria-pressed="${place === target ? 'true' : 'false'}" aria-label="${UyDosh.escapeHtml(label)}">${icon}</button>`;
