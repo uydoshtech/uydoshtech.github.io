@@ -713,7 +713,7 @@ window.CityRadarUI = (() => {
     paint(0);
     return face;
   }
-  function goingFaces(event, countFirst = false) {
+  function goingFaces(event) {
     const total = Math.max(0, Number(event.going_count) || 0);
     if (!total) return null;
     const preview = Array.isArray(event.going_preview) ? event.going_preview : [];
@@ -731,8 +731,7 @@ window.CityRadarUI = (() => {
       stack.append(more);
     }
     const count = node("span", goingText(total), "radar-going-faces-count");
-    if (countFirst) row.append(count, stack);
-    else row.append(stack, count);
+    row.append(count, stack);
     return row;
   }
   function goingButton(event, onChange) {
@@ -1116,9 +1115,9 @@ window.CityRadarUI = (() => {
     if (detail) {
       if (showGoing) {
         const attendance = node("div", null, "radar-attendance");
-        let faces = goingFaces(event, true);
+        let faces = goingFaces(event);
         const syncFaces = () => {
-          const next = goingFaces(event, true);
+          const next = goingFaces(event);
           if (faces && next) faces.replaceWith(next);
           else if (faces) faces.remove();
           else if (next) attendance.prepend(next);
