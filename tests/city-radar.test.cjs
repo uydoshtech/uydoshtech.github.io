@@ -661,3 +661,32 @@ test("gathering detail keeps participants and the group chat on the second tab",
   assert.equal(after.some((node) => node.textContent === "Групповой чат"), true);
   assert.equal(after.find((node) => String(node.className).split(/\s+/).includes("radar-event-chat")).href, "/telegram/chat.html?id=22");
 });
+
+test("event attendance puts the count before the faces", () => {
+  const context = {
+    document: {
+      createElement: (tag) => {
+        const el = new Element(tag);
+        el.style = {};
+        return el;
+      },
+    },
+    UyDosh: { getLang: () => "ru" },
+  };
+  context.window = context;
+  vm.createContext(context);
+  vm.runInContext(fs.readFileSync("assets/city-radar-ui.js", "utf8"), context);
+  const going = {
+    id: "1",
+    title: "Ночной квиз",
+    category: "board_games_and_social",
+    going_count: 3,
+    going_preview: [{ avatar_url: "https://example.com/a.jpg" }],
+  };
+  const rowOf = (card) => descendants(card).find((node) => String(node.className).split(/\s+/).includes("radar-going-faces"));
+  for (const detail of [false, true]) {
+    const row = rowOf(context.CityRadarUI.card(going, detail, { going: true }));
+    assert.deepEqual(row.children.map((node) => node.className), ["radar-going-faces-count", "radar-going-stack"]);
+    assert.equal(row.children[0].textContent, "Идут 3");
+  }
+});
