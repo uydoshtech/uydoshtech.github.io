@@ -1516,9 +1516,9 @@ async function mountSearchAreaMap() {
 
 function legacyLocationTabsHtml(lang) {
   const modeChips = [
+    { mode: LOCATION_MODE_DISTRICT, label: UyDosh.t('create.locationDistrict', lang), icon: `<span class="icon" aria-hidden="true">${UyDosh.iconChrome('districtBoundary')}</span>` },
     { mode: LOCATION_MODE_METRO, label: UyDosh.t('create.locationMetro', lang), icon: UyDosh.iconMetro() },
     { mode: LOCATION_MODE_RADIUS, label: UyDosh.t('create.locationRadius', lang), icon: `<span class="icon" aria-hidden="true">${UyDosh.iconChrome('foldedMap')}</span>` },
-    { mode: LOCATION_MODE_DISTRICT, label: UyDosh.t('create.locationDistrict', lang), icon: `<span class="icon" aria-hidden="true">${UyDosh.iconChrome('districtBoundary')}</span>` },
     { mode: LOCATION_MODE_UNIVERSITY, label: UyDosh.t('create.locationUniversity', lang), icon: `<span class="icon" aria-hidden="true">${UyDosh.iconChrome('graduationCap')}</span>` },
   ].map((opt) => {
     return UyDosh.chipButtonHtml({

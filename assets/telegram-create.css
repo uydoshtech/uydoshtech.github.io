@@ -166,12 +166,12 @@ html.mini-app header.uydosh-mini-app-header .nav-menu {
   font-weight: 700;
   line-height: 1.25;
 }
-.housing-options { gap: 12px; }
+.housing-options { gap: 16px; }
 .housing-option {
   flex-direction: column;
   align-items: stretch;
-  gap: 8px;
-  padding: 16px 18px;
+  gap: 16px;
+  padding: 22px 20px;
 }
 .wizard-header[hidden] { display: none; }
 .housing-option-head {
@@ -187,7 +187,7 @@ html.mini-app header.uydosh-mini-app-header .nav-menu {
 }
 .housing-option-icon svg { width: 28px; height: 28px; display: block; }
 .housing-option .listing-type-label { font-size: 22px; }
-.housing-option .listing-type-description { font-size: 17px; line-height: 1.4; }
+.housing-option .listing-type-description { font-size: 17px; line-height: 1.5; }
 .housing-option--with .housing-option-icon { color: #22c55e; }
 .housing-option--without .housing-option-icon { color: #FF9800; }
 html.mini-app body:has(.housing-options) header.uydosh-mini-app-header { display: none; }
@@ -526,7 +526,7 @@ html.mini-app body:has(.panel.active[data-step="2"]) .panel.active {
   font-size: 14px;
   padding: 10px 8px;
 }
-select, input[type="text"], input[type="number"], input[type="date"], input[type="tel"], textarea {
+select, input[type="text"], input[type="search"], input[type="number"], input[type="date"], input[type="tel"], textarea {
   width: 100%;
   border: 1px solid var(--stroke);
   background: rgba(127, 127, 127, 0.08);
@@ -535,6 +535,20 @@ select, input[type="text"], input[type="number"], input[type="date"], input[type
   padding: 11px 12px;
   font: inherit;
   font-size: 15px;
+}
+input[type="search"] {
+  -webkit-appearance: none;
+  appearance: none;
+  min-height: 48px;
+  padding: 12px 14px;
+  font-size: 16px;
+}
+input[type="search"]::-webkit-search-decoration,
+input[type="search"]::-webkit-search-results-button {
+  -webkit-appearance: none;
+}
+input[type="search"]::-webkit-search-cancel-button {
+  -webkit-appearance: searchfield-cancel-button;
 }
 textarea { min-height: 180px; resize: vertical; }
 /*
