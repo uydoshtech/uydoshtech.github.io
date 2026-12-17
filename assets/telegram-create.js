@@ -112,7 +112,7 @@ const STATIC_LOCATIONS = [
   { id: 9, name_uz: 'Yunusobod Tumani', name_ru: 'Юнусабадский район', name_en: 'Yunusabad District', short_name_uz: 'Yunusobod', short_name_ru: 'Юнусабад', short_name_en: 'Yunusabad', latitude: 41.3666, longitude: 69.2922 },
   { id: 10, name_uz: 'Yakkasaroy Tumani', name_ru: 'Яккасарайский район', name_en: 'Yakkasaray District', short_name_uz: 'Yakkasaroy', short_name_ru: 'Яккасарай', short_name_en: 'Yakkasaray', latitude: 41.2807, longitude: 69.2557 },
   { id: 11, name_uz: 'Yaşnobod Tumani', name_ru: 'Яшнабадский район', name_en: 'Yashnabad District', short_name_uz: 'Yaşnobod', short_name_ru: 'Яшнабад', short_name_en: 'Yashnabad', latitude: 41.2832, longitude: 69.3339 },
-  { id: 12, name_uz: 'Yangi Hayot Tumani', name_ru: 'Янгихаётский район', name_en: 'Yangihayot District', short_name_uz: 'Yangi Hayot', short_name_ru: 'Янгихаёт', short_name_en: 'Yangihayot', latitude: 41.0655, longitude: 69.4457 },
+  { id: 12, name_uz: 'Yangi Hayot Tumani', name_ru: 'Янгихаётский район', name_en: 'Yangihayot District', short_name_uz: 'Yangi Hayot', short_name_ru: 'Янгихаёт', short_name_en: 'Yangihayot', latitude: 41.19, longitude: 69.22 },
 ];
 
 const loadingEl = document.getElementById('loading');
