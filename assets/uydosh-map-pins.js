@@ -1019,6 +1019,18 @@ function bindDetailContactBar(container, { listingId, prefillText, onOpen, onCal
   const telegramBtn = container?.querySelector('[data-detail-contact-telegram]');
   telegramBtn?.addEventListener('click', () => {
     const handle = telegramBtn.getAttribute('data-telegram-username');
+    if (listingId && isMiniApp()) {
+      // Start before switching apps. Keep the request alive while Telegram hides the webview.
+      try {
+        const token = getSessionToken();
+        const headers = { 'Content-Type': 'application/json' };
+        if (token) headers.Authorization = 'Bearer ' + token;
+        void fetch(API_BASE + '/listings/' + encodeURIComponent(listingId) + '/telegram-click', {
+          method: 'POST', keepalive: true, headers,
+          body: JSON.stringify({ eventId: crypto.randomUUID(), platform: 'web' }),
+        }).catch(() => {});
+      } catch { /* Analytics must never prevent opening the chat. */ }
+    }
     if (!openTelegramContact(handle, prefillText)) return;
     if (typeof onOpen === 'function') onOpen(handle);
     else if (listingId != null) {

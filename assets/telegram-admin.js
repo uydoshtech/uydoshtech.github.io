@@ -35,3 +35,51 @@ for (const toggle of document.querySelectorAll("[data-admin-category-toggle]")) 
   });
 }
 UyDosh.ensureTelegramMiniAppSession();
+
+const clicks = document.getElementById("telegram-clicks");
+if (clicks) {
+  const stats = clicks.querySelector(".click-stats");
+  const log = clicks.querySelector(".click-log");
+  const load = clicks.querySelector(".click-load");
+  const clock = new Intl.DateTimeFormat("ru-RU", {
+    timeZone: "Asia/Tashkent", dateStyle: "short", timeStyle: "medium",
+  });
+  let before;
+  async function showClicks(reset) {
+    if (load.disabled) return;
+    load.disabled = true;
+    if (reset) {
+      before = undefined;
+      log.replaceChildren();
+    }
+    stats.textContent = "Загрузка…";
+    try {
+      if (!await UyDosh.ensureTelegramMiniAppSession()) throw new Error();
+      const { summary, items, more } = await fetchJsonAuth("/admin/telegram-clicks", { params: { before } });
+      stats.textContent = `Всего нажатий — ${summary.total} · Пользователей — ${summary.users} · Нажатий гостей — ${summary.guests}`;
+      for (const row of items) {
+        const item = document.createElement("article");
+        const name = document.createElement("strong");
+        name.textContent = row.was_guest ? "Гость" : row.user_id == null ? "Аккаунт удалён" :
+          [row.name, "ID " + row.user_id].filter(Boolean).join(" · ");
+        const time = document.createElement("small");
+        time.textContent = clock.format(new Date(row.clicked_at)) + " (Ташкент) · " + row.platform;
+        const listing = document.createElement("div");
+        listing.textContent = ["№ " + row.listing_id, row.title, "ID владельца " + row.owner_id].filter(Boolean).join(" · ");
+        item.append(name, time, listing);
+        log.append(item);
+      }
+      before = more ? items[items.length - 1].id : undefined;
+      load.textContent = more ? "Показать ещё" : "Обновить";
+    } catch (error) {
+      stats.textContent = error.status === 403 ? "Доступ только для администратора" : "Не удалось загрузить журнал";
+      load.textContent = "Повторить";
+    } finally {
+      load.disabled = false;
+    }
+  }
+  clicks.querySelector("button").addEventListener("click", () => {
+    if (clicks.classList.contains("is-open")) void showClicks(true);
+  });
+  load.addEventListener("click", () => showClicks(!before));
+}

@@ -599,3 +599,21 @@ body.admin-history-open .admin-page h1 {
   background: #e11d2e;
   color: #fff;
 }
+
+.click-stats, .click-log article, .click-load {
+  padding: 12px 16px;
+  font-size: 14px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.click-log article { border-top: 1px solid var(--stroke); }
+.click-log small { display: block; opacity: .8; font-size: 13px; }
+.click-load {
+  width: 100%;
+  color: var(--fg);
+  background: transparent;
+  border: 0;
+  border-top: 1px solid var(--stroke);
+  font-weight: 600;
+  cursor: pointer;
+}
