@@ -788,7 +788,7 @@ function navDrawerHtml() {
             <a role="menuitem" href="${MINI_APP_DELETE_ACCOUNT_PATH}" class="account-menu-item-danger">${UyDosh.iconChrome("trash")}<span data-i18n="nav.delete"></span></a>`,
           )}
         </div>
-        <div class="nav-drawer-build">Telegram · ${window.UYDOSH_BUILD?.id ? `Build ${escapeHtml(String(window.UYDOSH_BUILD.id))}` : `<span data-i18n="build.local"></span>`}</div>
+        <div class="nav-drawer-build">${window.UYDOSH_BUILD?.id ? `Build ${escapeHtml(String(window.UYDOSH_BUILD.id))}` : `<span data-i18n="build.local"></span>`}</div>
       </div>
     </div>`;
 }
@@ -1970,6 +1970,8 @@ function ensureMiniAppSafeAreaStyles() {
       flex: 0 0 auto;
     }
     html.mini-app .nav-drawer-build {
+      align-self: stretch;
+      text-align: center;
       margin-top: 16px;
       flex: 0 0 auto;
       font-size: 12px;
