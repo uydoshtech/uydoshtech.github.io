@@ -1066,6 +1066,18 @@ function miniAppTabbarHtml(activeId) {
     </nav>`;
 }
 
+// Do not compete with the first feed request. Map and error paths have a timeout.
+function afterFeedPaint(fn) {
+  if (!window.uydoshFeedPage || window.uydoshFeedPainted) return fn();
+  const run = () => {
+    clearTimeout(timer);
+    window.removeEventListener("uydosh:feed-painted", run);
+    fn();
+  };
+  const timer = setTimeout(run, 1800);
+  window.addEventListener("uydosh:feed-painted", run, { once: true });
+}
+
 function mountMiniAppTabbar() {
   if (!shouldMountMiniAppTabbar()) return null;
   if (!document.documentElement.dataset.uydoshTabbarUnreadBound) {
@@ -1097,7 +1109,7 @@ function mountMiniAppTabbar() {
   const bar = document.querySelector(".mini-app-tabbar");
   applyI18n(bar);
   if (typeof hydrateIcons === "function") hydrateIcons(bar);
-  refreshMiniAppTabbarUnread();
+  afterFeedPaint(refreshMiniAppTabbarUnread);
   return bar;
 }
 
@@ -3041,8 +3053,8 @@ function initTelegramMiniApp() {
   syncMobileHeaderLayout();
   // Fire-and-forget: reveals a green dot on the account menu's "Profile" item
   // once the profile fetch resolves, if the user hasn't filled anything in yet.
-  maybeShowProfileMenuBadge();
-  maybeShowJoinRequestNavBadge();
+  afterFeedPaint(maybeShowProfileMenuBadge);
+  afterFeedPaint(maybeShowJoinRequestNavBadge);
   for (const el of document.querySelectorAll("[data-hide-in-mini-app]")) {
     el.setAttribute("hidden", "");
   }
@@ -3053,7 +3065,7 @@ function initTelegramMiniApp() {
   // for (const el of document.querySelectorAll('[data-mini-app-back]')) {
   //   el.setAttribute('href', MINI_APP_FEED_PATH);
   // }
-  initMetaPixel();
+  afterFeedPaint(initMetaPixel);
   const scheduleAnalytics = window.requestIdleCallback
     ? (fn) => window.requestIdleCallback(fn, { timeout: 2500 })
     : (fn) => window.setTimeout(fn, 1200);

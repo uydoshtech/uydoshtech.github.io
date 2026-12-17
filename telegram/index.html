@@ -4,6 +4,24 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
     <title>UyDosh</title>
+    <link rel="preconnect" href="https://api.uydosh.com" crossorigin />
+    <link rel="preconnect" href="https://d209xrpmuvrbjf.cloudfront.net" />
+    <script>
+      // Start the anonymous, unfiltered page during HTML parsing, in parallel with Telegram.
+      window.uydoshFeedPage = true;
+      try {
+        const query = new URLSearchParams(location.search);
+        if (![...query.keys()].some(key => key !== 'lang') &&
+            !localStorage.getItem('uydosh_tg_feed_filters') &&
+            localStorage.getItem('uydosh_tg_feed_view') !== 'map' &&
+            !sessionStorage.getItem('uydosh_tg_feed_scroll_state')) {
+          const url = 'https://api.uydosh.com/listings?page=1&limit=10&isActive=true&createdWithinDays=60';
+          const data = fetch(url, { headers: { Accept: 'application/json' }, priority: 'high' })
+            .then(response => response.ok ? response.json() : null).catch(() => null);
+          window.uydoshFirstFeed = { url, data, started: Date.now() };
+        }
+      } catch { /* Storage unavailable: use the ordinary feed request. */ }
+    </script>
     <script>
       if (new URLSearchParams(location.search).get('search') === 'group') {
         document.documentElement.classList.add('group-housing-search');
@@ -108,7 +126,6 @@
     <script src="../assets/uydosh-i18n.js?v=20261206-concierge-banner"></script>
     <script src="../assets/uydosh-api.js?v=20261103-rooms" defer></script>
     <script src="../assets/uydosh-icons.js?v=20261102-drop-seeker" defer></script>
-    <script src="../assets/uydosh-map-pins.js?v=20261102-drop-seeker" defer></script>
     <script src="../assets/uydosh-badges.js?v=20261102-drop-seeker" defer></script>
     <script src="../assets/listing-discovery.js?v=20260929-group-search" defer></script>
     <script src="../assets/uydosh-mini-app.js?v=20261205-admin-flat" defer></script>

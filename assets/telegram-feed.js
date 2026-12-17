@@ -457,7 +457,7 @@ if (launchPreset) {
 }
 
 function feedFiltersSignature() {
-  return JSON.stringify(state.filters);
+  return JSON.stringify([UyDosh.API_BASE, state.filters, discoverySearch?.exclude, discoverySearch?.group]);
 }
 
 /** True once any filter has moved off its default value — drives whether the
@@ -486,6 +486,7 @@ function saveFeedScrollState() {
       FEED_SCROLL_STATE_KEY,
       JSON.stringify({
         page: state.page,
+        snapshot: state.page <= FEED_SCROLL_RESTORE_MAX_PAGES ? feedSnapshot() : null,
         scrollY: window.scrollY,
         filters: feedFiltersSignature(),
         ts: Date.now(),
@@ -730,7 +731,10 @@ function applyFeedViewLayout(isMap) {
 function ensureFeedMap() {
   if (feedMapController) return Promise.resolve(feedMapController);
   if (!feedMapPromise) {
-    feedMapPromise = UyDosh.loadClassicScript('telegram-feed-map.js').then(() => {
+    feedMapPromise = Promise.all([
+      UyDosh.loadClassicScript('uydosh-map-pins.js'),
+      UyDosh.loadClassicScript('telegram-feed-map.js'),
+    ]).then(() => {
       feedMapController = UyDoshTelegramFeedMap.createFeedMapController({
         UyDosh,
         elements: {
@@ -1539,15 +1543,22 @@ function listingOwnerAvatarHtml(listing) {
   const label = UyDosh.t('detail.author');
   const fallback = typeof UyDosh.iconChrome === 'function' ? UyDosh.iconChrome('person') : '';
   const photo = url
-    ? `<img src="${UyDosh.escapeHtml(url)}" alt="" referrerpolicy="no-referrer" onerror="this.remove();" />`
+    ? `<img loading="lazy" fetchpriority="low" src="${UyDosh.escapeHtml(url)}" alt="" referrerpolicy="no-referrer" onerror="this.remove();" />`
     : '';
   return `<span class="owner-avatar" role="img" aria-label="${UyDosh.escapeHtml(label)}">${fallback}${photo}</span>`;
 }
 
-function listingCardHtml(listing) {
+function feedCoverUrl(original) {
+  return original.replace(/^(https:\/\/d209xrpmuvrbjf\.cloudfront\.net\/listings\/\d+\/\d+)\.jpg$/, '$1.feed.webp');
+}
+
+function listingCardHtml(listing, index = 0) {
   const lang = UyDosh.getLang();
   const photo = UyDosh.primaryPhoto(listing);
-  const photoSrc = photo ? UyDosh.photoUrl(photo) : '';
+  const original = photo ? UyDosh.photoUrl(photo) : '';
+  const photoSrc = feedCoverUrl(original);
+  const priority = index === 0 ? 'loading="eager" fetchpriority="high"' : 'loading="lazy"';
+  const fallback = original === photoSrc ? '' : ` data-original="${UyDosh.escapeHtml(original)}"`;
   const title = UyDosh.escapeHtml(feedCardTitle(listing));
   const price = UyDosh.formatPrice(listing, lang);
   const typeName = UyDosh.listingTypeBadgeLabel(listing, lang);
@@ -1599,7 +1610,7 @@ function listingCardHtml(listing) {
   const threeDBadge = UyDosh.threeDTourBadgeHtml(listing, lang);
   const placeholderSrc = !photoSrc ? UyDosh.noPhotoPlaceholderImageUrl(listing) : '';
   const thumb = photoSrc
-    ? `<div class="thumb"><img loading="lazy" decoding="async" src="${UyDosh.escapeHtml(photoSrc)}" alt="${title}" onerror="this.parentElement.classList.add('empty'); this.remove();" />${featured}${typeBadge}${ownerAvatar}${threeDBadge}${photoDots}</div>`
+    ? `<div class="thumb"><img ${priority}${fallback} decoding="async" src="${UyDosh.escapeHtml(photoSrc)}" alt="${title}" onerror="if(this.dataset.original){this.src=this.dataset.original;delete this.dataset.original}else{this.parentElement.classList.add('empty');this.remove()}" />${featured}${typeBadge}${ownerAvatar}${threeDBadge}${photoDots}</div>`
     : placeholderSrc
       ? `<div class="thumb thumb-placeholder"><img loading="lazy" decoding="async" src="${UyDosh.escapeHtml(placeholderSrc)}" alt="${title}" />${featured}${typeBadge}${ownerAvatar}${threeDBadge}</div>`
       : `<div class="thumb empty">${featured}${typeBadge}${ownerAvatar}${threeDBadge}</div>`;
@@ -1810,6 +1821,59 @@ function appendFeedItems(items) {
   while (frag.firstChild) gridEl.appendChild(frag.firstChild);
 }
 
+const FIRST_FEED_KEY = 'uydosh-public-feed-v1';
+
+// Keep only public card data. Never persist profiles, emails, coordinates or full descriptions.
+function cacheCard(row) {
+  const fields = ['id', 'price', 'listing_type', 'listing_type_id', 'rooms_number', 'private_room',
+    'housing_status', 'host_resident', 'gender', 'is_imported', 'group_member_count', 'group_size_target',
+    'reported_occupant_count', 'available_places', 'created_at', 'featured_at', 'location', 'subway_station',
+    'search_locations', 'search_subway_stations', 'amenities', 'contact_telegram'];
+  const card = Object.fromEntries(fields.map(key => [key, row[key]]));
+  card.title = feedCardTitle(row);
+  card.user = { telegram_username: row.user?.telegram_username };
+  card.photos = (row.photos || []).map(({photo_url, photo_order, is_primary}) => ({photo_url, photo_order, is_primary}));
+  if (row.search_area) card.search_area = { universityName: row.search_area.universityName, radiusKm: row.search_area.radiusKm };
+  card.room_scan_glb_url = Boolean(row.room_scan_glb_url || row.point_cloud_url);
+  return card;
+}
+
+function feedSnapshot() {
+  if (isHostelsOnlyFilter() || !state.items.length) return null;
+  return { filters: feedFiltersSignature(), ts: Date.now(), items: state.items.map(cacheCard),
+    page: state.page, totalPages: state.totalPages, reachedEnd: state.reachedEnd };
+}
+
+function readFirstFeed() {
+  if (discoverySearch || isHostelsOnlyFilter()) return null;
+  try {
+    const saved = JSON.parse(localStorage.getItem(FIRST_FEED_KEY));
+    if (saved?.filters === feedFiltersSignature() && Date.now() - saved.ts < 120000 &&
+        saved.page === 1 && Array.isArray(saved.items) && saved.items.length <= PAGE_SIZE) return saved;
+  } catch { /* Private storage may be unavailable. */ }
+  return null;
+}
+
+function markFeedPainted() {
+  if (window.uydoshFeedPainted) return;
+  window.uydoshFeedPainted = true;
+  performance.mark?.('uydosh-feed-cards');
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    window.dispatchEvent(new Event('uydosh:feed-painted'));
+  }));
+}
+
+// Preserve loaded images when revalidation returns the same cards.
+function reconcileFirstPage(previous, items) {
+  const nodes = [...gridEl.children];
+  items.forEach((item, i) => {
+    if (nodes[i] && JSON.stringify(previous[i]) === JSON.stringify(cacheCard(item))) return;
+    if (nodes[i]) nodes[i].outerHTML = listingCardHtml(item, i);
+    else gridEl.insertAdjacentHTML('beforeend', listingCardHtml(item, i));
+  });
+  nodes.slice(items.length).forEach(node => node.remove());
+}
+
 async function loadMore() {
   if (state.view === 'map') return;
   if (state.loading || state.reachedEnd || state.errored) return;
@@ -1822,7 +1886,13 @@ async function loadMore() {
   const requestGeneration = loadGeneration;
   state.loading = true;
   const nextPage = state.page + 1;
-  if (nextPage === 1) {
+  let cached = nextPage === 1 ? readFirstFeed() : null;
+  if (cached) {
+    try {
+      gridEl.innerHTML = cached.items.map(listingCardHtml).join('');
+      markFeedPainted();
+    } catch { cached = null; showSkeletons(6); }
+  } else if (nextPage === 1) {
     showSkeletons(6);
   } else {
     showLoadingMore();
@@ -1863,19 +1933,30 @@ async function loadMore() {
     updatePagination(data, rawListings, nextPage);
     state.page = nextPage;
     state.items.push(...listings);
-    if (nextPage === 1) gridEl.innerHTML = '';
-    appendFeedItems(listings);
+    if (cached) reconcileFirstPage(cached.items, listings);
+    else {
+      if (nextPage === 1) gridEl.innerHTML = '';
+      appendFeedItems(listings);
+    }
+    if (nextPage === 1) markFeedPainted();
     clearStatus();
 
     if (rawListings.length === 0 || state.page >= state.totalPages) {
       state.reachedEnd = true;
       showEnd();
     }
+    if (nextPage === 1 && !discoverySearch && !isHostelsOnlyFilter()) {
+      try {
+        const snapshot = feedSnapshot();
+        if (snapshot) localStorage.setItem(FIRST_FEED_KEY, JSON.stringify(snapshot));
+        else localStorage.removeItem(FIRST_FEED_KEY);
+      } catch { /* Low storage must not interrupt pagination. */ }
+    }
   } catch (err) {
     if (requestGeneration !== loadGeneration) return;
     console.error('Failed to load listings', err);
     state.errored = true;
-    if (state.page === 0) gridEl.innerHTML = '';
+    if (state.page === 0 && !cached) gridEl.innerHTML = '';
     showError();
   } finally {
     if (requestGeneration === loadGeneration) {
@@ -1884,12 +1965,7 @@ async function loadMore() {
   }
 }
 
-/**
- * Re-fetches every page the user had already reached before tapping into a
- * listing, then jumps back to their saved scroll offset — instead of the
- * plain `loadMore()` cold start, which would only bring back page 1 and
- * leave the grid too short for the old scroll offset to mean anything.
- */
+// Restore the actual cards and cursor. Older or unavailable snapshots use normal pagination.
 async function restoreFeedScrollOrLoad() {
   const saved = takeFeedScrollState();
   if (!saved) {
@@ -1897,11 +1973,25 @@ async function restoreFeedScrollOrLoad() {
     return;
   }
   const targetPage = Math.min(saved.page, FEED_SCROLL_RESTORE_MAX_PAGES);
-  for (let i = 0; i < targetPage; i += 1) {
+  const snapshot = saved.snapshot;
+  if (snapshot?.filters === feedFiltersSignature() && snapshot.page === targetPage &&
+      Array.isArray(snapshot.items) && snapshot.items.length <= PAGE_SIZE * targetPage) {
+    state.items = snapshot.items;
+    state.page = snapshot.page;
+    state.totalPages = snapshot.totalPages;
+    state.reachedEnd = snapshot.reachedEnd;
+    renderAll();
+    clearStatus();
+    markFeedPainted();
+    performance.mark?.('uydosh-feed-restored');
+  }
+  const generation = loadGeneration;
+  for (let i = state.page; i < targetPage; i += 1) {
     // Sequential and awaited: loadMore() reads/writes shared `state.page`,
     // so pages must resolve and apply in order, one at a time.
     // eslint-disable-next-line no-await-in-loop
     await loadMore();
+    if (generation !== loadGeneration) return;
     if (state.reachedEnd || state.errored) break;
   }
   const restoreY = Number(saved.scrollY);
@@ -1909,6 +1999,7 @@ async function restoreFeedScrollOrLoad() {
   // Lazy-loaded photos can still shift layout after the first paint, so the
   // jump is reasserted a couple of times rather than trusting a single shot.
   const jump = () => {
+    if (generation !== loadGeneration) return;
     window.scrollTo(0, restoreY);
     // Keep the filter-collapse anchor and scroll-top button in sync with the
     // jump instead of the stale scrollY=0 they were set up with at page load.
@@ -1992,4 +2083,4 @@ if (state.view === 'map') {
   restoreFeedScrollOrLoad();
 }
 // Best-effort "add your university" nudge — never blocks the feed itself.
-UyDosh.maybeShowProfileNudge?.();
+afterFeedPaint(() => UyDosh.maybeShowProfileNudge?.());

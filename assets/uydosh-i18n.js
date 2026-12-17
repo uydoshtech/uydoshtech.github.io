@@ -4,11 +4,9 @@
 // see loadActiveLanguageDictionaries() below for why this file must never be
 // marked `defer`/`async`.
 
-// Load all supported dictionaries synchronously before page scripts run.
-// Language switches happen in place, so each dictionary must already be
-// available when setLang dispatches the language-change event.
+// Only the feed loads additional dictionaries on user demand.
 (function loadActiveLanguageDictionaries() {
-  var langs = ['uz', 'ru', 'en'];
+  var langs = window.uydoshFeedPage ? [getLang()] : ['uz', 'ru', 'en'];
   var thisScript = document.currentScript;
   var base = thisScript && thisScript.src
     ? thisScript.src.replace(/uydosh-i18n\.js.*$/, 'i18n/')
@@ -30,7 +28,7 @@
 })();
 
 function t(key, lang = getLang()) {
-  return I18N[lang]?.[key] ?? I18N.uz[key] ?? key;
+  return I18N[lang]?.[key] ?? I18N.uz?.[key] ?? key;
 }
 
 function ensureLangSwitcherStyles() {
@@ -297,9 +295,27 @@ function initLangSwitcher() {
       btn.dataset.bound = '1';
       btn.addEventListener('click', (e) => {
         e.stopPropagation();
-        setLang(btn.getAttribute('data-lang'));
-        applyI18n();
-        closeLangDropdown(group);
+        const lang = btn.getAttribute('data-lang');
+        const switchTo = () => {
+          if (isMiniAppPage()) {
+            const url = new URL(location.href);
+            if (url.searchParams.has('lang')) {
+              url.searchParams.set('lang', lang);
+              history.replaceState(history.state, '', url);
+            }
+          }
+          setLang(lang);
+          applyI18n();
+          closeLangDropdown(group);
+        };
+        if (window.I18N[lang]) switchTo();
+        else if (LANGS.includes(lang)) {
+          UyDosh.loadClassicScript('i18n/' + lang + '.js').then(switchTo).catch(() => {
+            const url = new URL(location.href);
+            url.searchParams.set('lang', lang);
+            location.assign(url);
+          });
+        }
       });
     }
   }

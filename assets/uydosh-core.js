@@ -1110,8 +1110,55 @@ function stationWalkInfo(from, station) {
   return { km: meters / 1000, minutes: estimatedWalkMinutes(meters) };
 }
 
+/** Match mobile app listing-type badge colors (dark theme), except
+ *  `group_forming`: mobile uses its purple brand color there, but the Mini
+ *  App uses accent green so the occupancy pill ("Собираем группу 1/3")
+ *  reads as an open/available group rather than overlapping the
+ *  `room_needed` blue. */
+const LISTING_TYPE_COLORS = {
+  1: '#64B5F6', // room_needed
+  2: '#FF9800', // roommate_needed
+  3: '#22c55e', // group_forming
+  4: '#a78bfa', // hostel
+  5: '#2DD4BF', // apartment_rent
+};
+
+/** Material-style SVG paths for listing-type map pin glyphs (viewBox 0 0 24 24). */
+const LISTING_TYPE_MAP_PIN_ICON_PATHS = {
+  1: 'M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8h5z',
+  2: 'M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z',
+  // roommate_needed + host_resident false. Material person_outline — the
+  // hollow glyph mobile uses so an absent host reads as greyed out next to
+  // the solid person (host lives there).
+  '2_absent': 'M12 5.9c1.16 0 2.1.94 2.1 2.1s-.94 2.1-2.1 2.1S9.9 9.16 9.9 8s.94-2.1 2.1-2.1m0 9c2.97 0 6.1 1.46 6.1 2.1v1.1H5.9V17c0-.64 3.13-2.1 6.1-2.1M12 4C9.79 4 8 5.79 8 8s1.79 4 4 4 4-1.79 4-4-1.79-4-4-4zm0 9c-2.67 0-8 1.34-8 4v3h16v-3c0-2.66-5.33-4-8-4z',
+  3: 'M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 2.05 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z',
+  4: 'M3 21V9l9-6 9 6v12h-6v-6H9v6H3zm3-2h1v-6h10v6h1v-8.9l-6-4-6 4V19z',
+  // Material "apartment": a block of flats, distinct from the single house of room_needed.
+  5: 'M17 11V3H7v4H3v14h8v-4h2v4h8V11h-4zM7 19H5v-2h2v2zm0-4H5v-2h2v2zm0-4H5V9h2v2zm4 4H9v-2h2v2zm0-4H9V9h2v2zm0-4H9V5h2v2zm4 8h-2v-2h2v2zm0-4h-2V9h2v2zm0-4h-2V5h2v2zm4 12h-2v-2h2v2zm0-4h-2v-2h2v2z',
+  default: 'M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8h5z',
+};
+
+/** Strip leading @ and normalize a Telegram username/handle. */
+function normalizeTelegramUsername(value) {
+  const raw = String(value ?? '').trim();
+  if (!raw) return '';
+  const withoutAt = raw.startsWith('@') ? raw.slice(1) : raw;
+  return withoutAt.trim();
+}
+
+/** Telegram handles for which the contact button is intentionally hidden on the detail screen. */
+const DETAIL_CONTACT_TELEGRAM_BLOCKLIST = new Set(['roommateuz']);
+
+/** Resolve the listing owner's Telegram handle from a listing detail payload. */
+function listingContactTelegram(listing) {
+  const handle = normalizeTelegramUsername(listing?.contact_telegram);
+  if (handle && DETAIL_CONTACT_TELEGRAM_BLOCKLIST.has(handle.toLowerCase())) return '';
+  return handle;
+}
+
 window.UyDosh = window.UyDosh || {};
 Object.assign(window.UyDosh, {
+  normalizeTelegramUsername, listingContactTelegram,
   API_BASE,
   haptic: hapticProfiles,
   getLang,

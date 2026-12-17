@@ -11,6 +11,14 @@ async function fetchJson(path, params, { cache } = {}) {
       url.searchParams.set(k, String(v));
     }
   }
+  if (path === "/listings" && window.uydoshFirstFeed) {
+    const early = window.uydoshFirstFeed;
+    delete window.uydoshFirstFeed;
+    if (early.url === url.toString() && Date.now() - early.started < 15000) {
+      const data = await early.data;
+      if (Array.isArray(data?.listings)) return data;
+    }
+  }
   const res = await fetch(url.toString(), {
     method: "GET",
     headers: { Accept: "application/json" },
@@ -2102,12 +2110,35 @@ function ensureFriendSocketAuth() {
   _miniAppSocket.emit("friend_locations_subscribe", { token });
 }
 
+// Scope pending reads to a session and invalidate on writes, including stop-sharing.
+let friendSettingsRead;
+let friendSettingsRevision = 0;
 function fetchFriendLocationSettings() {
-  return fetchJsonAuth("/follows/live-location/settings");
+  const token = getSessionToken();
+  if (token && friendSettingsRead?.token === token && friendSettingsRead.until > Date.now()) {
+    return friendSettingsRead.promise;
+  }
+  const read = { token, until: Infinity };
+  read.promise = fetchJsonAuth("/follows/live-location/settings").then(value => {
+    read.until = Date.now() + 5000;
+    return value;
+  }, error => {
+    if (friendSettingsRead === read) friendSettingsRead = null;
+    throw error;
+  });
+  friendSettingsRead = read;
+  return read.promise;
 }
 
-function updateFriendLocationSettings(body) {
-  return fetchJsonAuth("/follows/live-location/settings", { method: "PUT", body });
+async function updateFriendLocationSettings(body) {
+  friendSettingsRevision++;
+  friendSettingsRead = null;
+  try {
+    return await fetchJsonAuth("/follows/live-location/settings", { method: "PUT", body });
+  } finally {
+    friendSettingsRevision++;
+    friendSettingsRead = null;
+  }
 }
 
 function publishFriendLiveLocation(latitude, longitude) {
@@ -2274,12 +2305,24 @@ function installFriendBroadcastLifecycle() {
   }
 }
 
-async function syncFriendLocationBroadcast() {
+let broadcastSync;
+function syncFriendLocationBroadcast() {
+  const token = getSessionToken();
+  if (token && broadcastSync?.token === token && broadcastSync.version === friendSettingsRevision) return broadcastSync.promise;
+  const sync = { token, version: friendSettingsRevision };
+  broadcastSync = sync;
+  sync.promise = applyFriendLocationSettings(sync).finally(() => {
+    if (broadcastSync === sync) broadcastSync = null;
+  });
+  return sync.promise;
+}
+async function applyFriendLocationSettings(sync) {
   installFriendBroadcastLifecycle();
   ensureFriendSocketAuth();
   if (!getSessionToken()) return null;
   try {
     const settings = await fetchFriendLocationSettings();
+    if (sync.version !== friendSettingsRevision || getSessionToken() !== sync.token) return null;
     const normalized = {
       enabled: settings?.enabled === true,
       audience: settings?.audience === "following" ? "following" : "mutual",
@@ -2309,6 +2352,8 @@ async function enableFriendLocationSharing(audience) {
 }
 
 async function stopFriendLocationSharing(extra) {
+  friendSettingsRevision++;
+  friendSettingsRead = null;
   haltFriendBroadcastLoop();
   let settings = { enabled: false, audience: "mutual" };
   try {
