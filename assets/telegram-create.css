@@ -445,11 +445,6 @@ html.mini-app body:has(.listing-type-row) .listing-type-chevron svg {
   width: 26px;
   height: 26px;
 }
-html.mini-app body:has(.listing-type-row) .gathering-type-spark { right: 6px; top: 6px; }
-html.mini-app body:has(.listing-type-row) .gathering-type-spark svg {
-  width: 18px;
-  height: 18px;
-}
 /* After an explicit choice, keep icons and labels in compact buttons. */
 .listing-type-field.is-compact { margin-bottom: 0; gap: 0; }
 .is-compact .listing-type-card {
@@ -1763,7 +1758,4 @@ input[readonly] {
 .search-radius-step { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 
 .gathering-type-card { text-decoration: none; }
-.gathering-type-glyph { position: relative; }
 .gathering-type-glyph > svg { width: 26px; height: 26px; }
-.gathering-type-spark { position: absolute; right: 4px; top: 4px; color: #fbbf24; }
-.gathering-type-spark svg { width: 14px; height: 14px; }

@@ -1894,7 +1894,7 @@ function renderStep0(lang) {
   }[lang] || ['Собрать компанию', 'Кино, концерты, настолки, прогулки и не только'];
   const gatheringActive = state.form.openingChoice === 'gathering';
   const gatheringCard = `<button type="button" class="listing-type-card listing-type-row listing-type-row--gathering gathering-type-card${gatheringActive ? ' is-active' : ''}" data-opening-choice="gathering" data-haptic="selection" aria-pressed="${gatheringActive}">
-    <span class="listing-type-glyph gathering-type-glyph" aria-hidden="true">${UyDosh.iconChrome('users')}<span class="gathering-type-spark">${UyDosh.iconChrome('sparkles')}</span></span>
+    <span class="listing-type-glyph gathering-type-glyph" aria-hidden="true">${UyDosh.iconChrome('company')}</span>
     <span class="listing-type-copy">
       <span class="listing-type-label">${UyDosh.escapeHtml(gatheringCopy[0])}</span>
       <span class="listing-type-description">${UyDosh.escapeHtml(gatheringCopy[1])}</span>
