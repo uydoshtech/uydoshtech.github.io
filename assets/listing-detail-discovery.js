@@ -79,13 +79,13 @@
       ${similar}
     </section>`;
   }
-  /** "Вариант - 2 / 7": the visible card, not the shortlist size alone. */
+  /** "Вариант: 2 / 7": the visible card, not the shortlist size alone. */
   function shortlistHeading(index, itemCount, total) {
     const shownTotal = Number.isInteger(total) && total >= itemCount ? total : itemCount;
     if (!Number.isInteger(shownTotal) || shownTotal < 1) return '';
-    if (itemCount < 1) return shownTotal > 1 ? ` - 1 / ${shownTotal}` : ` - 1`;
+    if (itemCount < 1) return shownTotal > 1 ? `: 1 / ${shownTotal}` : ': 1';
     const current = Math.min(Math.max(index, 0), itemCount - 1) + 1;
-    return shownTotal > 1 ? ` - ${current} / ${shownTotal}` : ` - ${current}`;
+    return shownTotal > 1 ? `: ${current} / ${shownTotal}` : `: ${current}`;
   }
   function isSaveableHousing(listing) {
     const code = D.typeCode(listing);
@@ -98,8 +98,10 @@
     const isGroup = D.typeCode(listing) === 'group_forming' || Number(listing.listing_type_id) === 3 || listing.group_context?.is_group_forming;
     return `${isGroup ? '' : areaPricesHtml(listing, D.searchUrl(listing, { group }))}
     ${isGroup && D.canShortlist(listing) ? `<section class="map-section map-section-static discovery-section" id="group-shortlist">
-      <h2>${e(t('shortlist'))}<span data-shortlist-count>${shortlistHeading(0, Number.isInteger(shortlistCount) && shortlistCount > 0 ? 1 : 0, shortlistCount)}</span></h2>
-      <p class="discovery-note">${e(t('shared'))}</p>
+      <div class="discovery-shortlist-head">
+        <h2>${e(t('shortlist'))}<span data-shortlist-count>${shortlistHeading(0, Number.isInteger(shortlistCount) && shortlistCount > 0 ? 1 : 0, shortlistCount)}</span></h2>
+        <span class="discovery-unrated-badge" data-shortlist-unrated hidden></span>
+      </div>
       <a class="btn primary" data-group-housing-search href="${e(D.searchUrl(listing, { group: listing.id, housing: true }))}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false" style="flex-shrink:0"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>${e(t('findHousingShort'))}</a>
       <div data-shortlist-details><div data-shortlist-body></div></div>
     </section>` : ''}
@@ -147,7 +149,24 @@
       section.remove();
       return;
     }
-    let busy = false, group, saved;
+    let busy = false, group, saved, ratingItem = null;
+    async function loadRatingItem({ fresh = false } = {}) {
+      ratingItem = null;
+      if (!saved) return;
+      for (let page = 1; page <= 5; page += 1) {
+        const result = await UyDosh.fetchGroupShortlist(groupId, page, { limit: 50, fresh });
+        const rows = Array.isArray(result?.data) ? result.data : [];
+        const found = rows.find(row => Number(row.listing_id) === Number(listing.id));
+        if (found) {
+          ratingItem = found;
+          return;
+        }
+        if (page >= (Number(result?.totalPages) || 1)) return;
+      }
+    }
+    function showVoteStars() {
+      return Boolean(saved && ratingItem && currentUserRating(ratingItem)?.stars == null);
+    }
     function paint(message = '') {
       if (!section.isConnected) return;
       const heading = section.querySelector('[data-group-save-title]');
@@ -156,7 +175,11 @@
         heading.hidden = !title;
         heading.textContent = title;
       }
+      const vote = showVoteStars()
+        ? `<div class="discovery-vote-prompt"><span>${e(t('rating.vote'))}</span>${starButtons(0, { interactive: true, listingId: listing.id })}</div>`
+        : '';
       body.innerHTML = `${budgetHtml(group, listing)}
+        ${vote}
         <button type="button" class="btn ${saved ? 'discovery-shortlist-remove' : 'primary'}" data-save-toggle ${busy ? 'disabled' : ''} aria-pressed="${Boolean(saved)}">${saved ? `<span aria-hidden="true">${UyDosh.iconTrash()}</span>` : `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" style="flex-shrink:0"><path d="M6 3h12v18l-6-4-6 4V3Z"/></svg>`}${e(t(saved ? 'remove' : 'saveForGroup'))}</button>`;
       body.querySelector('[data-save-toggle]').addEventListener('click', async () => {
         if (busy) return;
@@ -166,6 +189,7 @@
           const result = await UyDosh.toggleGroupShortlist(groupId, listing.id);
           saved = result.isShortlisted === true;
           busy = false;
+          try { await loadRatingItem({ fresh: true }); } catch { ratingItem = null; }
           paint(t(saved ? 'saved' : 'removed'));
         } catch (error) {
           busy = false;
@@ -175,6 +199,17 @@
           body.querySelector('[data-save-retry]').onclick = () => bindSave(listing, section);
         }
       });
+      for (const button of body.querySelectorAll('.discovery-vote-prompt [data-rate-open]')) {
+        button.addEventListener('click', () => {
+          if (busy || !ratingItem) return;
+          openRatingDialog(ratingItem, Number(button.dataset.stars) || 0, async input => {
+            const result = await UyDosh.rateGroupShortlist(groupId, listing.id, input);
+            if (result?.rating) ratingItem.rating = result.rating;
+            paint();
+            return result;
+          });
+        });
+      }
     }
     try {
       if (!await UyDosh.ensureTelegramMiniAppSession()) throw { status: 401 };
@@ -182,6 +217,7 @@
       if (!D.canShortlist(group)) throw { status: 403 };
       const result = await UyDosh.checkGroupShortlist(groupId, listing.id);
       saved = result.isShortlisted === true;
+      try { await loadRatingItem(); } catch { ratingItem = null; }
       paint();
     } catch (error) {
       if (!section.isConnected) return;
@@ -229,20 +265,71 @@
     const me = Number(UyDosh.getSessionUserId());
     return (item.rating?.participants || []).find(person => Number(person.user_id) === me) || null;
   }
-  function ratingSummaryHtml(summary, participants) {
-    const names = [...new Set((participants || []).flatMap(person => {
-      const name = String(person.name || '').trim();
-      return name ? [name, name.split(/\s+/)[0]] : [];
-    }))].filter(name => name.length > 1).sort((a, b) => b.length - a.length);
-    if (!names.length) return e(summary);
-    const escapePattern = value => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    const pattern = new RegExp(`(?<![\\p{L}\\p{N}_])(?:${names.map(escapePattern).join('|')})(?![\\p{L}\\p{N}_])`, 'giu');
-    let html = '', offset = 0;
-    for (const match of summary.matchAll(pattern)) {
-      html += e(summary.slice(offset, match.index)) + `<strong>${e(match[0])}</strong>`;
-      offset = match.index + match[0].length;
+  const CYRILLIC_NAME_KEY = {
+    а: 'a', б: 'b', в: 'v', г: 'g', д: 'd', е: 'e', ё: 'e', ж: 'zh', з: 'z',
+    и: 'i', й: 'y', к: 'k', л: 'l', м: 'm', н: 'n', о: 'o', п: 'p', р: 'r',
+    с: 's', т: 't', у: 'u', ф: 'f', х: 'h', ц: 'ts', ч: 'ch', ш: 'sh', щ: 'sh',
+    ъ: '', ы: 'y', ь: '', э: 'e', ю: 'yu', я: 'ya',
+  };
+  function nameKey(value) {
+    const text = String(value).toLowerCase().normalize('NFC').replace(/['’ʼ`]/g, '');
+    let latin = '';
+    for (const ch of text) {
+      let piece = CYRILLIC_NAME_KEY[ch];
+      if (piece == null) piece = ch.normalize('NFD').replace(/\p{M}/gu, '');
+      if ((piece === 'yu' || piece === 'ya' || piece === 'yo') && latin.endsWith('y')) piece = piece.slice(1);
+      latin += piece;
     }
-    return html + e(summary.slice(offset));
+    return latin.replace(/x/g, 'ks').replace(/[^a-z]/g, '');
+  }
+  function participantNameKeys(participants) {
+    const keys = new Set();
+    for (const person of participants || []) {
+      const name = String(person?.name || '').trim();
+      if (!name) continue;
+      const full = nameKey(name);
+      if (full.length >= 3) keys.add(full);
+      for (const part of name.split(/[\s-]+/)) {
+        const key = nameKey(part);
+        if (key.length >= 3) keys.add(key);
+      }
+    }
+    return keys;
+  }
+  function emphasizeNames(text, keys) {
+    if (!keys.size) return e(text);
+    const words = [...text.matchAll(/\p{L}+(?:['’ʼ`-]\p{L}+)*/gu)];
+    let html = '';
+    let offset = 0;
+    for (let i = 0; i < words.length; i++) {
+      const max = Math.min(4, words.length - i);
+      for (let len = max; len >= 1; len--) {
+        const last = words[i + len - 1];
+        let joined = true;
+        for (let k = i + 1; k < i + len; k++) {
+          const gap = text.slice(words[k - 1].index + words[k - 1][0].length, words[k].index);
+          if (!/^[\s-]+$/u.test(gap)) {
+            joined = false;
+            break;
+          }
+        }
+        if (!joined) continue;
+        const slice = text.slice(words[i].index, last.index + last[0].length);
+        if (!keys.has(nameKey(slice))) continue;
+        html += e(text.slice(offset, words[i].index)) + `<strong>${e(slice)}</strong>`;
+        offset = last.index + last[0].length;
+        i += len - 1;
+        break;
+      }
+    }
+    return html + e(text.slice(offset));
+  }
+  function ratingSummaryHtml(summary, participants) {
+    const keys = participantNameKeys(participants);
+    return String(summary).split(/(\*\*[^*]+\*\*)/g).map(part => {
+      const marked = /^\*\*([^*]+)\*\*$/.exec(part);
+      return marked ? `<strong>${e(marked[1])}</strong>` : emphasizeNames(part, keys);
+    }).join('');
   }
 
   function ratingHtml(item) {
@@ -440,11 +527,10 @@
         const url = listing ? detailUrl(listing.id, group.id, back) : '';
         const area = listing ? UyDosh.listingLocationLabel(listing, UyDosh.getLang()) : '';
         const price = listing ? D.bounds(listing) : null;
-        const needsVote = Boolean(listing && UyDosh.getSessionUserId()) && currentUserRating(item)?.stars == null;
         return `<article class="discovery-shortlist-item">
           ${photo ? `<a class="discovery-shortlist-photo" href="${e(url)}" aria-label="${e(title)}"><img src="${e(UyDosh.photoUrl(photo))}" alt="" loading="lazy" decoding="async" onerror="this.parentElement.remove();" /></a>` : ''}
           <div class="discovery-shortlist-content">
-            ${budget || needsVote ? `<div class="discovery-shortlist-status">${needsVote ? `<span class="discovery-unrated-badge">${e(t('rating.notVoted'))}</span>` : ''}${budget ? `<span class="discovery-budget-pill budget-${e(budget.fit)}">${e(t(budget.fit))}</span>` : ''}</div>` : ''}
+            ${budget ? `<div class="discovery-shortlist-status"><span class="discovery-budget-pill budget-${e(budget.fit)}">${e(t(budget.fit))}</span></div>` : ''}
             ${listing ? `<div class="discovery-shortlist-title-row">
                 <a class="discovery-shortlist-title" href="${e(url)}"><strong>${e(title)}</strong></a>
                 ${price ? `<div class="discovery-shortlist-price">${e(range(price))}<small>${e(UyDosh.t('card.perMonth'))}</small></div>` : ''}
@@ -531,8 +617,16 @@
       const dots = [...body.querySelectorAll('[data-shortlist-dot]')];
       const step = () => carousel.clientWidth + 12;
       function updateControls() {
-        const counter = details.closest('section')?.querySelector('[data-shortlist-count]');
+        const section = details.closest('section');
+        const counter = section?.querySelector('[data-shortlist-count]');
         if (counter) counter.textContent = shortlistHeading(activeIndex, items.length, shortlistTotal);
+        const voteBadge = section?.querySelector('[data-shortlist-unrated]');
+        const visible = items[activeIndex];
+        const needsVote = Boolean(visible?.listing && UyDosh.getSessionUserId()) && currentUserRating(visible)?.stars == null;
+        if (voteBadge) {
+          voteBadge.hidden = !needsVote;
+          if (needsVote) voteBadge.textContent = t('rating.notVoted');
+        }
         for (const dot of dots) {
           dot.setAttribute('aria-current', Number(dot.dataset.shortlistDot) === activeIndex ? 'true' : 'false');
         }

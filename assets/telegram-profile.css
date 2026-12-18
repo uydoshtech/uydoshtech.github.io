@@ -20,6 +20,7 @@
    between) — same gap as telegram-account.css uses for the same layout. */
 .view-tabs {
   margin-top: 14px;
+  margin-bottom: 18px;
 }
 #loading:not(.error) {
   display: flex;

@@ -25,18 +25,39 @@ test('pending invitation blocks other invites and allows owner to revoke', () =>
   assert.match(html(context, { pendingInvite: 3, pendingListing: 7 }), /data-revoke-landlord="3"/);
   assert.doesNotMatch(html(context, { pendingInvite: 3, pendingListing: 8 }), /data-invite-landlord/);
 });
+test('every name in the rating summary is bold across scripts', () => {
+  const start = source.indexOf('  const CYRILLIC_NAME_KEY = {');
+  const end = source.indexOf('  function ratingHtml(', start);
+  const sandbox = {
+    e: value => String(value).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch])),
+  };
+  vm.runInNewContext(source.slice(start, end) + '\nthis.html = ratingSummaryHtml;', sandbox);
+  const summary = 'Группа имеет смешанные мнения о варианте жилья. Вано считает, что это отличный выбор и подходит для всех, в то время как Айюб предлагает рассмотреть его, но с некоторыми оговорками по поводу локации. Артур Мусин полностью не согласен и считает жилье слишком дорогим и неподходящим по всем параметрам.';
+  const html = sandbox.html(summary, [{ name: 'Ayub' }, { name: 'Vano' }, { name: 'Artur Musin' }]);
+  assert.match(html, /<strong>Вано<\/strong>/);
+  assert.match(html, /<strong>Айюб<\/strong>/);
+  assert.match(html, /<strong>Артур Мусин<\/strong>/);
+  assert.doesNotMatch(html, /<strong>[^<]*вариант/);
+  const marked = sandbox.html('**Ayub** предлагает, а Вано <нет>.', [{ name: 'Vano' }]);
+  assert.match(marked, /<strong>Ayub<\/strong>/);
+  assert.match(marked, /<strong>Вано<\/strong>/);
+  assert.match(marked, /&lt;нет&gt;/);
+  assert.doesNotMatch(marked, /\*\*/);
+  const embedded = sandbox.html('Айюбов молчит, а Айюб нет.', [{ name: 'Ayub' }]);
+  assert.match(embedded, /Айюбов молчит, а <strong>Айюб<\/strong> нет\./);
+});
 test('variant heading follows the visible card instead of the list size', () => {
   const start = source.indexOf('  function shortlistHeading(');
   const end = source.indexOf('  function isSaveableHousing', start);
   const sandbox = {};
   vm.runInNewContext(source.slice(start, end) + '\nthis.heading = shortlistHeading;', sandbox);
   const heading = sandbox.heading;
-  assert.equal(heading(0, 7, 7), ' - 1 / 7');
-  assert.equal(heading(1, 7, 7), ' - 2 / 7');
-  assert.equal(heading(6, 7, 7), ' - 7 / 7');
-  assert.equal(heading(0, 1, 1), ' - 1');
+  assert.equal(heading(0, 7, 7), ': 1 / 7');
+  assert.equal(heading(1, 7, 7), ': 2 / 7');
+  assert.equal(heading(6, 7, 7), ': 7 / 7');
+  assert.equal(heading(0, 1, 1), ': 1');
   assert.equal(heading(0, 0, 0), '');
-  assert.equal(heading(0, 0, 7), ' - 1 / 7');
+  assert.equal(heading(0, 0, 7), ': 1 / 7');
 });
 test('joined landlord or unavailable listing blocks invitations', () => {
   assert.doesNotMatch(html({ is_owner: true, group_progress: { can_invite_landlord: true, active_landlord_user_id: 9 } }), /data-invite-landlord/);
