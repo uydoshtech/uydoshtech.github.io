@@ -669,7 +669,7 @@ function renderLifestyleFields() {
       labelWrap: false,
     })).join('');
     return `
-      <div class="field">
+      <div class="field${field.key === 'employed' ? ' field-inline' : ''}">
         <div class="field-label">${fieldLabelHtml(field)}</div>
         <div class="chips">${chips}</div>
       </div>`;

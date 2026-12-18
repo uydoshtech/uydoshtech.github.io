@@ -60,6 +60,22 @@
   gap: 8px;
   margin-bottom: 18px;
 }
+.field-inline {
+  flex-direction: row;
+  align-items: center;
+  column-gap: 12px;
+  container-type: inline-size;
+}
+.field-inline .chips {
+  flex-shrink: 0;
+  max-width: 70%;
+}
+@container (max-width: 310px) {
+  .field-inline .chip {
+    padding-inline: 5px;
+    gap: 3px;
+  }
+}
 .field .field-label {
   display: flex;
   align-items: center;
