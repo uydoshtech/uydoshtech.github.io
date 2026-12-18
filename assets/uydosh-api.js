@@ -1768,8 +1768,9 @@ function fetchGroupShortlistCount(groupId, options = {}) {
 }
 function fetchGroupShortlist(groupId, page = 1, { limit = 50, ...options } = {}) {
   const path = listingGroupPath(groupId, '/shortlist');
-  return cachedGroupData(`${path}?page=${page}&limit=${limit}`, () => fetchJsonAuth(path, {
-    params: { page, limit, language: getLang() },
+  const language = getLang();
+  return cachedGroupData(`${path}?page=${page}&limit=${limit}&language=${language}`, () => fetchJsonAuth(path, {
+    params: { page, limit, language },
   }), { ...options, staleWhileRevalidate: page === 1 });
 }
 function checkGroupShortlist(groupId, listingId) {

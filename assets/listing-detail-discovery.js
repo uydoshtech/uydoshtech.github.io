@@ -332,6 +332,13 @@
     }).join('');
   }
 
+  function summaryHtml(item) {
+    const rating = item.rating || {};
+    const summary = rating.summary_language === UyDosh.getLang() && typeof rating.summary === 'string'
+      ? rating.summary.trim() : '';
+    return summary ? `<p class="shortlist-rating-summary"><strong>${e(t('rating.summary'))}</strong> ${ratingSummaryHtml(summary, rating.participants)}</p>` : '';
+  }
+
   function ratingHtml(item) {
     const rating = item.rating || {};
     const count = Number(rating.count) || 0;
@@ -341,7 +348,6 @@
     const mine = currentUserRating(item);
     const others = (rating.participants || []).filter(person => Number(person.user_id) !== me);
     const ordered = mine ? [mine, ...others] : (rating.participants || []);
-    const summary = typeof rating.summary === 'string' ? rating.summary.trim() : '';
     const unratedOthers = others.filter(person => person.stars == null);
     const askAllCooling = unratedOthers.length > 0 && unratedOthers.every(person => person.asked_at);
     const chips = ordered.map(person => {
@@ -370,7 +376,7 @@
       <p class="shortlist-rating-head">${e(t('rating.group'))} · ${hasRating ? `<span class="shortlist-star is-on">${starSvg()}</span> ${e(average.toFixed(1))} · ${e(t('rating.count', { count }))}` : e(t('rating.none'))}</p>
       ${askAll}
       ${chips ? `<div class="shortlist-rating-chips">${chips}</div>` : ''}
-      ${summary ? `<p class="shortlist-rating-summary"><strong>${e(t('rating.summary'))}</strong> ${ratingSummaryHtml(summary, rating.participants)}</p>` : ''}
+      <div data-rating-summary="${Number(item.listing_id)}" style="display:contents">${summaryHtml(item)}</div>
     </section>`;
   }
   function openRatingDialog(item, initialStars, saveRating = null, participant = null) {
@@ -514,8 +520,46 @@
       </div>`;
     }
     const back = detailUrl(group.id) + '#group-shortlist';
+    const language = UyDosh.getLang();
+    const pendingPages = new Set();
+    const current = () => details.isConnected && language === UyDosh.getLang();
+    const needsSummary = row => row.rating?.count >= 2 &&
+      (!row.rating.summary || row.rating.summary_language !== language);
+
+    // The server generates missing translations asynchronously. Refresh only
+    // the affected summary slots, preserving carousel position and open dialogs.
+    async function refreshSummaries(pageNumber) {
+      if (pendingPages.has(pageNumber)) return;
+      pendingPages.add(pageNumber);
+      try {
+        for (const delay of [3000, 5000, 9000]) {
+          await new Promise(resolve => setTimeout(resolve, delay));
+          if (!current()) return;
+          const waiting = items.filter(row => row.sourcePage === pageNumber && needsSummary(row));
+          if (!waiting.length) return;
+          const fresh = await UyDosh.fetchGroupShortlist(group.id, pageNumber, { fresh: true });
+          if (!current()) return;
+          for (const row of waiting) {
+            const rating = fresh.data?.find(item => item.listing_id === row.listing_id)?.rating;
+            if (!items.includes(row) || !needsSummary(row) || !rating?.summary ||
+                rating.summary_language !== language || rating.count !== row.rating.count) continue;
+            row.rating.summary = rating.summary;
+            row.rating.summary_language = language;
+            const slot = body.querySelector(`[data-rating-summary="${Number(row.listing_id)}"]`);
+            if (slot) slot.innerHTML = summaryHtml(row);
+          }
+        }
+      } catch (error) {
+        if (!error.superseded) console.warn('Failed to refresh rating summaries', error);
+      } finally {
+        pendingPages.delete(pageNumber);
+      }
+    }
     function paint(message = '', loading = false) {
-      if (!details.isConnected) return;
+      if (!current()) return;
+      for (const row of items) {
+        if (row.sourcePage && needsSummary(row)) void refreshSummaries(row.sourcePage);
+      }
       activeIndex = Math.min(activeIndex, Math.max(0, items.length - 1));
       body.innerHTML = `${loading ? `<p role="status" aria-label="${e(t('loading'))}" aria-busy="true"><span class="loading-spinner loading-spinner-small" aria-hidden="true"></span></p>` : `<p role="status">${e(message)}</p>`}
       ${items.length > 1 ? `<div class="shortlist-carousel-dots" role="tablist" aria-label="${e(t('shortlist'))}">${items.map((_, index) => `<button type="button" class="shortlist-carousel-dot" role="tab" data-shortlist-dot="${index}" aria-label="${index + 1} / ${items.length}" aria-current="${index === activeIndex ? 'true' : 'false'}"></button>`).join('')}</div>` : ''}
@@ -752,11 +796,11 @@
         const requestedPage = page + 1;
         const result = await UyDosh.fetchGroupShortlist(group.id, requestedPage, {
           onUpdate: freshResult => {
-            if (!details.isConnected || busy || actionBusy) return;
+            if (!current() || busy || actionBusy) return;
             // Offset pages can shift when someone else adds/removes an option.
             // Rebase page one; later pages are fetched again on demand.
             if (requestedPage !== 1) return;
-            items = Array.isArray(freshResult.data) ? freshResult.data : [];
+            items = (freshResult.data || []).map(row => ({ ...row, sourcePage: 1 }));
             page = 1;
             pages = Number(freshResult.totalPages) || 0;
             if (Number.isInteger(freshResult.total) && freshResult.total >= 0) shortlistTotal = freshResult.total;
@@ -768,11 +812,11 @@
             paint(errorText(error));
           },
         });
-        if (!details.isConnected) return;
+        if (!current()) return;
         if (Number.isInteger(result.total) && result.total >= 0) shortlistTotal = result.total;
         const fresh = Array.isArray(result.data) ? result.data : [];
         const existing = new Set(items.map(item => item.listing_id));
-        items.push(...fresh.filter(item => !existing.has(item.listing_id)));
+        items.push(...fresh.filter(item => !existing.has(item.listing_id)).map(row => ({ ...row, sourcePage: requestedPage })));
         page++; pages = Number(result.totalPages) || 0; loaded = true;
         busy = false; paint();
         if (!rateLinkOpened) await followRateDeepLink();
