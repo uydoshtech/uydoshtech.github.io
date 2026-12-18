@@ -948,7 +948,7 @@ I18N.uz = {
     'compat.pets.dontLikePets': 'Hayvonlar bilan yaşamoqçi emas.',
     'concierge.back': 'Orqaga',
     'concierge.open': 'Konsyerj',
-    'concierge.banner': 'Konsyerj xizmati',
+    'concierge.banner': 'Konsyerj',
     'concierge.kicker': 'UyDosh konsyerji',
     'concierge.kickerSub': 'Şaxsiy kvartira qidiriş',
     'concierge.headline': "Talablaringizga mos kvartira — $99 evaziga",

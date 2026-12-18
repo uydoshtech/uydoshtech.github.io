@@ -947,7 +947,7 @@ I18N.en = {
     'compat.pets.dontLikePets': 'Does not want to live with animals.',
     'concierge.back': 'Back',
     'concierge.open': 'Concierge',
-    'concierge.banner': 'Concierge service',
+    'concierge.banner': 'Concierge',
     'concierge.kicker': 'UyDosh Concierge',
     'concierge.kickerSub': 'Personal apartment search',
     'concierge.headline': "An apartment that fits your needs for $99",

@@ -1482,26 +1482,25 @@ body.view-map .feed-map-panel.active .map-container {
 
 .concierge-banner {
   position: fixed;
-  left: 12px;
-  right: 12px;
-  bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+  right: max(14px, env(safe-area-inset-right, 0px));
+  bottom: calc(74px + env(safe-area-inset-bottom, 0px));
   z-index: 34;
-  height: 36px;
+  height: 44px;
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 6px;
-  padding: 0 14px;
+  padding: 0 18px;
   border-radius: 999px;
   border: 0;
-  background: linear-gradient(180deg, #3ddb78 0%, #16a34a 100%);
+  background: linear-gradient(180deg, #20c967, #009646);
   color: #fff;
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 700;
   line-height: 1;
   white-space: nowrap;
   text-decoration: none;
-  box-shadow: 0 8px 22px rgba(22, 163, 74, 0.45);
+  box-shadow: inset 0 1px 2px #ffffff66, 0 4px 12px #0004;
 }
 .concierge-banner:active {
   filter: brightness(0.94);

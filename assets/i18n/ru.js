@@ -949,7 +949,7 @@ I18N.ru = {
     'compat.pets.dontLikePets': 'Не хочет жить с животными.',
     'concierge.back': 'Назад',
     'concierge.open': 'Консьерж',
-    'concierge.banner': 'Услуги консьержа',
+    'concierge.banner': 'Консьерж',
     'concierge.kicker': 'Консьерж UyDosh',
     'concierge.kickerSub': 'Персональный поиск квартиры',
     'concierge.headline': "Квартира под ваши запросы за $99",
