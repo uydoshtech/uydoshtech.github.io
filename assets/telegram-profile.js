@@ -219,7 +219,7 @@ const LIFESTYLE_FIELDS = [
     labelKey: 'profile.lifestyle.cleanliness',
     // 1-5 scales render as a slider (see renderLifestyleFields) instead of
     // chips — the option list is still used to look up the current value's
-    // label text shown below the track.
+    // label text shown above the track.
     type: 'scale',
     icon: 'sparkles',
     options: [
@@ -593,6 +593,10 @@ function handleUniversitySearchInput() {
   }
 }
 
+function sliderFill(value, min, max) {
+  return ((value - min) / (max - min)) * 100 + '%';
+}
+
 function scaleValueLabel(field, value) {
   const opt = field.options.find((o) => o.value === value);
   return UyDosh.t(opt ? opt.labelKey : 'profile.lifestyle.notSpecified');
@@ -642,11 +646,17 @@ function renderLifestyleFields() {
       const ticks = scaleOptions.map(() => '<span class="lifestyle-slider-tick"></span>').join('');
       return `
         <div class="field">
-          <div class="field-label">${fieldLabelHtml(field)}</div>
+          <div class="lifestyle-slider-header">
+            <label class="field-label" for="scale-${field.key}">${fieldLabelHtml(field)}</label>
+            <span class="lifestyle-slider-value" data-lifestyle-value-for="${field.key}">${UyDosh.escapeHtml(scaleValueLabel(field, current))}</span>
+          </div>
           <div class="lifestyle-slider-wrap">
             <input
               type="range"
               class="lifestyle-slider"
+              id="scale-${field.key}"
+              style="--fill: ${sliderFill(sliderValue, min, max)}"
+              aria-valuetext="${UyDosh.escapeHtml(scaleValueLabel(field, current))}"
               min="${min}"
               max="${max}"
               step="1"
@@ -654,9 +664,6 @@ function renderLifestyleFields() {
               data-lifestyle-slider="${field.key}"
             />
             <div class="lifestyle-slider-ticks" aria-hidden="true">${ticks}</div>
-          </div>
-          <div class="lifestyle-slider-value" data-lifestyle-value-for="${field.key}">
-            ${UyDosh.escapeHtml(scaleValueLabel(field, current))}
           </div>
         </div>`;
     }
@@ -851,9 +858,14 @@ function bindEvents() {
     const field = LIFESTYLE_FIELDS.find((f) => f.key === slider.getAttribute('data-lifestyle-slider'));
     if (!field) return;
     const value = Number(slider.value);
+    if (value === state.lifestyle[field.key]) return;
+    UyDosh.haptic.selection();
+    slider.style.setProperty('--fill', sliderFill(value, slider.min, slider.max));
+    const label = scaleValueLabel(field, value);
+    slider.setAttribute('aria-valuetext', label);
     state.lifestyle[field.key] = value;
     const valueEl = lifestyleFieldsEl.querySelector(`[data-lifestyle-value-for="${field.key}"]`);
-    if (valueEl) valueEl.textContent = scaleValueLabel(field, value);
+    if (valueEl) valueEl.textContent = label;
     showFormError('');
   });
 
