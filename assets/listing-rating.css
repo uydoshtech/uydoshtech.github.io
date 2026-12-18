@@ -1,4 +1,4 @@
-.shortlist-rating { display: grid; gap: 8px; padding: 10px; border-radius: 12px; background: color-mix(in srgb, var(--fg) 5%, transparent); }
+.shortlist-rating { display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; overflow-wrap: anywhere; gap: 8px; padding: 10px; border-radius: 12px; background: color-mix(in srgb, var(--fg) 5%, transparent); }
 .shortlist-rating-head { display: flex; align-items: center; gap: 4px; margin: 0; font-size: 13px; font-weight: 700; }
 .shortlist-stars { display: inline-flex; align-items: center; }
 .shortlist-star { display: inline-flex; padding: 2px; border: 0; background: none; color: var(--muted); line-height: 0; }
@@ -7,12 +7,39 @@
 .shortlist-star.is-on { color: #e0a100; }
 .shortlist-star.is-on svg path { fill: currentColor; stroke: currentColor; }
 button.shortlist-star { cursor: pointer; }
-.shortlist-rating-chips { display: flex; flex-direction: column; align-items: stretch; gap: 6px; }
-.shortlist-rating-chip { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 10px; border: 0; border-radius: 12px; background: var(--card); color: inherit; font: inherit; text-align: left; }
+.shortlist-rating-chips { container-type: inline-size; display: flex; flex-direction: column; align-items: stretch; gap: 6px; }
+.shortlist-rating-chip { display: flex; flex-wrap: wrap; min-width: 0; width: 100%; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 10px; border: 0; border-radius: 12px; background: var(--card); color: inherit; font: inherit; text-align: left; }
 button.shortlist-rating-chip { cursor: pointer; }
 .shortlist-rating-chip .shortlist-star svg { width: 21px; height: 21px; }
-.shortlist-rating-person { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; font-weight: 700; }
-.shortlist-rating-chip-side { display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; }
+.shortlist-rating-person { flex: 1 1 76px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; font-weight: 700; }
+.shortlist-rating-chip-side {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-width: 100%;
+  margin-left: auto;
+}
+@container (max-width: 340px) {
+  .shortlist-rating-chip-side { flex-basis: 100%; }
+  .shortlist-rating-chip .shortlist-rating-score {
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    flex-grow: 1;
+  }
+  .shortlist-rating-vote-title { order: 1; margin-left: auto; }
+  .shortlist-rating-chip .shortlist-rating-ask { margin-left: auto; }
+}
+@container (max-width: 245px) {
+  .shortlist-rating-chip .shortlist-star svg { width: 16px; height: 16px; }
+  .shortlist-rating-chip .shortlist-star { padding: 1px; }
+  .shortlist-rating .shortlist-rating-chip button.shortlist-rating-ask,
+  .shortlist-rating .shortlist-rating-vote-title { padding-inline: 5px; font-size: 10px; }
+  .shortlist-rating-chip { padding-inline: 6px; }
+  .shortlist-rating-chip-side { gap: 4px; }
+}
 .shortlist-rating-avatar { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; flex: 0 0 28px; overflow: hidden; border-radius: 50%; background: var(--bg); color: var(--fg); font-size: 12px; font-weight: 700; }
 .shortlist-rating-avatar img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .shortlist-rating button.shortlist-rating-ask,
@@ -31,7 +58,7 @@ button.shortlist-rating-chip { cursor: pointer; }
   background: #178a49;
 }
 .shortlist-rating button.shortlist-rating-ask { padding: 6px 12px; white-space: nowrap; }
-.shortlist-rating button.shortlist-rating-ask-all { justify-self: stretch; width: 100%; padding: 8px 12px; font-size: 14px; }
+.shortlist-rating button.shortlist-rating-ask-all { justify-self: stretch; width: 100%; min-width: 0; white-space: normal; padding: 8px 12px; font-size: 14px; }
 .shortlist-rating button.shortlist-rating-ask:disabled,
 .shortlist-rating button.shortlist-rating-ask-all:disabled {
   background: light-dark(#e6e8ec, #3a4350);
