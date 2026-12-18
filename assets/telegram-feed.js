@@ -381,6 +381,8 @@ function persistFeedView(view) {
 }
 
 function coerceListingTypeFilter(listingTypeId, housingStatus) {
+  // Avoid an invisible hostel filter on previously saved searches.
+  if (listingTypeId === LISTING_TYPE_HOSTEL) return { listingTypeId: LISTING_TYPE_ALL, housingStatus: null };
   if (listingTypeId === LISTING_TYPE_ROOMMATE_NEEDED) {
     return { listingTypeId: LISTING_TYPE_HOUSING_GROUPS, housingStatus: 'with_apartment' };
   }
@@ -869,7 +871,8 @@ function renderFilters() {
   const typeOptions = [
     { value: LISTING_TYPE_APARTMENT_RENT, label: UyDosh.t('filter.type.apartmentRent', lang) },
     { value: LISTING_TYPE_HOUSING_GROUPS, label: UyDosh.t('filter.type.housingGroups', lang), iconId: LISTING_TYPE_GROUP_FORMING },
-    { value: LISTING_TYPE_HOSTEL, label: UyDosh.t('filter.type.hostels', lang) },
+    // Temporarily hidden. Restore together with the guard in coerceListingTypeFilter.
+    // { value: LISTING_TYPE_HOSTEL, label: UyDosh.t('filter.type.hostels', lang) },
   ];
   const genderOptions = [
     { value: GENDER_MALE, label: UyDosh.t('filter.gender.male', lang) },
@@ -1071,7 +1074,7 @@ function renderFilters() {
         data-haptic="warning"
         aria-label="${UyDosh.escapeHtml(UyDosh.t('filter.reset.aria', lang))}"
         ${hasActiveFilters() ? '' : 'disabled'}
-      >${UyDosh.iconTrash()}</button>
+      >${UyDosh.iconChrome('refresh')}</button>
   `;
 
   filtersEl.innerHTML = `
