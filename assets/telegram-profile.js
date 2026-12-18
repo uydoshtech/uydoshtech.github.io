@@ -122,6 +122,18 @@ function roleToSave(serverRole, selected) {
   return selected === 'landlord' ? 'landlord' : 'tenant';
 }
 
+const zodiacSelect = document.getElementById('profile-zodiac-select');
+const zodiacSigns = ['aries', 'taurus', 'gemini', 'cancer', 'leo', 'virgo', 'libra', 'scorpio', 'sagittarius', 'capricorn', 'aquarius', 'pisces'];
+
+function renderZodiacRow() {
+  if (!zodiacSelect) return;
+  zodiacSelect.replaceChildren(...['', ...zodiacSigns].map(sign =>
+    new Option(UyDosh.t(sign ? 'profile.zodiac.' + sign : 'profile.lifestyle.notSpecified'), sign)
+  ));
+  zodiacSelect.value = state.zodiac;
+  document.getElementById('profile-zodiac-name').textContent = zodiacSelect.selectedOptions[0].text;
+}
+
 function renderRoleRow() {
   if (!profileRoleSelectEl || !profileRoleNameEl) return;
   const staff = STAFF_ROLES.has(state.serverRole);
@@ -321,6 +333,7 @@ const state = {
   aboutMe: '',
   preferredLanguage: 'ru',
   serverRole: 'tenant',
+  zodiac: '',
   selectedRole: 'tenant',
   universities: [],
   universitiesError: false,
@@ -722,6 +735,7 @@ function render() {
 
   renderLanguageRow();
   renderRoleRow();
+  renderZodiacRow();
 
   saveBtn.disabled = state.saving;
   saveBtnLabel.textContent = state.saving ? UyDosh.t('profile.saving') : UyDosh.t('profile.save');
@@ -1093,6 +1107,7 @@ async function onSave() {
     ...state.lifestyle,
     profession: state.lifestyle.employed === true ? state.lifestyle.profession : null,
     birth_year: birthYear,
+    zodiac_sign: state.zodiac || null,
     pref_age_min: prefAgeMin,
     pref_age_max: prefAgeMax,
     budget_min: budgetMin,
@@ -1260,6 +1275,11 @@ function renderReadOnlyProfile() {
   };
 
   const basicRows = [
+    viewRowHtml({
+      icon: 'sparkles',
+      label: UyDosh.t('profile.zodiac', lang),
+      value: zodiacSigns.includes(profile.zodiac_sign) ? UyDosh.t('profile.zodiac.' + profile.zodiac_sign, lang) : '',
+    }),
     ...LIFESTYLE_FIELDS.filter(isEmploymentField).map(lifestyleRow),
     viewRowHtml({ icon: 'person', label: UyDosh.t('profile.nameOrNickname', lang), value: name }),
     viewRowHtml({
@@ -1425,6 +1445,11 @@ async function boot() {
 
   aboutMeInputEl.value = state.aboutMe;
   if (nameInputEl) nameInputEl.value = state.displayName;
+  state.zodiac = zodiacSigns.includes(state.profile?.zodiac_sign) ? state.profile.zodiac_sign : '';
+  zodiacSelect?.addEventListener('change', () => {
+    state.zodiac = zodiacSelect.value;
+    renderZodiacRow();
+  });
   if (birthYearInputEl) birthYearInputEl.value = intOrEmpty(state.profile?.birth_year);
   if (prefAgeMinInputEl) prefAgeMinInputEl.value = intOrEmpty(state.profile?.pref_age_min ?? 18);
   if (prefAgeMaxInputEl) prefAgeMaxInputEl.value = intOrEmpty(state.profile?.pref_age_max ?? 30);
