@@ -256,7 +256,6 @@
           btn.setAttribute('aria-label', UyDosh.t(ariaKey));
           btn.addEventListener('click', () => {
             if (btn.classList.contains('is-active')) return;
-            UyDosh.haptic?.light?.();
             if (isPlan) {
               enterRoomScanPlanView(viewerEl);
               if (typeof mountRoomScanBlueprint === 'function' && host && glbUrl) {
@@ -338,7 +337,6 @@
           stopAutoToggle();
           mode = nextRoomScanMode(mode);
           updateAppearance();
-          UyDosh.haptic?.light?.();
           applyRoomScanDisplayMode(viewerEl, mode);
         });
         viewerEl.addEventListener('load', () => applyRoomScanDisplayMode(viewerEl, mode));
@@ -516,7 +514,6 @@
         btn.addEventListener('click', () => {
           texture = nextRoomScanWallTexture(texture);
           updateAppearance();
-          UyDosh.haptic?.light?.();
           applyRoomScanWallTexture(viewerEl, texture);
         });
         return btn;
@@ -653,7 +650,6 @@
         btn.addEventListener('click', () => {
           texture = nextRoomScanFloorTexture(texture);
           updateAppearance();
-          UyDosh.haptic?.light?.();
           applyRoomScanFloorTexture(viewerEl, texture);
         });
         return btn;
@@ -697,7 +693,6 @@
         };
         updateAppearance();
         btn.addEventListener('click', () => {
-          UyDosh.haptic?.light?.();
           if (viewerEl.hasAttribute('auto-rotate')) viewerEl.removeAttribute('auto-rotate');
           else viewerEl.setAttribute('auto-rotate', '');
           updateAppearance();
@@ -1272,7 +1267,6 @@
        * Open Graph tags (GIF when ready). The tap target stays the `t.me` `_3d` link. */
       async function shareRoomScan3d(l) {
         if (!l) return;
-        UyDosh.haptic?.light?.();
         const lang = UyDosh.getLang();
         const shareUrl = buildListing3dShareUrl(l.id);
         const text = buildListingShareText(l, lang);
@@ -1649,7 +1643,6 @@
 
       async function openRoomScanFullscreen(glbUrl, usdzUrl, l) {
         if (!roomScanBackdropEl) return;
-        UyDosh.haptic?.light?.();
         preventRoomScanDoubleTapZoom(roomScanBackdropEl);
         roomScanBackdropEl.innerHTML = '';
         roomScanBackdropEl.hidden = false;

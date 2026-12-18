@@ -113,7 +113,7 @@
       if(document.activeElement!==input)return hide();
       if(loading)panel.innerHTML=`<div class="radar-address-status">${escape(t('addressSearching'))}</div>`;
       else if(empty)panel.innerHTML=`<div class="radar-address-status">${escape(t('addressEmpty'))}</div>`;
-      else panel.innerHTML=next.map((item,index)=>`<button type="button" class="radar-address-suggestion" data-address-suggestion="${index}">${UyDosh.iconPin?.()||''}<span class="radar-address-copy"><span class="radar-address-title">${escape(item.displayText)}</span>${item.subtitle?`<span class="radar-address-subtitle">${escape(item.subtitle)}</span>`:''}</span></button>`).join('');
+      else panel.innerHTML=next.map((item,index)=>`<button type="button" class="radar-address-suggestion" data-haptic="selection" data-address-suggestion="${index}">${UyDosh.iconPin?.()||''}<span class="radar-address-copy"><span class="radar-address-title">${escape(item.displayText)}</span>${item.subtitle?`<span class="radar-address-subtitle">${escape(item.subtitle)}</span>`:''}</span></button>`).join('');
       panel.hidden=!loading&&!empty&&!next.length;
     };
     const search=async()=>{
@@ -144,7 +144,6 @@
       input.value=item.displayText;
       session='';
       hide();
-      UyDosh.haptic?.selection?.();
     });
   }
   function form(){
@@ -342,7 +341,7 @@
       nameEl.addEventListener('click',ev=>{
         const tg=window.Telegram?.WebApp;
         if(!href||typeof tg?.openTelegramLink!=='function')return;
-        ev.preventDefault();UyDosh.haptic?.light?.();tg.openTelegramLink(href);
+        ev.preventDefault();tg.openTelegramLink(href);
       });
     }
     line.append(nameEl,R.node('span',t('organizer'),'group-role-badge'));
@@ -379,7 +378,6 @@
     tab.addEventListener('click',()=>{
       if(detailTab===key)return;
       detailTab=key;
-      UyDosh.haptic?.selection?.();
       render();
     });
     return tab;
@@ -448,7 +446,7 @@
     UyDosh.initTelegramMiniApp?.();
     const back=window.Telegram?.WebApp?.BackButton;
     back?.show();
-    back?.onClick(()=>{location.href='/telegram/events.html';});
+    back?.onClick(()=>{ UyDosh.haptic.light();location.href='/telegram/events.html';});
     try{authenticated=!!await UyDosh.ensureTelegramMiniAppSession?.();}catch{}
     await load();
   })();

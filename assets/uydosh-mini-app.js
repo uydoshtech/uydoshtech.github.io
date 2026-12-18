@@ -2695,28 +2695,46 @@ function bindMiniAppInternalNav() {
  * the Mini App, so new UI gets feedback for free without wiring up a
  * `HapticFeedback` call by hand on every tap.
  */
+const MINI_APP_SELECTION_SELECTOR = [
+  'input[type="radio"]',
+  'input[type="checkbox"]',
+  '[role="radio"]',
+  '[role="menuitemradio"]',
+  '[role="menuitemcheckbox"]',
+  '[role="checkbox"]',
+  '[role="option"]',
+  '[role="switch"]',
+  '[role="tab"]',
+  '[aria-pressed]',
+].join(", ");
+
 const MINI_APP_HAPTIC_TAP_SELECTOR = [
+  MINI_APP_SELECTION_SELECTOR,
+  "summary",
+  "[data-haptic]",
+  '[role="link"]',
+  'input[type="reset"]',
+  'input[type="image"]',
   "button",
   ".btn",
   'input[type="submit"]',
   'input[type="button"]',
   "a[href]",
   '[role="button"]',
-  '[role="tab"]',
-  '[role="switch"]',
   '[role="menuitem"]',
 ].join(", ");
 
 /**
  * Resolves which `UyDosh.haptic` profile a tapped element should use.
- * Defaults to `light` (a plain button/link tap); set `data-haptic="medium"`,
+ * Selection controls default to `selection`, other taps to `light`. Set `data-haptic="medium"`,
  * `"heavy"`, `"selection"`, `"success"`, `"warning"`, or `"error"` on an
  * element (or an ancestor) to use a different profile for it, or
  * `data-haptic="none"` to opt out entirely — e.g. an element whose own click
  * handler already fires more specific feedback itself.
  */
 function miniAppHapticProfileFor(el) {
-  return el.closest("[data-haptic]")?.getAttribute("data-haptic") || "light";
+  return el.closest("[data-haptic]")?.getAttribute("data-haptic") ||
+    (el.matches(MINI_APP_SELECTION_SELECTOR) ? "selection" : "light");
 }
 
 function fireMiniAppHapticProfile(profile) {
@@ -2737,6 +2755,12 @@ function fireMiniAppHapticProfile(profile) {
 function bindMiniAppHapticFeedback() {
   if (document.documentElement.dataset.uydoshHapticBound) return;
   document.documentElement.dataset.uydoshHapticBound = "1";
+  // Native selects can open a system picker without a DOM click on an option.
+  document.addEventListener("change", (event) => {
+    const select = event.target;
+    if (!select.matches?.("select:enabled") || select.getAttribute("aria-disabled") === "true") return;
+    fireMiniAppHapticProfile(select.closest("[data-haptic]")?.getAttribute("data-haptic") || "selection");
+  }, true);
   document.addEventListener(
     "click",
     (e) => {
@@ -2744,7 +2768,7 @@ function bindMiniAppHapticFeedback() {
       const target = e.target.closest?.(MINI_APP_HAPTIC_TAP_SELECTOR);
       if (
         !target ||
-        target.disabled ||
+        target.matches(":disabled") ||
         target.getAttribute("aria-disabled") === "true"
       )
         return;
@@ -2934,6 +2958,7 @@ function showMiniAppSessionRevokedScreen(_reason, details = {}) {
 
 /** Call on mini-app pages after telegram-web-app.js is loaded. */
 function initTelegramMiniApp() {
+  if (isMiniApp()) bindMiniAppHapticFeedback();
   // Persist the bot-selected `?lang=` for the rest of this session so
   // in-app navigation (links without `?lang=`) keeps using it too.
   if (isMiniAppPage()) {
@@ -3047,7 +3072,6 @@ function initTelegramMiniApp() {
   ensureMiniAppSafeAreaStyles();
   applyTelegramSafeAreaInsets(tg);
   bindMiniAppInternalNav();
-  bindMiniAppHapticFeedback();
   bindMiniAppBackSwipe();
   mountAllMiniAppHeaders();
   mountMiniAppTabbar();

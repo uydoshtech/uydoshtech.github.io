@@ -1018,7 +1018,6 @@ function bindDetailContactBar(container, { listingId, prefillText, onOpen, onCal
  */
 function bindDetailAdminEditFab(fabEl, listingId) {
   fabEl?.addEventListener('click', () => {
-    window.UyDosh?.haptic?.light?.();
     const id = fabEl.getAttribute('data-listing-id') || listingId;
     if (id == null) return;
     logMiniAppEvent('admin_edit_listing_tapped', {

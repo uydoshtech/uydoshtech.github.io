@@ -97,7 +97,6 @@
     if (!clean) return;
     const url = `https://t.me/${encodeURIComponent(clean)}`;
     const tg = window.Telegram?.WebApp;
-    UyDosh.haptic?.light?.();
     if (typeof tg?.openTelegramLink === "function") tg.openTelegramLink(url);
     else if (typeof tg?.openLink === "function") tg.openLink(url);
     else window.open(url, "_blank", "noopener,noreferrer");
@@ -524,7 +523,6 @@
         chevron.textContent = expanded ? "▴" : "▾";
         header.append(dot, label, amount, rule, chevron);
         header.addEventListener("click", () => {
-          UyDosh.haptic?.light?.();
           if (expanded) view.expanded = null;
           else {
             view.expanded = i;

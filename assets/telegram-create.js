@@ -693,7 +693,6 @@ function bindAdminOwnerPanel() {
     const looksLikePhone = /^[+0-9][0-9\s()-]{4,}$/.test(raw);
     btn.disabled = true;
     try {
-      UyDosh.haptic?.light?.();
       await UyDosh.reassignListingOwnerFromTelegramMiniApp(
         state.editingListingId,
         looksLikePhone ? { ownerPhoneNumber: raw } : { ownerTelegramUsername: raw },
@@ -1007,6 +1006,7 @@ function updateWizardFooter() {
   wizardBackBtn.disabled = state.submitting;
 
   wizardNextBtn.classList.toggle('full', !showBack);
+  wizardNextBtn.dataset.haptic = isLast ? 'medium' : 'light';
 
   const isEdit = Boolean(state.editingListingId);
   const nextKey = state.submitting
@@ -1743,7 +1743,7 @@ function updateAddressMapGuideLines() {
 async function handleAddressPinDragEnd({ latitude, longitude }) {
   state.form.addressLatitude = latitude;
   state.form.addressLongitude = longitude;
-  haptic('selection');
+  UyDosh.haptic.selection();
   showFormError('');
 
   // Keep the preview's dedupe key in sync with the drag so a later full
@@ -2010,7 +2010,7 @@ function renderAddressSuggestionsPanel() {
     return;
   }
   panel.innerHTML = suggestions.map((suggestion, index) => `
-    <button type="button" class="address-suggestion-item" data-suggestion-index="${index}">
+    <button type="button" class="address-suggestion-item" data-haptic="selection" data-suggestion-index="${index}">
       ${UyDosh.iconPin()}
       <span class="address-suggestion-text">
         <span class="address-suggestion-title">${UyDosh.escapeHtml(suggestion.displayText)}</span>
@@ -2127,7 +2127,6 @@ function selectAddressSuggestion(index) {
   // billed session, per Yandex's guidance.
   state.addressSuggestSessionToken = null;
   renderAddressSuggestionsPanel();
-  haptic('selection');
   // The textarea's own `blur` handler (fired just before this click) already
   // schedules `resolveAddressLocation` with whatever text is in
   // `state.form.addressText` at that point — which is now this suggestion's
@@ -2978,7 +2977,6 @@ function stopDescriptionDictation() {
 async function toggleDescriptionDictation() {
   if (state.dictationState === 'uploading') return;
   if (state.dictationState === 'recording') {
-    haptic('light');
     stopDescriptionDictation();
     return;
   }
@@ -2989,7 +2987,6 @@ async function toggleDescriptionDictation() {
     return;
   }
 
-  haptic('light');
   let stream;
   try {
     stream = await navigator.mediaDevices.getUserMedia({ audio: true });
@@ -3896,7 +3893,6 @@ async function submitListing() {
   state.submitting = true;
   showFormError('');
   updateWizardFooter();
-  haptic('medium');
 
   try {
     const bounds = priceBoundsForRequest();
@@ -4191,7 +4187,6 @@ function pastOpeningCreateScreen() {
 
 function closeCreateFlow() {
   if (state.submitting) return;
-  haptic();
   location.href = state.editingListingId
     ? UyDosh.listingPageUrl(state.editingListingId)
     : UyDosh.MINI_APP_FEED_PATH;
@@ -4331,7 +4326,6 @@ function returnToPreviousCreateScreen() {
 // returns to the previous screen.
 function goBack() {
   if (state.dictationState === 'recording') cancelActiveDictation();
-  haptic();
   if (state.step <= 0 && !state.editingListingId && returnToPreviousCreateScreen()) {
     return;
   }
@@ -4401,6 +4395,7 @@ async function boot() {
   hideTelegramMainButton();
   webApp?.BackButton?.onClick(() => {
     if (state.submitting) return;
+    haptic();
     goBack();
   });
 

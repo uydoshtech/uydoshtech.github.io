@@ -54,7 +54,7 @@ function renderHostelAddressSuggestions(items, { loading = false, empty = false 
   } else if (empty) {
     hostelAddressSuggestions.innerHTML = '<div class="hostel-address-suggestions-empty">Адрес не найден</div>';
   } else {
-    hostelAddressSuggestions.innerHTML = items.map((value, index) => `<button type="button" class="hostel-address-suggestion" data-hostel-address-suggestion="${index}">${UyDosh.escapeHtml(value)}</button>`).join("");
+    hostelAddressSuggestions.innerHTML = items.map((value, index) => `<button type="button" class="hostel-address-suggestion" data-haptic="selection" data-hostel-address-suggestion="${index}">${UyDosh.escapeHtml(value)}</button>`).join("");
   }
   hostelAddressSuggestions.hidden = !loading && !empty && items.length === 0;
 }
@@ -162,7 +162,6 @@ function addUnit({ reveal = false, value = null } = {}) {
     unit.classList.add("unit--new");
     unit.scrollIntoView({ behavior: "smooth", block: "center" });
     unit.querySelector("[name=unit_name]")?.focus({ preventScroll: true });
-    window.Telegram?.WebApp?.HapticFeedback?.impactOccurred("light");
     setTimeout(() => unit.classList.remove("unit--new"), 900);
   }
 }
@@ -336,7 +335,6 @@ hostelAddressSuggestions.addEventListener("click", (event) => {
   hostelAddressSuggestSession = null;
   hideHostelAddressSuggestions();
   resolveHostelAddress({ force: true });
-  UyDosh.haptic?.selection?.();
 });
 form.addEventListener("submit", async (e) => {
   e.preventDefault();

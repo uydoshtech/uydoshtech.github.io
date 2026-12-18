@@ -154,7 +154,6 @@
             const value = input?.value;
             const numeric = Number(value);
             complaintState.selectedCategoryId = Number.isFinite(numeric) ? numeric : value;
-            UyDosh.haptic.selection();
             for (const other of complaintBackdropEl.querySelectorAll('[data-complaint-reason-item]')) {
               other.classList.toggle('selected', other === item);
             }

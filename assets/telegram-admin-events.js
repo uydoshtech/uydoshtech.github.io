@@ -5,6 +5,7 @@
   const back = window.Telegram?.WebApp?.BackButton;
   back?.show();
   back?.onClick(() => {
+    UyDosh.haptic.light();
     location.href = "/telegram/admin.html";
   });
   let section = "sources",

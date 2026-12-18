@@ -6,6 +6,9 @@
 
 const embeddedProfile = window.parent !== window && new URLSearchParams(location.search).get('embedded') === '1';
 if (embeddedProfile) {
+  // The same-origin parent owns the Telegram bridge. Clicks stay in this frame.
+  if (window.parent.UyDosh?.haptic) UyDosh.haptic = window.parent.UyDosh.haptic;
+  UyDosh.bindMiniAppHapticFeedback();
   document.documentElement.classList.add('profile-embedded');
   const parentTheme = window.parent.getComputedStyle(window.parent.document.documentElement);
   for (const token of ['--bg', '--fg', '--muted', '--card', '--stroke', '--brand', '--brand2']) {
@@ -766,7 +769,6 @@ function bindEvents() {
       input.value = String(next);
       input.dispatchEvent(new Event('input', { bubbles: true }));
       input.dispatchEvent(new Event('change', { bubbles: true }));
-      UyDosh.haptic?.selection?.();
     });
   });
   for (const btn of tabButtons) {

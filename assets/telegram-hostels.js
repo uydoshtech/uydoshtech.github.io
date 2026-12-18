@@ -105,7 +105,7 @@ async function detailHostel() {
       const available = Number(unit.beds_available) > 0;
       return `<label class="hostel-unit${available ? "" : " is-unavailable"}"><div class="hostel-unit-top"><b>${escape(unit.name)}</b><b>${money(unit.price)}</b></div><div class="hostel-meta">${unit.beds_available} из ${unit.beds_total} мест · ${escape(unit.gender)}</div><span class="hostel-unit-choice"><input type="radio" name="unit" value="${unit.id}" ${available ? "" : "disabled"}><span>${available ? "Выбрать" : "Нет свободных мест"}</span></span></label>`;
     }).join("");
-    root.innerHTML = `${photo(h) ? `<img class="hostel-hero" src="${escape(photo(h))}" alt="">` : ""}<div class="hostel-detail-body"><div class="hostel-detail-title"><h1>${escape(h.name)}</h1><button id="hostel-admin-edit" class="hostel-admin-edit" type="button" hidden aria-label="Редактировать хостел" title="Редактировать хостел">${UyDosh.iconChrome("pencil")}</button></div><div class="hostel-meta">${escape(h.address || "Ташкент")}</div><h2>Свободные места</h2><div class="hostel-units">${unitOptions || '<div class="hostel-no-units">Оставьте заявку — администратор уточнит наличие мест.</div>'}</div><form id="request" class="hostel-request"><textarea name="message" placeholder="Комментарий для администратора (необязательно)"></textarea><button type="submit">Запросить место</button></form>${hostelDetailsHtml(h)}</div>`;
+    root.innerHTML = `${photo(h) ? `<img class="hostel-hero" src="${escape(photo(h))}" alt="">` : ""}<div class="hostel-detail-body"><div class="hostel-detail-title"><h1>${escape(h.name)}</h1><button id="hostel-admin-edit" data-haptic="none" class="hostel-admin-edit" type="button" hidden aria-label="Редактировать хостел" title="Редактировать хостел">${UyDosh.iconChrome("pencil")}</button></div><div class="hostel-meta">${escape(h.address || "Ташкент")}</div><h2>Свободные места</h2><div class="hostel-units">${unitOptions || '<div class="hostel-no-units">Оставьте заявку — администратор уточнит наличие мест.</div>'}</div><form id="request" class="hostel-request"><textarea name="message" placeholder="Комментарий для администратора (необязательно)"></textarea><button type="submit">Запросить место</button></form>${hostelDetailsHtml(h)}</div>`;
     root.querySelectorAll(".hostel-unit").forEach((unitEl) => {
       unitEl.addEventListener("click", () => {
         const input = unitEl.querySelector('input[name="unit"]');
@@ -162,16 +162,28 @@ function selectHostelFilter(pill) {
   );
   if (!filter || pill.classList.contains("active")) return;
   applyHostelFilter(filter);
-  UyDosh.haptic?.selection?.();
   listHostels();
 }
 
 document.querySelectorAll(".hostel-filter-pill").forEach((pill) => {
+  pill.dataset.haptic = "none"; // This control can activate without a click.
   // The global Mini App zoom guard can cancel the synthetic `click` generated
   // after touchend. Handle pointerup as well, so pill selection remains
   // responsive on every Telegram WebView.
-  pill.addEventListener("pointerup", () => selectHostelFilter(pill));
-  pill.addEventListener("click", () => selectHostelFilter(pill));
+  let handledPointer = false;
+  pill.addEventListener("pointerup", (event) => {
+    if (event.button !== 0 || event.isPrimary === false) return;
+    handledPointer = true;
+    UyDosh.haptic.selection();
+    selectHostelFilter(pill);
+  });
+  pill.addEventListener("click", (event) => {
+    const alreadyHandled = handledPointer && event.detail > 0;
+    handledPointer = false;
+    if (alreadyHandled) return;
+    UyDosh.haptic.selection();
+    selectHostelFilter(pill);
+  });
 });
 listHostels();
 detailHostel();

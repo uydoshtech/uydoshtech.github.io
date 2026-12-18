@@ -3,7 +3,7 @@
   UyDosh.initTelegramMiniApp();
   UyDosh.applyI18n();
   const webApp = window.Telegram?.WebApp;
-  webApp?.BackButton?.onClick(() => { location.href = '/telegram/'; });
+  webApp?.BackButton?.onClick(() => { UyDosh.haptic.light(); location.href = '/telegram/'; });
   webApp?.BackButton?.show();
   const picker = document.getElementById('job-category');
   const list = document.getElementById('jobs-list');

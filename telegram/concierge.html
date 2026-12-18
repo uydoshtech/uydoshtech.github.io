@@ -173,6 +173,7 @@
     <script src="../assets/uydosh-mini-app.js?v=20261205-admin-flat" defer></script>
     <script>
       function leaveConcierge() {
+        UyDosh.haptic.light();
         const ref = document.referrer || '';
         if (window.history.length > 1 && /\/telegram\//.test(ref) && !/concierge\.html/.test(ref)) {
           window.history.back();

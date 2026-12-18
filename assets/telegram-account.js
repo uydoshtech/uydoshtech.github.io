@@ -1121,7 +1121,6 @@ function renderFollows() {
       if (state.followsSegment === next) return;
       state.followsSegment = next;
       state.followNote = '';
-      UyDosh.haptic?.selection?.();
       renderFollows();
       if (next === 'discover' && state.discoverQueryLoaded !== state.discoverQuery.trim()) {
         loadDiscover({ page: 1, query: state.discoverQuery });

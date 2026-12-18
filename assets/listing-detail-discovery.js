@@ -311,13 +311,13 @@
         <div><strong>${e(t(`rating.${code}`))}</strong><span>${e(t(`rating.${code}Hint`))}</span></div>
         <div class="shortlist-rating-category-score">
           <span data-rating-label="${code}">${e(ratingLabel(categories[code]))}</span>
-          <span class="shortlist-stars" data-category="${code}">${[1, 2, 3, 4, 5].map(star => `<button type="button" class="shortlist-star${categories[code] >= star ? ' is-on' : ''}" data-star="${star}" ${readOnly ? 'disabled' : ''} aria-label="${e(t('rating.star', { n: star }))}">${starSvg()}</button>`).join('')}</span>
+          <span class="shortlist-stars" data-category="${code}">${[1, 2, 3, 4, 5].map(star => `<button type="button" class="shortlist-star${categories[code] >= star ? ' is-on' : ''}" data-haptic="selection" data-star="${star}" ${readOnly ? 'disabled' : ''} aria-label="${e(t('rating.star', { n: star }))}">${starSvg()}</button>`).join('')}</span>
         </div>
       </section>`).join('')}
       <p class="shortlist-rating-reasons-title">${e(t('rating.reasons'))} <span>(${e(t('rating.optional'))})</span></p>
       <div class="shortlist-rating-reasons">${RATING_REASONS.map(key => {
         const code = RATING_REASON_CODES[key];
-        return `<button type="button" class="shortlist-rating-reason${reasons.has(code) ? ' is-on' : ''}" data-reason="${code}" ${readOnly ? 'disabled' : ''}>${e(t(`rating.${key}`))}</button>`;
+        return `<button type="button" class="shortlist-rating-reason${reasons.has(code) ? ' is-on' : ''}" data-haptic="selection" data-reason="${code}" ${readOnly ? 'disabled' : ''}>${e(t(`rating.${key}`))}</button>`;
       }).join('')}</div>
       <p class="shortlist-rating-error" data-rating-error hidden></p>
       ${readOnly ? '' : `<button type="button" class="btn primary shortlist-rating-submit" data-rating-submit ${selected >= 1 ? '' : 'disabled'}>${e(t('rating.submit'))}</button>`}
@@ -355,7 +355,6 @@
         const next = average();
         if (next != null) selected = next;
         overlay.querySelector('[data-rating-submit]').disabled = selected < 1;
-        UyDosh.haptic?.selection?.();
         return;
       }
       const reason = event.target.closest('[data-reason]');
@@ -363,7 +362,6 @@
         const code = reason.dataset.reason;
         if (reasons.has(code)) reasons.delete(code); else reasons.add(code);
         reason.classList.toggle('is-on', reasons.has(code));
-        UyDosh.haptic?.selection?.();
         return;
       }
       if (!event.target.closest('[data-rating-submit]') || selected < 1) return;

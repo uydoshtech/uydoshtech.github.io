@@ -31,7 +31,6 @@ for (const toggle of document.querySelectorAll("[data-admin-category-toggle]")) 
     if (!card) return;
     const open = card.classList.toggle("is-open");
     toggle.setAttribute("aria-expanded", String(open));
-    UyDosh.haptic?.light?.();
   });
 }
 UyDosh.ensureTelegramMiniAppSession();

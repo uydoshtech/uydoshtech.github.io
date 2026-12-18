@@ -5,7 +5,7 @@ const vm = require('node:vm');
 const source = fs.readFileSync('assets/telegram-create.js', 'utf8');
 function load() {
   const state = {form:{listingTypeId:null,selectedLocationIds:[],selectedStationIds:[],addressText:'',locationMode:'metro'},step:0};
-  const element = () => ({classList:{toggle(){},add(){}},removeAttribute(){}});
+  const element = () => ({dataset:{},classList:{toggle(){},add(){}},removeAttribute(){}});
   const context = vm.createContext({state, LISTING_TYPE_ROOM_NEEDED:1,LISTING_TYPE_ROOMMATE_NEEDED:2,LISTING_TYPE_GROUP_FORMING:3,LISTING_TYPE_APARTMENT_RENT:5,LOCATION_MODE_METRO:'metro',LOCATION_MODE_UNIVERSITY:'university',LOCATION_MODE_RADIUS:'radius',LOCATION_MODE_DISTRICT:'district',STEP_COUNT:4,
     UyDosh:{getLang:()=> 'ru',t:key=>key,escapeHtml:s=>s,filterListingTypeIcon:()=>'<svg></svg>',iconChrome:()=>'',logMiniAppEvent(){}},
     legacyLocationTabsHtml:()=>'<div id="search-location"></div>',roommateLocationSectionHtml:()=>'<input id="listing-address">',
@@ -184,4 +184,14 @@ test('back from the location screen returns to the apartment question', () => {
   assert.equal(context.returnToPreviousCreateScreen(), true);
   assert.equal(state.form.chooseHousing, false);
   assert.equal(state.form.listingTypeId, null);
+});
+
+test('wizard uses one medium tap on the final step and light feedback on earlier steps', () => {
+  const c = load();
+  c.state.step = c.STEP_COUNT - 1;
+  c.updateWizardFooter();
+  assert.equal(c.wizardNextBtn.dataset.haptic, 'medium');
+  c.state.step--;
+  c.updateWizardFooter();
+  assert.equal(c.wizardNextBtn.dataset.haptic, 'light');
 });

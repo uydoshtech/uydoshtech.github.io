@@ -100,7 +100,6 @@
             const tg = window.Telegram?.WebApp;
             if (!href || typeof tg?.openTelegramLink !== 'function') return;
             event.preventDefault();
-            UyDosh.haptic?.light?.();
             tg.openTelegramLink(href);
           });
         });
