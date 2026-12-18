@@ -1603,3 +1603,25 @@ body.view-map .scroll-top-btn {
 .discovery-banner { box-sizing: border-box; margin: 8px var(--content-gutter-offset); }
 .discovery-banner--group { background: #15803d; border-color: #15803d; color: #fff; }
 .discovery-banner--group a { color: #fff; text-decoration: underline; text-underline-offset: 3px; }
+
+/* Keep expanded filters clear of the reset and collapse controls. */
+.filter-controls { flex-wrap: wrap; }
+@media (max-width: 430px) {
+  .filters-expanded .chips { flex-wrap: wrap; }
+  .filters-expanded .chip { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+  .gender-switch-segment { padding-inline: 5px; }
+}
+@media (max-width: 360px) {
+  .gender-switch-segment { padding-inline: 3px; font-size: 11px; }
+  .filter-controls .chip-price-sort { padding-inline: 6px; }
+  .filter-controls { gap: 4px; }
+}
+@media (max-width: 430px) {
+  .chips-type:has(.chip-housing-status) .chip-type-glyph:not(.is-active) { display: none; }
+  .chips-type:has(.chip-housing-status) .chip { padding-inline: 6px; gap: 4px; }
+  .filters-expanded .chip-label { white-space: normal; overflow-wrap: anywhere; }
+}
+@media (max-width: 360px) {
+  .filters-expanded, .filters-expanded .filter-row { gap: 5px; }
+  .filter-controls .chip-price-sort { gap: 3px; font-size: 11px; }
+}

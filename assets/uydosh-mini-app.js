@@ -287,6 +287,12 @@ function ensureProfileNudgeStyles() {
       text-decoration: none;
       white-space: nowrap;
     }
+    @media (max-width: 375px) {
+      .profile-nudge { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 6px 8px; }
+      .profile-nudge-text { overflow-wrap: anywhere; }
+      .profile-nudge-cta { grid-column: 2; justify-self: start; }
+      .profile-nudge-close { grid-column: 3; grid-row: 1; }
+    }
     .profile-nudge-close {
       flex-shrink: 0;
       appearance: none;
@@ -1020,6 +1026,10 @@ function ensureMiniAppTabbarStyles() {
       min-width: 0;
     }
     .mini-app-tab > span:not(.mini-app-tab-badge) { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    @media (max-width: 390px) {
+      .mini-app-tabbar-items { grid-template-columns: 1fr 1fr 1fr 1.35fr 1fr; }
+      .mini-app-tab { padding-inline: 1px; }
+    }
     .mini-app-tab svg { width: 22px; height: 22px; display: block; }
     .mini-app-tab.is-active { color: #38bdf8; }
     html.mini-app-header-light .mini-app-tab { color: rgba(15, 23, 42, 0.72); }

@@ -21,3 +21,11 @@
 .jobs-source a { color: inherit; }
 .jobs-main [hidden] { display: none !important; }
 .jobs-main :focus-visible { outline: 2px solid var(--brand2, #60a5fa); outline-offset: 3px; }
+
+.jobs-filter { grid-template-columns: minmax(0, 1fr); }
+.jobs-filter select { min-width: 0; max-width: 100%; appearance: none; padding-right: 28px;
+  background: linear-gradient(45deg, transparent 50%, currentColor 50%) right 16px center / 5px 5px no-repeat,
+              linear-gradient(135deg, currentColor 50%, transparent 50%) right 11px center / 5px 5px no-repeat, var(--bg); }
+@media (max-width: 360px) {
+  .jobs-filter select { font-size: 13px; padding-left: 8px; }
+}

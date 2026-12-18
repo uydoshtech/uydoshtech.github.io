@@ -282,3 +282,9 @@
 }
 .hostel-details-row b { color: var(--fg); }
 .hostel-details-rules { margin-top: 14px; }
+
+.hostel-detail-title h1, .hostel-unit-top b { min-width: 0; overflow-wrap: anywhere; }
+.hostel-filter-pill { flex: 1 0 auto; padding-inline: 4px; }
+@media (max-width: 360px) {
+  .hostel-filter-pill { padding-inline: 2px; font-size: 11px; }
+}

@@ -298,7 +298,8 @@ html.mini-app.create-flow-immersive.mini-app-has-tabbar .form-error-banner {
 }
 .housing-budget-total { margin: 0 0 12px; color: var(--muted); }
 .group-size-people {
-  display: flex;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 40px));
   align-items: flex-start;
   justify-content: space-between;
   gap: 6px;
@@ -309,8 +310,7 @@ html.mini-app.create-flow-immersive.mini-app-has-tabbar .form-error-banner {
   flex-direction: column;
   align-items: center;
   gap: 4px;
-  width: 40px;
-  flex: 0 0 40px;
+  min-width: 0;
 }
 .group-size-you {
   color: #86efac;
@@ -321,8 +321,9 @@ html.mini-app.create-flow-immersive.mini-app-has-tabbar .form-error-banner {
 .group-size-person {
   appearance: none;
   box-sizing: border-box;
-  width: 40px;
-  height: 40px;
+  width: 100%;
+  min-width: 0;
+  aspect-ratio: 1;
   padding: 0;
   border-radius: 50%;
   border: 1.5px solid #22c55e;
@@ -423,8 +424,8 @@ html.mini-app body:has(.listing-type-row) .listing-type-cards {
 html.mini-app body:has(.listing-type-row) .listing-type-field { margin-bottom: 0; }
 html.mini-app body:has(.listing-type-row) .listing-type-cards { gap: 12px; }
 html.mini-app body:has(.listing-type-row) .listing-type-row {
-  flex: 1 1 0;
-  min-height: 0;
+  flex: 1 0 auto;
+  overflow-wrap: anywhere;
   padding: 18px 16px;
   gap: 16px;
 }
@@ -1773,3 +1774,29 @@ input[readonly] {
 
 .gathering-type-card { text-decoration: none; }
 .gathering-type-glyph > svg { width: 26px; height: 26px; }
+
+@media (max-width: 414px) {
+  .who-block .chips { gap: 5px; }
+  .who-block .gender-chip { flex: 1 0 auto; gap: 3px; padding-inline: 5px; font-size: 12px; }
+}
+
+@media (max-width: 390px), (max-height: 700px) {
+  html.mini-app body:has(.listing-type-row) .listing-type-row { padding: 12px 10px; gap: 9px; }
+  html.mini-app body:has(.listing-type-row) .listing-type-glyph { width: 42px; height: 42px; border-radius: 12px; }
+  html.mini-app body:has(.listing-type-row) .listing-type-label { font-size: 17px; }
+  html.mini-app body:has(.listing-type-row) .listing-type-description { font-size: 13px; }
+  html.mini-app body:has(.listing-type-row) .listing-type-chevron svg { width: 18px; height: 18px; }
+}
+@media (max-width: 430px) {
+  .description-footer, .description-actions { flex-wrap: wrap; }
+  .description-actions { overflow: visible; row-gap: 4px; }
+  .description-char-count { margin-left: auto; }
+  .listing-type-field > .housing-question { font-size: 19px; padding-right: 28px; }
+  .housing-option { padding: 14px; gap: 10px; }
+  .housing-option .listing-type-label { font-size: 18px; }
+  .housing-option .listing-type-description { font-size: 15px; }
+}
+html.mini-app body:has(.housing-options) .panel.active {
+  justify-content: safe center;
+  padding-top: max(44px, var(--uydosh-tg-inset-top, 0px));
+}
