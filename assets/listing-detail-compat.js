@@ -672,15 +672,24 @@
         bindMatrixCellHints(bodyEl);
       }
 
-      async function maybeRefreshGroupCompatReport(listingId, bodyEl) {
-        const delays = [2000, 3000, 4000, 5000];
+      async function maybeRefreshGroupCompatReport(listing, bodyEl) {
+        const lang = UyDosh.getLang();
+        const delays = [2000, 3000, 4000, 5000, 8000];
+        if (listing.group_compatibility_report_language !== lang) delays.unshift(0);
         for (const ms of delays) {
           await new Promise((resolve) => setTimeout(resolve, ms));
-          if (!bodyEl.isConnected) return;
+          if (!bodyEl.isConnected || UyDosh.getLang() !== lang) return;
           try {
-            const fresh = await UyDosh.fetchListing(listingId);
-            const report = String(fresh?.group_compatibility_report || '').trim();
-            if (report) applyGroupCompatReport(bodyEl, report);
+            const fresh = await UyDosh.fetchListing(listing.id);
+            if (!bodyEl.isConnected || UyDosh.getLang() !== lang) return;
+            if (fresh?.group_compatibility_report_language !== lang) continue;
+            const report = String(fresh.group_compatibility_report || '').trim();
+            if (report) {
+              listing.group_compatibility_report = report;
+              listing.group_compatibility_report_language = lang;
+              listing.group_compatibility_report_stale = fresh.group_compatibility_report_stale;
+              applyGroupCompatReport(bodyEl, report);
+            }
             // A profile save marks the cached summary stale and regenerates it
             // in the background. Keep the previous text until the new one lands.
             if (report && fresh?.group_compatibility_report_stale !== true) return;
@@ -753,7 +762,9 @@
               percentEl.className = `compat-toggle-percent ${compatPercentClass(result.percent)}`;
             }
           }
-          const report = String(listing.group_compatibility_report || '').trim();
+          const report = listing.group_compatibility_report_language === UyDosh.getLang()
+            ? String(listing.group_compatibility_report || '').trim()
+            : '';
           const reportStale = listing.group_compatibility_report_stale === true;
           renderGroupCompatibilityBody(bodyEl, {
             members: orderedMembers,
@@ -763,7 +774,7 @@
             percentsByUserId,
           });
           if (!report || reportStale) {
-            void maybeRefreshGroupCompatReport(listing.id, bodyEl);
+            void maybeRefreshGroupCompatReport(listing, bodyEl);
           }
         } catch (err) {
           console.error('Failed to load group compatibility', err);

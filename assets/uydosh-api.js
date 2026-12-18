@@ -1729,7 +1729,12 @@ async function fetchListing(id) {
     err.status = res.status;
     throw err;
   }
-  return res.json();
+  const listing = await res.json();
+  // Keep the request language even if the viewer switches while the GET is in flight.
+  if (listing && "group_compatibility_report" in listing) {
+    listing.group_compatibility_report_language = lang;
+  }
+  return listing;
 }
 
 /** View count for a listing — only the listing's own owner may read this (reuses the shared, Bearer-authenticated endpoint the mobile app uses). */
