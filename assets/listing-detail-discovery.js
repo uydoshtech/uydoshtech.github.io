@@ -79,6 +79,14 @@
       ${similar}
     </section>`;
   }
+  /** "Вариант - 2 / 7": the visible card, not the shortlist size alone. */
+  function shortlistHeading(index, itemCount, total) {
+    const shownTotal = Number.isInteger(total) && total >= itemCount ? total : itemCount;
+    if (!Number.isInteger(shownTotal) || shownTotal < 1) return '';
+    if (itemCount < 1) return shownTotal > 1 ? ` - 1 / ${shownTotal}` : ` - 1`;
+    const current = Math.min(Math.max(index, 0), itemCount - 1) + 1;
+    return shownTotal > 1 ? ` - ${current} / ${shownTotal}` : ` - ${current}`;
+  }
   function isSaveableHousing(listing) {
     const code = D.typeCode(listing);
     const typeId = Number(listing.listing_type_id ?? listing.listing_type?.id);
@@ -90,7 +98,7 @@
     const isGroup = D.typeCode(listing) === 'group_forming' || Number(listing.listing_type_id) === 3 || listing.group_context?.is_group_forming;
     return `${isGroup ? '' : areaPricesHtml(listing, D.searchUrl(listing, { group }))}
     ${isGroup && D.canShortlist(listing) ? `<section class="map-section map-section-static discovery-section" id="group-shortlist">
-      <h2>${e(t('shortlist'))}<span data-shortlist-count>${Number.isInteger(shortlistCount) && shortlistCount >= 0 ? ` - ${shortlistCount}` : ''}</span></h2>
+      <h2>${e(t('shortlist'))}<span data-shortlist-count>${shortlistHeading(0, Number.isInteger(shortlistCount) && shortlistCount > 0 ? 1 : 0, shortlistCount)}</span></h2>
       <p class="discovery-note">${e(t('shared'))}</p>
       <a class="btn primary" data-group-housing-search href="${e(D.searchUrl(listing, { group: listing.id, housing: true }))}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false" style="flex-shrink:0"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>${e(t('findHousingShort'))}</a>
       <div data-shortlist-details><div data-shortlist-body></div></div>
@@ -398,6 +406,9 @@
     refreshShortlist = message => paint(message);
     const body = details.querySelector('[data-shortlist-body]');
     let loaded = false, busy = false, page = 0, pages = 1, items = [], activeIndex = 0;
+    let shortlistTotal = Number.isInteger(group.group_context?.group_shortlist_count)
+      ? group.group_context.group_shortlist_count
+      : null;
     let context = group.group_context || {};
     let pendingInvite = context.group_progress?.pending_landlord_invite_id || null;
     let pendingListing = context.group_progress?.pending_landlord_invite_listing_id || null;
@@ -520,6 +531,8 @@
       const dots = [...body.querySelectorAll('[data-shortlist-dot]')];
       const step = () => carousel.clientWidth + 12;
       function updateControls() {
+        const counter = details.closest('section')?.querySelector('[data-shortlist-count]');
+        if (counter) counter.textContent = shortlistHeading(activeIndex, items.length, shortlistTotal);
         for (const dot of dots) {
           dot.setAttribute('aria-current', Number(dot.dataset.shortlistDot) === activeIndex ? 'true' : 'false');
         }
@@ -652,8 +665,7 @@
             items = Array.isArray(freshResult.data) ? freshResult.data : [];
             page = 1;
             pages = Number(freshResult.totalPages) || 0;
-            const counter = details.closest('section').querySelector('[data-shortlist-count]');
-            if (counter && Number.isInteger(freshResult.total)) counter.textContent = ` - ${freshResult.total}`;
+            if (Number.isInteger(freshResult.total) && freshResult.total >= 0) shortlistTotal = freshResult.total;
             paint();
           },
           onError: error => {
@@ -663,10 +675,7 @@
           },
         });
         if (!details.isConnected) return;
-        const count = details.closest('section').querySelector('[data-shortlist-count]');
-        if (count && Number.isInteger(result.total) && result.total >= 0) {
-          count.textContent = ` - ${result.total}`;
-        }
+        if (Number.isInteger(result.total) && result.total >= 0) shortlistTotal = result.total;
         const fresh = Array.isArray(result.data) ? result.data : [];
         const existing = new Set(items.map(item => item.listing_id));
         items.push(...fresh.filter(item => !existing.has(item.listing_id)));

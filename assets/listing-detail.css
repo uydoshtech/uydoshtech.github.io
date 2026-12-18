@@ -1771,8 +1771,10 @@
 .discovery-shortlist-content { display: grid; grid-template-columns: minmax(0, 1fr); overflow-wrap: anywhere; gap: 10px; padding: 16px; }
 .discovery-shortlist-status { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px; }
 .discovery-unrated-badge { max-width: 100%; padding: 4px 8px; border-radius: 999px; background: #facc15; color: #000; font-size: 10px; font-weight: 700; line-height: 1.4; text-align: center; }
-.discovery-shortlist-photo + .discovery-shortlist-content .discovery-shortlist-status { position: absolute; top: 12px; right: 12px; left: 12px; pointer-events: none; }
-.discovery-shortlist-photo + .discovery-shortlist-content .discovery-budget-pill { box-shadow: 0 2px 8px #0002; }
+/* The vote badge stays in the text block. Only the budget pill floats on the photo. */
+.discovery-shortlist-photo + .discovery-shortlist-content .discovery-shortlist-status { display: contents; }
+.discovery-shortlist-photo + .discovery-shortlist-content .discovery-unrated-badge { justify-self: end; }
+.discovery-shortlist-photo + .discovery-shortlist-content .discovery-budget-pill { position: absolute; top: 12px; right: 12px; z-index: 1; margin-left: 0; box-shadow: 0 2px 8px #0002; }
 .discovery-shortlist-title { color: var(--fg); text-decoration: none; font-size: 17px; line-height: 1.35; }
 .discovery-shortlist-title:hover { text-decoration: underline; }
 .discovery-shortlist-area { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); }

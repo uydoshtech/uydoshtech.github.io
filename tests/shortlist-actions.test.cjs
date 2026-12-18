@@ -25,6 +25,19 @@ test('pending invitation blocks other invites and allows owner to revoke', () =>
   assert.match(html(context, { pendingInvite: 3, pendingListing: 7 }), /data-revoke-landlord="3"/);
   assert.doesNotMatch(html(context, { pendingInvite: 3, pendingListing: 8 }), /data-invite-landlord/);
 });
+test('variant heading follows the visible card instead of the list size', () => {
+  const start = source.indexOf('  function shortlistHeading(');
+  const end = source.indexOf('  function isSaveableHousing', start);
+  const sandbox = {};
+  vm.runInNewContext(source.slice(start, end) + '\nthis.heading = shortlistHeading;', sandbox);
+  const heading = sandbox.heading;
+  assert.equal(heading(0, 7, 7), ' - 1 / 7');
+  assert.equal(heading(1, 7, 7), ' - 2 / 7');
+  assert.equal(heading(6, 7, 7), ' - 7 / 7');
+  assert.equal(heading(0, 1, 1), ' - 1');
+  assert.equal(heading(0, 0, 0), '');
+  assert.equal(heading(0, 0, 7), ' - 1 / 7');
+});
 test('joined landlord or unavailable listing blocks invitations', () => {
   assert.doesNotMatch(html({ is_owner: true, group_progress: { can_invite_landlord: true, active_landlord_user_id: 9 } }), /data-invite-landlord/);
   assert.equal(html({ is_owner: true }, {}, { listing_id: 7 }), '');
