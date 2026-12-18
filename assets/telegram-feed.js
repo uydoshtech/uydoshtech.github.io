@@ -860,7 +860,7 @@ function housingStatusChipHtml(lang) {
       : 'filter.housing.withApartment',
     lang,
   );
-  return `<button type="button" class="chip chip-housing-status" data-housing-status-cycle data-housing-status="${status}" aria-pressed="true" aria-label="${UyDosh.escapeHtml(label)}">${UyDosh.escapeHtml(label)}</button>`;
+  return `<button type="button" class="chip chip-housing-status" data-haptic="selection" data-housing-status-cycle data-housing-status="${status}" aria-pressed="true" aria-label="${UyDosh.escapeHtml(label)}">${UyDosh.escapeHtml(label)}</button>`;
 }
 
 function renderFilters() {
