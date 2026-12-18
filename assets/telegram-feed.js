@@ -1074,7 +1074,7 @@ function renderFilters() {
         data-haptic="warning"
         aria-label="${UyDosh.escapeHtml(UyDosh.t('filter.reset.aria', lang))}"
         ${hasActiveFilters() ? '' : 'disabled'}
-      >${UyDosh.iconChrome('refresh')}</button>
+      ><span class="icon" aria-hidden="true">${UyDosh.iconChrome('refresh')}</span></button>
   `;
 
   filtersEl.innerHTML = `
