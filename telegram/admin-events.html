@@ -6,7 +6,7 @@
       name="viewport"
       content="width=device-width,initial-scale=1,viewport-fit=cover"
     />
-    <title>UyDosh — Управление афишей</title>
+    <title data-i18n="mini.UyDoshManageEvents">UyDosh — Управление афишей</title>
     <meta name="uydosh-api-base" content="https://api.uydosh.com" />
     <script src="../assets/theme-init.js"></script>
     <script src="https://telegram.org/js/telegram-web-app.js" defer></script>
@@ -18,35 +18,34 @@
     <div class="wrap">
       <header data-uydosh-mini-app-header></header>
       <main class="radar-page radar-admin-page">
-        <h1>Афиша</h1>
-        <p>Источники, проверка и публикация мероприятий</p>
-        <div id="radar-status" role="status" aria-live="polite">
-          Проверяем доступ…
+        <h1 data-i18n="mini.Events">Афиша</h1>
+        <p data-i18n="mini.SourcesReviewAndPublicationOfEvents">Источники, проверка и публикация мероприятий</p>
+        <div id="radar-status" role="status" aria-live="polite"><span data-i18n="mini.CheckingAccess">Проверяем доступ…</span>
         </div>
         <section id="radar-admin" hidden>
-          <nav class="radar-actions" aria-label="Разделы афиши">
-            <button data-section="sources">Источники</button
-            ><button data-section="drafts">Черновики</button
-            ><button data-section="events">Публикации</button>
+          <nav class="radar-actions" aria-label="Разделы афиши" data-i18n-aria-label="mini.EventSections">
+            <button data-section="sources" data-i18n="mini.Sources">Источники</button
+            ><button data-section="drafts" data-i18n="mini.Drafts">Черновики</button
+            ><button data-section="events" data-i18n="mini.Publications">Публикации</button>
           </nav>
           <label id="draft-filter-label" hidden
-            >Статус черновика
+            ><span data-i18n="mini.DraftStatus">Статус черновика</span>
             <select id="draft-filter">
-              <option value="needs_review">На проверке</option>
-              <option value="accepted">Приняты</option>
-              <option value="rejected">Отклонены</option>
-              <option value="duplicate">Дубликаты</option>
+              <option value="needs_review" data-i18n="mini.InReview">На проверке</option>
+              <option value="accepted" data-i18n="mini.Accepted">Приняты</option>
+              <option value="rejected" data-i18n="mini.Rejected">Отклонены</option>
+              <option value="duplicate" data-i18n="mini.Duplicates">Дубликаты</option>
             </select></label>
           <div id="radar-parse-all-wrap" class="radar-actions" hidden>
-            <button id="radar-parse-all" type="button">
+            <button id="radar-parse-all" type="button" data-i18n="mini.Fetch10PostsFromEachChannel">
               Спарсить 10 постов у всех каналов
             </button>
           </div>
           <div id="radar-editor"></div>
           <div id="radar-list" class="radar-list"></div>
           <div class="radar-actions">
-            <button id="radar-prev">Назад</button><span id="radar-page"></span
-            ><button id="radar-next">Далее</button>
+            <button id="radar-prev" data-i18n="mini.Back">Назад</button><span id="radar-page"></span
+            ><button id="radar-next" data-i18n="mini.Next">Далее</button>
           </div>
         </section>
       </main>

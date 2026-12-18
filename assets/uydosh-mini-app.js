@@ -316,7 +316,7 @@ function profileNudgeHtml() {
       <span class="profile-nudge-icon" aria-hidden="true">${UyDosh.iconChrome("graduationCap")}</span>
       <span class="profile-nudge-text" data-i18n="profile.nudgeText"></span>
       <a class="profile-nudge-cta" href="${MINI_APP_PROFILE_PATH}" data-i18n="profile.nudgeCta"></a>
-      <button type="button" class="profile-nudge-close" data-profile-nudge-close aria-label="${escapeHtml(t("profile.nudgeDismiss", getLang()))}">×</button>
+      <button type="button" class="profile-nudge-close" data-profile-nudge-close data-i18n-aria-label="profile.nudgeDismiss" aria-label="${escapeHtml(t("profile.nudgeDismiss", getLang()))}">×</button>
     </div>`;
 }
 
@@ -666,8 +666,8 @@ function navDrawerSectionHtml(id, labelKey, iconName, itemsHtml) {
 function accountShortcutItemsHtml() {
   const housingItems = `
     <a role="menuitem" href="${MINI_APP_CREATE_PATH}">${UyDosh.iconChrome("plus")}<span data-i18n="create.postListing"></span></a>
-    <a role="menuitem" href="${MINI_APP_HOSTELS_PATH}">${UyDosh.iconChrome("house")}<span>Хостелы</span></a>
-    <a role="menuitem" href="${MINI_APP_HOSTEL_CREATE_PATH}" data-admin-hostel-create hidden>${UyDosh.iconChrome("plus")}<span>Добавить хостел</span></a>
+    <a role="menuitem" href="${MINI_APP_HOSTELS_PATH}">${UyDosh.iconChrome("house")}<span data-i18n="mini.Hostels">Хостелы</span></a>
+    <a role="menuitem" href="${MINI_APP_HOSTEL_CREATE_PATH}" data-admin-hostel-create hidden>${UyDosh.iconChrome("plus")}<span data-i18n="mini.AddHostel">Добавить хостел</span></a>
     <a role="menuitem" href="${MINI_APP_ACCOUNT_PATH}?tab=mine">${UyDosh.iconChrome("house")}<span data-i18n="account.tabs.mine"></span></a>
     <a role="menuitem" href="${MINI_APP_GROUPS_PATH}" data-join-request-menu-item>
       ${UyDosh.iconChrome("users")}<span data-i18n="account.tabs.groups"></span>
@@ -1065,7 +1065,7 @@ function miniAppTabbarHtml(activeId) {
     return `<a class="mini-app-tab${active}" href="${href}" data-tabbar-id="${id}">${badge}${UyDosh.iconChrome(icon)}<span data-i18n="${labelKey}"></span></a>`;
   };
   return `
-    <nav class="mini-app-tabbar" aria-label="Main">
+    <nav class="mini-app-tabbar" aria-label="Main" data-i18n-aria-label="mini.MainNavigation">
       <div class="mini-app-tabbar-items">
         ${item("housing", MINI_APP_HOUSING_PATH, "house", "tabbar.housing")}
         ${item("events", "/telegram/events.html", "sparkles", "tabbar.events")}

@@ -13,31 +13,31 @@ if (UyDosh.isMiniApp()) {
   setTimeout(() => webApp?.BackButton?.show(), 200);
 }
 const money = (n) =>
-  `${UyDosh.formatAmount(n, "ru")} сум/мес`;
+  `${UyDosh.formatAmount(n, UyDosh.getLang())} ${UyDosh.t("mini.UZSMonth")}`;
 const escape = (v) => UyDosh.escapeHtml(String(v ?? ""));
 const hostelPolicyLabel = (policy) => ({
-  male: "Мужской",
-  female: "Женский",
-  mixed: "Смешанный",
+  male: UyDosh.t("mini.MenOnly"),
+  female: UyDosh.t("mini.WomenOnly"),
+  mixed: UyDosh.t("mini.Mixed"),
 }[policy] || "");
 function hostelDetailsHtml(hostel) {
   const details = hostel.hostel_details || {};
-  const description = hostel.description_ru || hostel.description_uz || hostel.description_en || "";
+  const description = hostel[`description_${UyDosh.getLang()}`] || hostel.description_ru || hostel.description_uz || hostel.description_en || "";
   const policy = hostelPolicyLabel(hostel.gender_policy);
   const checkIn = details.check_in_time;
   const checkOut = details.check_out_time;
   const rules = details.rules;
   if (!description && !policy && !checkIn && !checkOut && !rules) return "";
   const stayTimes = checkIn || checkOut
-    ? `<div class="hostel-details-row"><span>Заезд${checkIn ? `: <b>${escape(checkIn)}</b>` : ""}</span><span>Выезд${checkOut ? `: <b>${escape(checkOut)}</b>` : ""}</span></div>`
+    ? `<div class="hostel-details-row"><span>${UyDosh.t("mini.CheckIn")}${checkIn ? `: <b>${escape(checkIn)}</b>` : ""}</span><span>${UyDosh.t("mini.CheckOut")}${checkOut ? `: <b>${escape(checkOut)}</b>` : ""}</span></div>`
     : "";
-  return `<section class="hostel-details"><h2>О хостеле</h2>${policy ? `<div class="hostel-details-policy">Размещение: <b>${escape(policy)}</b></div>` : ""}${description ? `<p class="hostel-details-description">${escape(description).replace(/\n/g, "<br>")}</p>` : ""}${stayTimes}${rules ? `<div class="hostel-details-rules"><h3>Правила</h3><p>${escape(rules).replace(/\n/g, "<br>")}</p></div>` : ""}</section>`;
+  return `<section class="hostel-details"><h2>${UyDosh.t("mini.AboutTheHostel")}</h2>${policy ? `<div class="hostel-details-policy">${UyDosh.t("mini.Accommodation")} <b>${escape(policy)}</b></div>` : ""}${description ? `<p class="hostel-details-description">${escape(description).replace(/\n/g, "<br>")}</p>` : ""}${stayTimes}${rules ? `<div class="hostel-details-rules"><h3>${UyDosh.t("mini.Rules")}</h3><p>${escape(rules).replace(/\n/g, "<br>")}</p></div>` : ""}</section>`;
 }
 const hostelFilters = [
-  { gender: "", label: "Все", modifier: "all" },
-  { gender: "male", label: "Мужские", modifier: "male" },
-  { gender: "female", label: "Женские", modifier: "female" },
-  { gender: "mixed", label: "Смешанные", modifier: "mixed" },
+  { gender: "", label: UyDosh.t("mini.All"), modifier: "all" },
+  { gender: "male", label: UyDosh.t("mini.Men"), modifier: "male" },
+  { gender: "female", label: UyDosh.t("mini.Women"), modifier: "female" },
+  { gender: "mixed", label: UyDosh.t("mini.MixedHostels"), modifier: "mixed" },
 ];
 
 function selectedHostelFilter() {
@@ -64,7 +64,7 @@ async function listHostels() {
   if (!target) return;
   const status = document.getElementById("status");
   status.classList.add("hostels-loading");
-  status.innerHTML = '<span class="hostels-loading-spinner" aria-label="Загрузка"></span>';
+  status.innerHTML = `<span class="hostels-loading-spinner" aria-label="${UyDosh.t("mini.Loading")}"></span>`;
   try {
     const gender = selectedHostelFilter().gender;
     const hostels = await UyDosh.fetchHostels({ gender });
@@ -79,15 +79,15 @@ async function listHostels() {
             (n, u) => n + Number(u.beds_available || 0),
             0,
           );
-          const vacantBadge = beds > 0 ? '<span class="hostel-vacant-badge">Vacant</span>' : "";
-          return `<a class="hostel-card" href="/telegram/hostel.html?id=${encodeURIComponent(h.id)}">${vacantBadge}${photo(h) ? `<img src="${escape(photo(h))}" alt="">` : ""}<div class="hostel-card-body"><h2>${escape(h.name)}</h2><div class="hostel-meta">${escape(h.address || "Ташкент")} · ${beds} свободных мест</div><div class="hostel-price">${min ? "от " + money(min) : "Нет свободных мест"}</div></div></a>`;
+          const vacantBadge = beds > 0 ? `<span class="hostel-vacant-badge">${UyDosh.t("mini.Available")}</span>` : "";
+          return `<a class="hostel-card" href="/telegram/hostel.html?id=${encodeURIComponent(h.id)}">${vacantBadge}${photo(h) ? `<img src="${escape(photo(h))}" alt="">` : ""}<div class="hostel-card-body"><h2>${escape(h.name)}</h2><div class="hostel-meta">${escape(h.address || UyDosh.t("mini.Tashkent"))} · ${beds} ${UyDosh.t("mini.bedsAvailable")}</div><div class="hostel-price">${min ? `${UyDosh.t("mini.from")} ` + money(min) : UyDosh.t("mini.NoBedsAvailable")}</div></div></a>`;
         })
-        .join("") || '<div class="status">Хостелы не найдены</div>';
+        .join("") || `<div class="status">${UyDosh.t("mini.NoHostelsFound")}</div>`;
     status.classList.remove("hostels-loading");
     status.textContent = "";
   } catch (e) {
     status.classList.remove("hostels-loading");
-    status.textContent = "Не удалось загрузить хостелы";
+    status.textContent = UyDosh.t("mini.CouldNotLoadHostels");
   }
 }
 async function detailHostel() {
@@ -95,7 +95,7 @@ async function detailHostel() {
   if (!root) return;
   const id = new URLSearchParams(location.search).get("id");
   if (!id) {
-    root.textContent = "Хостел не найден";
+    root.textContent = UyDosh.t("mini.HostelNotFound");
     return;
   }
   try {
@@ -103,9 +103,9 @@ async function detailHostel() {
     const units = h.units || [];
     const unitOptions = units.map((unit) => {
       const available = Number(unit.beds_available) > 0;
-      return `<label class="hostel-unit${available ? "" : " is-unavailable"}"><div class="hostel-unit-top"><b>${escape(unit.name)}</b><b>${money(unit.price)}</b></div><div class="hostel-meta">${unit.beds_available} из ${unit.beds_total} мест · ${escape(unit.gender)}</div><span class="hostel-unit-choice"><input type="radio" name="unit" value="${unit.id}" ${available ? "" : "disabled"}><span>${available ? "Выбрать" : "Нет свободных мест"}</span></span></label>`;
+      return `<label class="hostel-unit${available ? "" : " is-unavailable"}"><div class="hostel-unit-top"><b>${escape(unit.name)}</b><b>${money(unit.price)}</b></div><div class="hostel-meta">${unit.beds_available} ${UyDosh.t("mini.of")} ${unit.beds_total} ${UyDosh.t("mini.beds")} · ${escape(hostelPolicyLabel(unit.gender))}</div><span class="hostel-unit-choice"><input type="radio" name="unit" value="${unit.id}" ${available ? "" : "disabled"}><span>${available ? UyDosh.t("mini.Select") : UyDosh.t("mini.NoBedsAvailable")}</span></span></label>`;
     }).join("");
-    root.innerHTML = `${photo(h) ? `<img class="hostel-hero" src="${escape(photo(h))}" alt="">` : ""}<div class="hostel-detail-body"><div class="hostel-detail-title"><h1>${escape(h.name)}</h1><button id="hostel-admin-edit" data-haptic="none" class="hostel-admin-edit" type="button" hidden aria-label="Редактировать хостел" title="Редактировать хостел">${UyDosh.iconChrome("pencil")}</button></div><div class="hostel-meta">${escape(h.address || "Ташкент")}</div><h2>Свободные места</h2><div class="hostel-units">${unitOptions || '<div class="hostel-no-units">Оставьте заявку — администратор уточнит наличие мест.</div>'}</div><form id="request" class="hostel-request"><textarea name="message" placeholder="Комментарий для администратора (необязательно)"></textarea><button type="submit">Запросить место</button></form>${hostelDetailsHtml(h)}</div>`;
+    root.innerHTML = `${photo(h) ? `<img class="hostel-hero" src="${escape(photo(h))}" alt="">` : ""}<div class="hostel-detail-body"><div class="hostel-detail-title"><h1>${escape(h.name)}</h1><button id="hostel-admin-edit" data-haptic="none" class="hostel-admin-edit" type="button" hidden aria-label="${UyDosh.t("mini.EditHostel")}" title="${UyDosh.t("mini.EditHostel")}">${UyDosh.iconChrome("pencil")}</button></div><div class="hostel-meta">${escape(h.address || UyDosh.t("mini.Tashkent"))}</div><h2>${UyDosh.t("mini.AvailableBeds")}</h2><div class="hostel-units">${unitOptions || `<div class="hostel-no-units">${UyDosh.t("mini.SendARequestAndTheAdminWillCheckAvaila")}</div>`}</div><form id="request" class="hostel-request"><textarea name="message" placeholder="${UyDosh.t("mini.MessageForTheAdminOptional")}"></textarea><button type="submit">${UyDosh.t("mini.RequestABed")}</button></form>${hostelDetailsHtml(h)}</div>`;
     root.querySelectorAll(".hostel-unit").forEach((unitEl) => {
       unitEl.addEventListener("click", () => {
         const input = unitEl.querySelector('input[name="unit"]');
@@ -139,21 +139,21 @@ async function detailHostel() {
         e.preventDefault();
         const unit = Number(new FormData(e.currentTarget).get("unit"));
         if (units.some((item) => item.beds_available > 0) && !unit)
-          return window.Telegram?.WebApp?.showAlert("Выберите комнату");
+          return window.Telegram?.WebApp?.showAlert(UyDosh.t("mini.SelectARoom"));
         try {
           await UyDosh.requestHostelPlace(id, {
             hostelUnitId: unit || null,
             message: new FormData(e.currentTarget).get("message"),
           });
-          window.Telegram?.WebApp?.showAlert("Запрос отправлен");
+          window.Telegram?.WebApp?.showAlert(UyDosh.t("mini.RequestSent"));
         } catch (_) {
           window.Telegram?.WebApp?.showAlert(
-            "Войдите через Telegram и попробуйте снова",
+            UyDosh.t("mini.SignInViaTelegramAndTryAgain"),
           );
         }
       });
   } catch (_) {
-    root.innerHTML = '<div class="status">Не удалось загрузить хостел</div>';
+    root.innerHTML = `<div class="status">${UyDosh.t("mini.CouldNotLoadHostel")}</div>`;
   }
 }
 function selectHostelFilter(pill) {
@@ -184,6 +184,17 @@ document.querySelectorAll(".hostel-filter-pill").forEach((pill) => {
     UyDosh.haptic.selection();
     selectHostelFilter(pill);
   });
+});
+document.addEventListener("uydosh:langchange", async () => {
+  const message = document.querySelector("#request textarea")?.value;
+  const selected = document.querySelector('input[name="unit"]:checked')?.value;
+  listHostels();
+  await detailHostel();
+  const field = document.querySelector("#request textarea");
+  if (field && message) field.value = message;
+  for (const radio of document.querySelectorAll('input[name="unit"]')) {
+    if (!radio.disabled && radio.value === selected) radio.checked = true;
+  }
 });
 listHostels();
 detailHostel();

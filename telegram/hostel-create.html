@@ -6,7 +6,7 @@
       name="viewport"
       content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"
     />
-    <title>UyDosh — Добавить хостел</title>
+    <title data-i18n="mini.UyDoshAddHostel">UyDosh — Добавить хостел</title>
     <meta name="uydosh-api-base" content="https://api.uydosh.com" />
     <script src="../assets/theme-init.js"></script>
     <script src="https://telegram.org/js/telegram-web-app.js" defer></script>
@@ -21,17 +21,17 @@
     <div class="wrap">
       <header data-uydosh-mini-app-header></header>
       <main class="hostel-create">
-        <h1>Добавить хостел</h1>
-        <div id="access" class="status">Проверяем доступ…</div>
+        <h1 data-i18n="mini.AddHostel">Добавить хостел</h1>
+        <div id="access" class="status"><span data-i18n="mini.CheckingAccess">Проверяем доступ…</span></div>
         <form id="form" hidden>
           <label
-            >Название<input
+            ><span data-i18n="mini.Name">Название</span><input
               name="name"
               required
               maxlength="160"
-              placeholder="Например, Hostel Tashkent" /></label
+              placeholder="Например, Hostel Tashkent" data-i18n-placeholder="mini.EGHostelTashkent" /></label
           ><label class="address-field"
-            ><span>Адрес</span>
+            ><span data-i18n="mini.Address">Адрес</span>
             <div class="address-row">
               <div class="hostel-address-autocomplete">
                 <input
@@ -39,15 +39,15 @@
                   name="address"
                   required
                   autocomplete="off"
-                  placeholder="Улица, дом"
+                  placeholder="Улица, дом" data-i18n-placeholder="mini.StreetHouseNumber"
                 />
                 <div id="hostel-address-suggestions" class="hostel-address-suggestions" hidden></div>
               </div>
               <button
                 type="button"
                 id="use-location"
-                aria-label="Определить мою локацию"
-                title="Моя локация"
+                aria-label="Определить мою локацию" data-i18n-aria-label="mini.FindMyLocation"
+                title="Моя локация" data-i18n-title="mini.MyLocation"
               >
                 <svg viewBox="0 0 24 24" aria-hidden="true">
                   <circle cx="12" cy="12" r="6"></circle>
@@ -61,7 +61,7 @@
                 </svg>
               </button></div></label
           ><label
-            ><span>Телефон</span>
+            ><span data-i18n="mini.Phone">Телефон</span>
             <div class="phone-input-wrap phone-input-wrap-split">
               <span class="phone-flag" aria-hidden="true">🇺🇿</span>
               <span class="phone-code-prefix">+998</span>
@@ -76,7 +76,7 @@
             type="button"
             class="btn-ghost hostel-phone-share"
             id="hostel-phone-share"
-          >
+           data-i18n="mini.SharePhoneNumber">
             ☎ Поделиться номером телефона</button
           ><label
             >Telegram<input
@@ -88,7 +88,7 @@
               placeholder="@username"
           /></label>
           <fieldset class="gender-policy">
-            <legend>Политика размещения</legend>
+            <legend data-i18n="mini.AccommodationPolicy">Политика размещения</legend>
             <div class="gender-pills">
               <label class="gender-pill gender-pill--male"
                 ><input
@@ -96,16 +96,16 @@
                   name="gender_policy"
                   value="male"
                   checked
-                /><span>Мужской</span></label
+                /><span data-i18n="mini.MenOnly">Мужской</span></label
               >
               <label class="gender-pill gender-pill--female"
                 ><input type="radio" name="gender_policy" value="female" /><span
-                  >Женский</span
+                   data-i18n="mini.WomenOnly">Женский</span
                 ></label
               >
               <label class="gender-pill gender-pill--mixed"
                 ><input type="radio" name="gender_policy" value="mixed" /><span
-                  >Смешанный</span
+                   data-i18n="mini.Mixed">Смешанный</span
                 ></label
               >
             </div>
@@ -114,7 +114,7 @@
             class="hostel-photo-upload"
             aria-labelledby="hostel-photo-label"
           >
-            <div id="hostel-photo-label" class="hostel-photo-label">Фото</div>
+            <div id="hostel-photo-label" class="hostel-photo-label" data-i18n="mini.Photos">Фото</div>
             <input
               id="hostel-photo-input"
               type="file"
@@ -128,9 +128,9 @@
               class="hostel-photo-picker"
               id="hostel-photo-picker"
             >
-              <span aria-hidden="true">⌾</span> Снять или выбрать фото
+              <span aria-hidden="true">⌾</span> <span data-i18n="mini.TakeOrChoosePhotos">Снять или выбрать фото</span>
             </button>
-            <p class="hostel-photo-hint">
+            <p class="hostel-photo-hint" data-i18n="mini.UpTo10PhotosStoredByUyDosh">
               До 10 фото. Они будут загружены в хранилище UyDosh.
             </p>
             <div
@@ -141,31 +141,31 @@
           </section>
           <section>
             <div class="section-head">
-              <h2>Комнаты и места</h2>
-              <button type="button" id="add-unit">+ Комната</button>
+              <h2 data-i18n="mini.RoomsAndBeds">Комнаты и места</h2>
+              <button type="button" id="add-unit" data-i18n="mini.Room">+ Комната</button>
             </div>
             <div id="units"></div>
           </section>
           <label
-            >Описание<textarea
+            ><span data-i18n="mini.Description">Описание</span><textarea
               name="description_ru"
               required
               maxlength="5000"
-              placeholder="Условия, правила, что рядом"
+              placeholder="Условия, правила, что рядом" data-i18n-placeholder="mini.FacilitiesRulesNearbyPlaces"
             ></textarea></label>
           <section class="hostel-stay-details" aria-labelledby="hostel-stay-details-title">
-            <h2 id="hostel-stay-details-title">Детали проживания</h2>
+            <h2 id="hostel-stay-details-title" data-i18n="mini.StayDetails">Детали проживания</h2>
             <div class="hostel-stay-times">
-              <label>Заезд<input name="check_in_time" type="time" /></label>
-              <label>Выезд<input name="check_out_time" type="time" /></label>
+              <label><span data-i18n="mini.CheckIn">Заезд</span><input name="check_in_time" type="time" /></label>
+              <label><span data-i18n="mini.CheckOut">Выезд</span><input name="check_out_time" type="time" /></label>
             </div>
-            <label>Правила хостела<textarea
+            <label><span data-i18n="mini.HostelRules">Правила хостела</span><textarea
               name="rules"
               maxlength="5000"
-              placeholder="Например: время тишины, правила заселения и проживания"
+              placeholder="Например: время тишины, правила заселения и проживания" data-i18n-placeholder="mini.EGQuietHoursCheckInAndHouseRules"
             ></textarea></label>
           </section>
-          <button class="save" type="submit">Создать хостел</button>
+          <button class="save" type="submit" data-i18n="mini.CreateHostel">Создать хостел</button>
           <div id="error" class="form-error" hidden></div>
         </form>
         <script>
@@ -181,7 +181,7 @@
         <input
           name="unit_name"
           required
-          placeholder="Например, Мужская комната на 6 мест"
+          placeholder="Например, Мужская комната на 6 мест" data-i18n-placeholder="mini.EG6BedMenSRoom"
         />
         <div class="unit-grid">
           <input
@@ -189,26 +189,26 @@
             type="number"
             min="1"
             required
-            placeholder="Всего мест"
+            placeholder="Всего мест" data-i18n-placeholder="mini.TotalBeds"
           /><input
             name="beds_available"
             type="number"
             min="0"
             required
-            placeholder="Свободно"
+            placeholder="Свободно" data-i18n-placeholder="mini.Available"
           /><input
             name="price"
             type="number"
             min="1"
             required
-            placeholder="Цена / месяц"
+            placeholder="Цена / месяц" data-i18n-placeholder="mini.MonthlyPrice"
           /><select name="unit_gender">
-            <option value="mixed">Смешанная</option>
-            <option value="male">Мужская</option>
-            <option value="female">Женская</option>
+            <option value="mixed" data-i18n="mini.MixedRoom">Смешанная</option>
+            <option value="male" data-i18n="mini.MenSRoom">Мужская</option>
+            <option value="female" data-i18n="mini.WomenSRoom">Женская</option>
           </select>
         </div>
-        <button type="button" class="remove">Удалить</button>
+        <button type="button" class="remove" data-i18n="mini.Remove">Удалить</button>
       </div></template
     >
     <script src="../assets/uydosh-core.js?v=20261103-price-dot"></script>

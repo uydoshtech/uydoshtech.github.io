@@ -6,7 +6,7 @@
       name="viewport"
       content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"
     />
-    <title>UyDosh — Хостелы</title>
+    <title data-i18n="mini.UyDoshHostels">UyDosh — Хостелы</title>
     <meta name="uydosh-api-base" content="https://api.uydosh.com" />
     <script src="../assets/theme-init.js"></script>
     <script src="https://telegram.org/js/telegram-web-app.js" defer></script>
@@ -19,16 +19,16 @@
       <header data-uydosh-mini-app-header></header>
       <main>
         <div class="hostel-heading">
-          <h1>Хостелы</h1>
+          <h1 data-i18n="mini.Hostels">Хостелы</h1>
         </div>
-        <div class="hostel-filters" role="group" aria-label="Тип размещения">
+        <div class="hostel-filters" role="group" aria-label="Тип размещения" data-i18n-aria-label="mini.AccommodationType">
           <div class="hostel-filter-picker">
             <button
               type="button"
               class="hostel-filter-pill hostel-filter-pill--all active"
               data-gender=""
               aria-pressed="true"
-            >
+             data-i18n="mini.All">
               Все
             </button>
             <button
@@ -36,7 +36,7 @@
               class="hostel-filter-pill hostel-filter-pill--male"
               data-gender="male"
               aria-pressed="false"
-            >
+             data-i18n="mini.Men">
               Мужские
             </button>
             <button
@@ -44,7 +44,7 @@
               class="hostel-filter-pill hostel-filter-pill--female"
               data-gender="female"
               aria-pressed="false"
-            >
+             data-i18n="mini.Women">
               Женские
             </button>
             <button
@@ -52,7 +52,7 @@
               class="hostel-filter-pill hostel-filter-pill--mixed"
               data-gender="mixed"
               aria-pressed="false"
-            >
+             data-i18n="mini.MixedHostels">
               Смешанные
             </button>
           </div>

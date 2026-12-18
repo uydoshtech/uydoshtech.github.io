@@ -688,7 +688,7 @@ function hostelMapPin(hostel) {
     hostel_id: Number(hostel.id),
     is_hostel: true,
     title: hostel.name,
-    address: hostel.address || 'Ташкент',
+    address: hostel.address || UyDosh.t('mini.Tashkent'),
     latitude: Number(hostel.latitude),
     longitude: Number(hostel.longitude),
     listing_type_id: LISTING_TYPE_HOSTEL,
@@ -1513,14 +1513,17 @@ function roomCountFromListingText(text) {
  * Feed card headline. Templated posts keep "ID: 1453" as the stored title
  * (the detail screen still shows it); the card says how many rooms the post lists.
  */
-function feedCardTitle(listing) {
+function feedCardTitle(listing, lang = UyDosh.getLang()) {
   const title = String(listing?.title || '').trim();
   if (!FEED_ID_TITLE.test(title)) return title;
   const description = String(
     listing.description || listing.description_ru || listing.description_uz || listing.description_en || '',
   );
   const rooms = roomCountFromListingText(description);
-  return rooms ? `Сдаётся ${rooms}-комнатная квартира` : title;
+  if (!rooms) return title;
+  if (lang === 'uz') return `${rooms} xonali kvartira ijaraga beriladi`;
+  if (lang === 'en') return `${rooms}-room apartment for rent`;
+  return `Сдаётся ${rooms}-комнатная квартира`;
 }
 
 /**
@@ -1804,14 +1807,14 @@ function hostelCardHtml(hostel) {
     : UyDosh.hostelPlaceholderImageUrl();
   const price = hostelMinPrice(hostel);
   const beds = hostelFreeBeds(hostel);
-  const address = UyDosh.escapeHtml(hostel?.address || 'Ташкент');
+  const address = UyDosh.escapeHtml(hostel?.address || UyDosh.t('mini.Tashkent'));
   const hostelTypeLabel = UyDosh.escapeHtml(UyDosh.t('filter.type.hostels', lang));
   const typeBadge = `<span class="type-badge" data-type="4" style="--badge-type-color:#a78bfa"><span class="type-badge-glyph">${UyDosh.filterListingTypeIcon(4)}</span><span class="type-badge-label">${hostelTypeLabel}</span></span>`;
   const thumb = `<div class="thumb thumb-placeholder"><img loading="lazy" decoding="async" src="${UyDosh.escapeHtml(photoSrc)}" alt="${title}" onerror="this.parentElement.classList.add('empty'); this.remove();" />${typeBadge}</div>`;
   const priceHtml = price
     ? `<div class="price">${UyDosh.escapeHtml(UyDosh.formatAmount(price, lang))}<small>${UyDosh.escapeHtml(UyDosh.t('card.perMonth', lang))}</small></div>`
     : '';
-  return `<a class="card hostel-feed-card" href="/telegram/hostel.html?id=${encodeURIComponent(hostel.id)}" data-hostel-card>${thumb}<div class="body"><div class="title-row"><div class="title-col"><div class="title">${title}</div><div class="meta"><span>${UyDosh.iconPin()}${address}</span><span>${beds} ${beds === 1 ? 'место' : 'мест'}</span></div></div>${priceHtml ? `<div class="price-col">${priceHtml}</div>` : ''}</div></div></a>`;
+  return `<a class="card hostel-feed-card" href="/telegram/hostel.html?id=${encodeURIComponent(hostel.id)}" data-hostel-card>${thumb}<div class="body"><div class="title-row"><div class="title-col"><div class="title">${title}</div><div class="meta"><span>${UyDosh.iconPin()}${address}</span><span>${beds} ${UyDosh.t(beds === 1 ? 'mini.bed' : 'mini.beds')}</span></div></div>${priceHtml ? `<div class="price-col">${priceHtml}</div>` : ''}</div></div></a>`;
 }
 
 function appendFeedItems(items) {

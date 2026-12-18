@@ -40,7 +40,7 @@ if (clicks) {
   const stats = clicks.querySelector(".click-stats");
   const log = clicks.querySelector(".click-log");
   const load = clicks.querySelector(".click-load");
-  const clock = new Intl.DateTimeFormat("ru-RU", {
+  const clock = () => new Intl.DateTimeFormat(UyDosh.getLang(), {
     timeZone: "Asia/Tashkent", dateStyle: "short", timeStyle: "medium",
   });
   let before;
@@ -51,33 +51,37 @@ if (clicks) {
       before = undefined;
       log.replaceChildren();
     }
-    stats.textContent = "Загрузка…";
+    stats.textContent = UyDosh.t("mini.LoadingLabel");
     try {
       if (!await UyDosh.ensureTelegramMiniAppSession()) throw new Error();
       const { summary, items, more } = await fetchJsonAuth("/admin/telegram-clicks", { params: { before } });
-      stats.textContent = `Всего нажатий — ${summary.total} · Пользователей — ${summary.users} · Нажатий гостей — ${summary.guests}`;
+      stats.textContent = `${UyDosh.t("mini.TotalClicks")} ${summary.total} · ${UyDosh.t("mini.UsersLabel")} ${summary.users} · ${UyDosh.t("mini.GuestClicks")} ${summary.guests}`;
       for (const row of items) {
         const item = document.createElement("article");
         const name = document.createElement("strong");
-        name.textContent = row.was_guest ? "Гость" : row.user_id == null ? "Аккаунт удалён" :
+        name.textContent = row.was_guest ? UyDosh.t("mini.Guest") : row.user_id == null ? UyDosh.t("mini.AccountDeleted") :
           [row.name, "ID " + row.user_id].filter(Boolean).join(" · ");
         const time = document.createElement("small");
-        time.textContent = clock.format(new Date(row.clicked_at)) + " (Ташкент) · " + row.platform;
+        time.textContent = clock().format(new Date(row.clicked_at)) + ` ${UyDosh.t("mini.TashkentLabel")} · ` + row.platform;
         const listing = document.createElement("div");
-        listing.textContent = ["№ " + row.listing_id, row.title, "ID владельца " + row.owner_id].filter(Boolean).join(" · ");
+        listing.textContent = ["№ " + row.listing_id, row.title, `${UyDosh.t("mini.OwnerID")} ` + row.owner_id].filter(Boolean).join(" · ");
         item.append(name, time, listing);
         log.append(item);
       }
       before = more ? items[items.length - 1].id : undefined;
-      load.textContent = more ? "Показать ещё" : "Обновить";
+      load.dataset.i18n = more ? "mini.ShowMore" : "mini.Refresh";
+      load.textContent = more ? UyDosh.t("mini.ShowMore") : UyDosh.t("mini.Refresh");
     } catch (error) {
-      stats.textContent = error.status === 403 ? "Доступ только для администратора" : "Не удалось загрузить журнал";
-      load.textContent = "Повторить";
+      stats.textContent = error.status === 403 ? UyDosh.t("mini.AdminsOnly") : UyDosh.t("mini.CouldNotLoadLog");
+      load.textContent = UyDosh.t("mini.Retry");
     } finally {
       load.disabled = false;
     }
   }
   clicks.querySelector("button").addEventListener("click", () => {
+    if (clicks.classList.contains("is-open")) void showClicks(true);
+  });
+  document.addEventListener("uydosh:langchange", () => {
     if (clicks.classList.contains("is-open")) void showClicks(true);
   });
   load.addEventListener("click", () => showClicks(!before));

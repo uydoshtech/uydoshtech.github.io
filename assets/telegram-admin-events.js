@@ -13,39 +13,39 @@
     generation = 0,
     busy = false,
     sourceRows = [];
-  const statuses = {
-    pending: "Ожидает проверки",
-    approved: "Разрешено",
-    denied: "Запрещено",
-    accessible: "Доступен",
-    unavailable: "Недоступен",
-    needs_review: "На проверке",
-    accepted: "Принят",
-    rejected: "Отклонён",
-    duplicate: "Дубликат",
-    published: "Опубликован",
-    withdrawn: "Снят с публикации",
-    scheduled: "Запланировано",
-    rescheduled: "Перенесено",
-    cancelled: "Отменено",
-    unknown: "Неизвестно",
-  };
+  const statuses = () => ({
+    pending: UyDosh.t("mini.PendingReview"),
+    approved: UyDosh.t("mini.Allowed"),
+    denied: UyDosh.t("mini.Denied"),
+    accessible: UyDosh.t("mini.Accessible"),
+    unavailable: UyDosh.t("mini.Unavailable"),
+    needs_review: UyDosh.t("mini.InReview"),
+    accepted: UyDosh.t("mini.AcceptedLabel"),
+    rejected: UyDosh.t("mini.RejectedLabel"),
+    duplicate: UyDosh.t("mini.Duplicate"),
+    published: UyDosh.t("mini.Published"),
+    withdrawn: UyDosh.t("mini.Withdrawn"),
+    scheduled: UyDosh.t("mini.Scheduled"),
+    rescheduled: UyDosh.t("mini.Rescheduled"),
+    cancelled: UyDosh.t("mini.Cancelled"),
+    unknown: UyDosh.t("mini.Unknown"),
+  });
   const PARSE_LIMIT = 10;
   function postsLabel(count) {
     const mod10 = count % 10;
     const mod100 = count % 100;
     const word =
       mod10 === 1 && mod100 !== 11
-        ? "пост"
+        ? UyDosh.t("mini.post")
         : mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)
-          ? "поста"
-          : "постов";
+          ? UyDosh.t("mini.posts")
+          : UyDosh.t("mini.postsLabel");
     return `${count} ${word}`;
   }
   async function parseSource(source) {
     if (busy) return;
     busy = true;
-    note(`Читаем ${postsLabel(PARSE_LIMIT)} @${source.handle}…`);
+    note(`${UyDosh.t("mini.Reading")} ${postsLabel(PARSE_LIMIT)} @${source.handle}…`);
     try {
       const result = await api(`/sources/${source.id}/collect`, {
         method: "POST",
@@ -53,7 +53,7 @@
       });
       if (Number.isInteger(result?.revision)) source.revision = result.revision;
       note(
-        `@${source.handle}: получено ${postsLabel(result?.received ?? 0)}, новых ${result?.changed ?? 0}.`,
+        `@${source.handle}${UyDosh.t("mini.Received")} ${postsLabel(result?.received ?? 0)}${UyDosh.t("mini.New")} ${result?.changed ?? 0}.`,
       );
     } catch (e) {
       note(e.payload?.error || e.payload?.result?.code || e.message || R.error(e));
@@ -103,7 +103,7 @@
         };
       } catch (error) {
         if (!telegramBusy(error) || attempt === 2) return { error };
-        note(`Telegram занят. Повтор @${source.handle} через 30 секунд…`);
+        note(`${UyDosh.t("mini.TelegramBusyRetrying")}${source.handle} ${UyDosh.t("mini.in30Seconds")}`);
         await sleep(TELEGRAM_GAP_MS);
       }
     }
@@ -120,22 +120,22 @@
     let skipped = 0;
     let failed = 0;
     try {
-      note("Собираем список каналов…");
+      note(UyDosh.t("mini.CollectingChannels"));
       const sources = await listAllSources();
       const ready = sources.filter(readyToParse);
       skipped = sources.length - ready.length;
       if (!ready.length) {
         note(
           sources.length
-            ? "Сейчас нет каналов, которые можно читать: они выключены, без разрешения или на паузе."
-            : "Каналов нет.",
+            ? UyDosh.t("mini.NoChannelsToReadAllAreDisabledUnauthor")
+            : UyDosh.t("mini.NoChannels"),
         );
         return;
       }
       for (let index = 0; index < ready.length; index++) {
         const source = ready[index];
         note(
-          `Канал ${index + 1} из ${ready.length}: читаем ${postsLabel(PARSE_LIMIT)} @${source.handle}…`,
+          `${UyDosh.t("mini.Channel")} ${index + 1} ${UyDosh.t("mini.of")} ${ready.length}${UyDosh.t("mini.ReadingLabel")} ${postsLabel(PARSE_LIMIT)} @${source.handle}…`,
         );
         const outcome = await collectSource(source);
         if (outcome.error) {
@@ -163,11 +163,11 @@
         rememberRevision(source, result?.revision);
       }
       const summary = [
-        `Готово: прочитано ${read} из ${ready.length}.`,
-        `Получено ${postsLabel(received)}, новых ${changed}.`,
+        `${UyDosh.t("mini.DoneRead")} ${read} ${UyDosh.t("mini.of")} ${ready.length}.`,
+        `${UyDosh.t("mini.ReceivedLabel")} ${postsLabel(received)}${UyDosh.t("mini.New")} ${changed}.`,
       ];
-      if (skipped) summary.push(`Пропущено ${skipped}.`);
-      if (failed) summary.push(`Ошибок ${failed}.`);
+      if (skipped) summary.push(`${UyDosh.t("mini.Skipped")} ${skipped}.`);
+      if (failed) summary.push(`${UyDosh.t("mini.Errors")} ${failed}.`);
       note(summary.join(" "));
     } catch (error) {
       note(errorText(error) || R.error(error));
@@ -190,7 +190,7 @@
       el = R.node(options ? "select" : "textarea");
     if (options)
       options.forEach((v) => {
-        const o = R.node("option", statuses[v] || R.category(v));
+        const o = R.node("option", statuses()[v] || R.category(v));
         o.value = v;
         el.append(o);
       });
@@ -199,12 +199,13 @@
     form.append(wrap);
     return el;
   }
+  let refreshEditor;
   function editor(title) {
     ++generation;
     const panel = R.node("section", null, "radar-card");
     panel.append(
       R.node("h2", title),
-      button("Закрыть", () => {
+      button(UyDosh.t("mini.Close"), () => {
         ++generation;
         $("radar-editor").replaceChildren();
       }),
@@ -216,7 +217,7 @@
   function audit(panel, history) {
     if (!history?.length) return;
     const details = R.node("details");
-    details.append(R.node("summary", "История изменений"));
+    details.append(R.node("summary", UyDosh.t("mini.ChangeHistory")));
     for (const row of history)
       details.append(R.node("pre", JSON.stringify(row, null, 2)));
     panel.append(details);
@@ -242,12 +243,12 @@
     controls.forEach(([el]) => {
       el.disabled = true;
     });
-    note("Сохраняем…");
+    note(UyDosh.t("mini.Saving"));
     try {
       await api(path, { method, body });
       $("radar-editor").replaceChildren();
       await load();
-      note("Изменения сохранены.");
+      note(UyDosh.t("mini.ChangesSavedLabel"));
     } catch (e) {
       note(R.error(e));
       if (e.status === 409) {
@@ -263,7 +264,7 @@
     }
   }
   function reason(form) {
-    const el = field(form, "Причина действия (обязательно)", "");
+    const el = field(form, UyDosh.t("mini.ReasonRequired"), "");
     el.required = true;
     el.maxLength = 2000;
     return el;
@@ -278,50 +279,51 @@
     });
   }
   function sourceEditor(s) {
+    refreshEditor = () => sourceEditor(s);
     const panel = editor("@" + s.handle),
       form = R.node("form", null, "radar-form");
     panel.append(
-      R.node("p", `Ревизия ${s.revision}. ${R.category(s.category)}`),
+      R.node("p", `${UyDosh.t("mini.Revision")} ${s.revision}. ${R.category(s.category)}`),
       form,
     );
-    const access = field(form, "Доступность", s.access_status, [
+    const access = field(form, UyDosh.t("mini.Availability"), s.access_status, [
       "pending",
       "accessible",
       "unavailable",
     ]);
     const accessEvidence = field(
       form,
-      "Подтверждение доступности",
+      UyDosh.t("mini.AvailabilityEvidence"),
       s.access_evidence,
     );
     const collection = field(
       form,
-      "Разрешение на получение контента",
+      UyDosh.t("mini.ContentCollectionPermission"),
       s.collection_permission,
       ["pending", "approved", "denied"],
     );
     const evidence = field(
       form,
-      "Подтверждение разрешения на получение",
+      UyDosh.t("mini.CollectionPermissionEvidence"),
       s.permission_evidence,
     );
-    const ai = field(form, "Разрешение на AI-обработку", s.ai_permission, [
+    const ai = field(form, UyDosh.t("mini.AIProcessingPermission"), s.ai_permission, [
       "pending",
       "approved",
       "denied",
     ]);
     const aiEvidence = field(
       form,
-      "Подтверждение разрешения на AI-обработку",
+      UyDosh.t("mini.AIPermissionEvidence"),
       s.ai_permission_evidence,
     );
-    const enabledWrap = R.node("label", "Источник включён"),
+    const enabledWrap = R.node("label", UyDosh.t("mini.SourceEnabled")),
       enabled = R.node("input");
     enabled.type = "checkbox";
     enabled.checked = s.enabled;
     enabledWrap.append(enabled);
     form.append(enabledWrap);
-    submit(form, "Сохранить проверку", () => {
+    submit(form, UyDosh.t("mini.SaveReview"), () => {
       if (
         (access.value === "accessible" && !accessEvidence.value.trim()) ||
         (collection.value === "approved" && !evidence.value.trim()) ||
@@ -330,7 +332,7 @@
           (access.value !== "accessible" || collection.value !== "approved"))
       ) {
         note(
-          "Для разрешений нужны подтверждения. Включение требует доступности и разрешения на получение.",
+          UyDosh.t("mini.ProvideProofForPermissionsEnablingRequ"),
         );
         return;
       }
@@ -349,31 +351,31 @@
         "PATCH",
       );
     });
-    panel.append(button(`Спарсить ${postsLabel(PARSE_LIMIT)}`, () => parseSource(s)));
+    panel.append(button(`${UyDosh.t("mini.Fetch")} ${postsLabel(PARSE_LIMIT)}`, () => parseSource(s)));
     panel.append(
-      R.node("h3", "Разрешение на публикацию"),
+      R.node("h3", UyDosh.t("mini.PublicationPermission")),
       R.node(
         "p",
-        "Сохранение разрешений не запускает сбор сообщений. Публикация требует отдельного согласия.",
+        UyDosh.t("mini.SavingPermissionsDoesNotStartCollectio"),
       ),
     );
     const publication = R.node("form", null, "radar-form");
     panel.append(publication);
     const permission = field(
         publication,
-        "Публикация",
+        UyDosh.t("mini.Publication"),
         s.publication_permission,
         ["pending", "approved", "denied"],
       ),
       proof = field(
         publication,
-        "Подтверждение разрешения на публикацию",
+        UyDosh.t("mini.PublicationPermissionEvidence"),
         s.publication_evidence,
       ),
       why = reason(publication);
-    submit(publication, "Сохранить разрешение на публикацию", () => {
+    submit(publication, UyDosh.t("mini.SavePublicationPermission"), () => {
       if (permission.value === "approved" && !proof.value.trim()) {
-        note("Укажите подтверждение разрешения.");
+        note(UyDosh.t("mini.ProvideProofOfPermission"));
         return;
       }
       mutate(
@@ -388,65 +390,66 @@
       );
     });
     if (s.last_error)
-      panel.append(R.node("p", "Последняя ошибка: " + s.last_error));
+      panel.append(R.node("p", `${UyDosh.t("mini.LastError")} ` + s.last_error));
     panel.append(
       R.node(
         "p",
-        `Последняя проверка: ${s.access_checked_at || "не выполнена"} · ${s.access_check_result || "—"}`,
+        `${UyDosh.t("mini.LastCheck")} ${s.access_checked_at || UyDosh.t("mini.notPerformed")} · ${s.access_check_result || "—"}`,
       ),
     );
   }
-  async function draftEditor(id) {
-    const d = await read(() => api(`/drafts/${encodeURIComponent(id)}`));
+  async function draftEditor(id, cached) {
+    const d = cached || await read(() => api(`/drafts/${encodeURIComponent(id)}`));
     if (!d) return;
+    refreshEditor = () => draftEditor(id, d);
     const panel = editor(d.event.title);
     panel.append(
       R.node(
         "p",
-        `#${d.id} · ${statuses[d.status]} · @${d.source.handle} · ревизия ${d.revision}`,
+        `#${d.id} · ${statuses()[d.status]} · @${d.source.handle} · ${UyDosh.t("mini.revision")} ${d.revision}`,
       ),
     );
     panel.append(R.card(d.event, true));
     const original = R.node("details");
     original.append(
-      R.node("summary", "Оригинал сообщения"),
+      R.node("summary", UyDosh.t("mini.OriginalMessage")),
       R.node("pre", d.text),
     );
     panel.append(original);
     const blockers = {
-      INVALID_OR_UNGROUNDED_EVENT: "Поля не подтверждены исходным текстом",
-      STALE_MESSAGE_REVISION: "Исходный пост изменился",
-      SOURCE_PERMISSION_REQUIRED: "Нужны разрешения источника",
-      START_TIME_REQUIRED: "Не указано время",
-      EVENT_IN_PAST: "Событие уже прошло",
-      VENUE_REQUIRED: "Не указано место",
-      EVENT_CANCELLED: "Событие отменено",
-      ANNOUNCEMENT_STATUS_UNKNOWN: "Статус события неизвестен",
+      INVALID_OR_UNGROUNDED_EVENT: UyDosh.t("mini.FieldsUnsupportedBySourceText"),
+      STALE_MESSAGE_REVISION: UyDosh.t("mini.SourcePostChanged"),
+      SOURCE_PERMISSION_REQUIRED: UyDosh.t("mini.SourcePermissionsRequired"),
+      START_TIME_REQUIRED: UyDosh.t("mini.TimeMissing"),
+      EVENT_IN_PAST: UyDosh.t("mini.EventHasEnded"),
+      VENUE_REQUIRED: UyDosh.t("mini.VenueMissing"),
+      EVENT_CANCELLED: UyDosh.t("mini.EventCancelled"),
+      ANNOUNCEMENT_STATUS_UNKNOWN: UyDosh.t("mini.UnknownEventStatus"),
     };
     panel.append(
       R.node(
         "p",
         d.verification.canAccept
-          ? "Проверка соответствия исходному тексту пройдена. Это не независимое подтверждение мероприятия."
+          ? UyDosh.t("mini.MatchesTheSourceTextTheEventHasNotBeen")
           : d.verification.blockers.map((b) => blockers[b] || b).join(" · "),
       ),
     );
     if (d.duplicate_of)
       panel.append(
-        button("Открыть основной черновик #" + d.duplicate_of, () =>
+        button(UyDosh.t("mini.OpenPrimaryDraft") + d.duplicate_of, () =>
           draftEditor(d.duplicate_of),
         ),
       );
     const quick = R.node("div", null, "radar-actions");
     if (d.status === "needs_review" && d.verification.canAccept)
       quick.append(
-        button("Одобрить", () =>
+        button(UyDosh.t("mini.Approve"), () =>
           mutate(
             `/drafts/${d.id}/review`,
             {
               expected_revision: d.revision,
               decision: "accepted",
-              reason: "Администратор одобрил событие после просмотра карточки.",
+              reason: UyDosh.t("mini.AdminApprovedTheEventAfterReview"),
             },
             "PATCH",
           ),
@@ -454,14 +457,14 @@
       );
     if (d.status === "needs_review")
       quick.append(
-        button("Отклонить", () =>
+        button(UyDosh.t("mini.Reject"), () =>
           mutate(
             `/drafts/${d.id}/review`,
             {
               expected_revision: d.revision,
               decision: "rejected",
               reason:
-                "Администратор отклонил событие после просмотра карточки.",
+                UyDosh.t("mini.AdminRejectedTheEventAfterReview"),
             },
             "PATCH",
           ),
@@ -469,17 +472,17 @@
       );
     panel.append(quick);
     const editing = R.node("details");
-    editing.append(R.node("summary", "Редактировать поля и подтверждения"));
+    editing.append(R.node("summary", UyDosh.t("mini.EditFieldsAndEvidence")));
     const form = R.node("form", null, "radar-form");
     editing.append(form);
     panel.append(editing);
-    const title = field(form, "Название", d.event.title);
+    const title = field(form, UyDosh.t("mini.Name"), d.event.title);
     title.required = true;
     title.maxLength = 200;
-    const category = field(form, "Категория", d.event.category, R.categories);
+    const category = field(form, UyDosh.t("mini.Category"), d.event.category, R.categories);
     const announcement = field(
       form,
-      "Статус анонса",
+      UyDosh.t("mini.AnnouncementStatus"),
       d.event.announcement_status,
       ["scheduled", "rescheduled", "cancelled", "unknown"],
     );
@@ -493,51 +496,51 @@
       form.append(wrap);
       return input;
     }
-    const start = dateField("Начало · время Ташкента", d.event.starts_at);
+    const start = dateField(UyDosh.t("mini.StartTashkentTime"), d.event.starts_at);
     const end = dateField(
-      "Окончание · время Ташкента (необязательно)",
+      UyDosh.t("mini.EndTashkentTimeOptional"),
       d.event.ends_at,
     );
     const timestamp = (input) =>
       input.value
         ? input.value + (input.value.length === 16 ? ":00" : "") + "+05:00"
         : null;
-    const venue = field(form, "Место", d.event.venue),
+    const venue = field(form, UyDosh.t("mini.Venue"), d.event.venue),
       amount = field(
         form,
-        "Стоимость · пусто, если неизвестна",
+        UyDosh.t("mini.PriceLeaveBlankIfUnknown"),
         d.event.price?.amount,
       ),
-      currency = field(form, "Валюта", d.event.price?.currency || "UZS", [
+      currency = field(form, UyDosh.t("mini.Currency"), d.event.price?.currency || "UZS", [
         "UZS",
         "USD",
       ]);
     const registration = field(
       form,
-      "Ссылка на регистрацию",
+      UyDosh.t("mini.RegistrationLink"),
       d.event.registration_url,
     );
     const quotes = {};
     for (const [key, label] of Object.entries({
-      title: "название",
-      date: "дата",
-      venue: "место",
-      price: "цена",
+      title: UyDosh.t("mini.name"),
+      date: UyDosh.t("mini.date"),
+      venue: UyDosh.t("mini.venue"),
+      price: UyDosh.t("mini.price"),
     }))
       quotes[key] = field(
         form,
-        "Дословная цитата: " + label,
+        `${UyDosh.t("mini.ExactQuote")} ` + label,
         d.event.evidence[key],
       );
     quotes.title.required = true;
     const decision = field(
       form,
-      "Решение",
+      UyDosh.t("mini.Decision"),
       d.status === "duplicate" ? "needs_review" : d.status,
       ["needs_review", "accepted", "rejected"],
     );
     const why = reason(form);
-    submit(form, "Сохранить решение", () => {
+    submit(form, UyDosh.t("mini.SaveDecision"), () => {
       const event = {
         title: title.value.trim(),
         category: category.value,
@@ -563,7 +566,7 @@
             v && (!v.endsWith("+05:00") || !Number.isFinite(Date.parse(v))),
         )
       ) {
-        note("Проверьте цену и даты. Используйте часовой пояс +05:00.");
+        note(UyDosh.t("mini.CheckPriceAndDatesUseTimeZone0500"));
         return;
       }
       mutate(
@@ -578,16 +581,16 @@
       );
     });
     panel.append(
-      button("Найти возможные дубликаты", async () => {
+      button(UyDosh.t("mini.FindPotentialDuplicates"), async () => {
         const result = await read(() => api(`/drafts/${d.id}/duplicates`));
         if (!result || !panel.isConnected) return;
         const matches = R.node("section");
         panel.append(matches);
-        matches.append(R.node("h3", "Возможные дубликаты"));
+        matches.append(R.node("h3", UyDosh.t("mini.PotentialDuplicates")));
         if (!result.candidates.length)
-          matches.append(R.node("p", "Совпадений нет."));
+          matches.append(R.node("p", UyDosh.t("mini.NoMatches")));
         if (result.truncated)
-          matches.append(R.node("p", "Показана только часть совпадений."));
+          matches.append(R.node("p", UyDosh.t("mini.ShowingOnlySomeMatches")));
         for (const c of result.candidates) {
           const f = R.node("form", null, "radar-form");
           f.append(
@@ -599,7 +602,7 @@
           matches.append(f);
           if (c.mergeable) {
             const r = reason(f);
-            submit(f, "Связать как дубликат #" + c.id, () =>
+            submit(f, UyDosh.t("mini.LinkAsDuplicate") + c.id, () =>
               mutate(
                 `/drafts/${d.id}/review`,
                 {
@@ -616,7 +619,7 @@
             f.append(
               R.node(
                 "p",
-                "Связывание недоступно: " + (c.reasons || []).join(", "),
+                `${UyDosh.t("mini.CannotLink")} ` + (c.reasons || []).join(", "),
               ),
             );
         }
@@ -625,15 +628,15 @@
     if (d.status === "accepted" && d.verification.canAccept) {
       const f = R.node("form", null, "radar-form");
       panel.append(
-        R.node("h3", "Первая публикация"),
+        R.node("h3", UyDosh.t("mini.FirstPublication")),
         R.node(
           "p",
-          "Публикуется сохранённая версия. Сначала сохраните изменения выше. Для обновления существующей публикации откройте «Публикации».",
+          UyDosh.t("mini.TheSavedVersionWillBePublishedSaveChan"),
         ),
         f,
       );
       const r = reason(f);
-      submit(f, "Опубликовать сохранённый черновик", () =>
+      submit(f, UyDosh.t("mini.PublishSavedDraft"), () =>
         mutate(`/drafts/${d.id}/publish`, {
           expected_draft_revision: d.revision,
           expected_event_revision: 0,
@@ -643,40 +646,41 @@
     }
     audit(panel, d.history);
   }
-  async function publicationEditor(id) {
-    const detail = await read(() => api(`/events/${encodeURIComponent(id)}`));
+  async function publicationEditor(id, cached) {
+    const detail = cached || await read(() => api(`/events/${encodeURIComponent(id)}`));
     if (!detail) return;
+    refreshEditor = () => publicationEditor(id, detail);
     const e = detail.event;
     const panel = editor(e.event.title);
     panel.append(
       R.node(
         "p",
-        `${statuses[e.status]} · ${e.visible ? "Виден пользователям" : "Не виден пользователям"} · ревизия ${e.revision}`,
+        `${statuses()[e.status]} · ${e.visible ? UyDosh.t("mini.VisibleToUsers") : UyDosh.t("mini.HiddenFromUsers")} · ${UyDosh.t("mini.revision")} ${e.revision}`,
       ),
-      button("Открыть черновик", () => draftEditor(e.draft_id)),
+      button(UyDosh.t("mini.OpenDraft"), () => draftEditor(e.draft_id)),
     );
     const withdraw = R.node("form", null, "radar-form");
     panel.append(withdraw);
     const why = reason(withdraw);
-    submit(withdraw, "Снять с публикации", () =>
+    submit(withdraw, UyDosh.t("mini.Withdraw"), () =>
       mutate(`/events/${e.id}/withdraw`, {
         expected_revision: e.revision,
         reason: why.value.trim(),
       }),
     );
     panel.append(
-      button("Подготовить обновление публикации", async () => {
+      button(UyDosh.t("mini.PrepareUpdate"), async () => {
         const d = await read(() => api(`/drafts/${e.draft_id}`));
         if (!d || !panel.isConnected) return;
         const f = R.node("form", null, "radar-form");
         panel.append(f);
         f.append(R.card({ ...d.event, id: e.id }, true));
         if (d.status !== "accepted" || !d.verification.canAccept) {
-          f.append(R.node("p", "Сначала примите актуальный черновик."));
+          f.append(R.node("p", UyDosh.t("mini.AcceptTheLatestDraftFirst")));
           return;
         }
         const r = reason(f);
-        submit(f, "Опубликовать эту версию", () =>
+        submit(f, UyDosh.t("mini.PublishThisVersion"), () =>
           mutate(`/drafts/${d.id}/publish`, {
             expected_draft_revision: d.revision,
             expected_event_revision: e.revision,
@@ -725,13 +729,13 @@
           R.node(
             "p",
             section === "sources"
-              ? `${R.category(row.category)} · ${row.enabled ? "Включён" : "Выключен"} · ${statuses[row.collection_permission]}`
-              : `#${row.id} · ${statuses[row.status]}${section === "events" ? " · " + (row.visible ? "Виден" : "Скрыт") : ""}`,
+              ? `${R.category(row.category)} · ${row.enabled ? UyDosh.t("mini.Enabled") : UyDosh.t("mini.Disabled")} · ${statuses()[row.collection_permission]}`
+              : `#${row.id} · ${statuses()[row.status]}${section === "events" ? " · " + (row.visible ? UyDosh.t("mini.Visible") : UyDosh.t("mini.Hidden")) : ""}`,
           ),
         );
         const actions = R.node("div", null, "radar-actions");
         actions.append(
-          button("Открыть", () =>
+          button(UyDosh.t("mini.Open"), () =>
             section === "sources"
               ? sourceEditor(row)
               : section === "drafts"
@@ -740,12 +744,12 @@
           ),
         );
         if (section === "sources") {
-          actions.append(button(`Спарсить ${postsLabel(PARSE_LIMIT)}`, () => parseSource(row)));
+          actions.append(button(`${UyDosh.t("mini.Fetch")} ${postsLabel(PARSE_LIMIT)}`, () => parseSource(row)));
         }
         card.append(actions);
         $("radar-list").append(card);
       }
-      note(rows.length ? "" : "В этом разделе пока нет записей.");
+      note(rows.length ? "" : UyDosh.t("mini.NoEntriesYet"));
       $("radar-page").textContent = String(offset / 20 + 1);
       $("radar-prev").disabled = offset === 0;
       $("radar-next").disabled = rows.length < 20;
@@ -781,9 +785,24 @@
     try {
       UyDosh.initTelegramMiniApp?.();
       if (!(await UyDosh.ensureTelegramMiniAppSession()) || !UyDosh.isAdmin()) {
-        note("Доступ только для администратора. Откройте Mini App в Telegram.");
+        note(UyDosh.t("mini.AdminsOnlyOpenTheMiniAppInTelegram"));
         return;
       }
+      document.addEventListener("uydosh:langchange", async () => {
+        if (busy) return;
+        const panel = $("radar-editor");
+        const restore = panel.childElementCount && refreshEditor;
+        const fields = () => Array.from(panel.querySelectorAll("textarea, select, input"));
+        const values = fields().map(el => [el.value, el.checked]);
+        await load();
+        if (!restore || panel.childElementCount) return;
+        await restore();
+        fields().forEach((el, i) => {
+          if (!values[i]) return;
+          el.value = values[i][0];
+          if (el.type === "checkbox") el.checked = values[i][1];
+        });
+      });
       $("radar-admin").hidden = false;
       await load();
     } catch (e) {

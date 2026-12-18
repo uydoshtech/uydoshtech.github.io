@@ -960,7 +960,7 @@ function bindEvents() {
 
   profileLangSelectEl?.addEventListener('change', () => {
     const next = normalizeProfileLang(profileLangSelectEl.value);
-    if (next === state.preferredLanguage) return;
+    if (next === state.preferredLanguage && next === UyDosh.getLang()) return;
     state.preferredLanguage = next;
     UyDosh.setLang(next);
     showFormError('');
@@ -1163,20 +1163,28 @@ async function onSave() {
 }
 
 async function loadUniversities() {
+  const lang = UyDosh.getLang();
   try {
-    const data = await UyDosh.fetchUniversitiesAll(UyDosh.getLang());
+    const data = await UyDosh.fetchUniversitiesAll(lang);
+    if (lang !== UyDosh.getLang()) return;
+    state.universitiesError = false;
     state.universities = Array.isArray(data?.universities) ? data.universities : [];
   } catch (err) {
+    if (lang !== UyDosh.getLang()) return;
     console.error('Failed to load universities', err);
     state.universitiesError = true;
   }
 }
 
 async function loadRegions() {
+  const lang = UyDosh.getLang();
   try {
-    const data = await UyDosh.fetchRegionsAll(UyDosh.getLang());
+    const data = await UyDosh.fetchRegionsAll(lang);
+    if (lang !== UyDosh.getLang()) return;
+    state.regionsError = false;
     state.regions = Array.isArray(data?.regions) ? data.regions : [];
   } catch (err) {
+    if (lang !== UyDosh.getLang()) return;
     console.error('Failed to load regions', err);
     state.regionsError = true;
   }
@@ -1199,7 +1207,7 @@ async function loadProfile() {
         || String(tgUser?.username || '').trim();
       if (fromTg) state.displayName = fromTg;
     }
-    state.preferredLanguage = normalizeProfileLang(profile?.preferred_language || UyDosh.getLang());
+    state.preferredLanguage = normalizeProfileLang(UyDosh.getLang() || profile?.preferred_language);
     state.serverRole = String(UyDosh.getSessionUserRole?.() || profile?.role || 'tenant').toLowerCase();
     state.selectedRole = visibleProfileRole(state.serverRole);
     for (const field of LIFESTYLE_FIELDS) {
@@ -1396,8 +1404,10 @@ async function boot() {
   UyDosh.applyI18n();
   document.addEventListener('uydosh:langchange', () => {
     UyDosh.applyI18n();
-    if (state.readOnly) renderReadOnlyProfile();
-    else render();
+    if (!state.readOnly) state.preferredLanguage = normalizeProfileLang(UyDosh.getLang());
+    const refresh = () => state.readOnly ? renderReadOnlyProfile() : render();
+    refresh();
+    Promise.all([loadUniversities(), loadRegions()]).then(refresh);
   });
 
   const viewUserId = viewUserIdFromUrl();

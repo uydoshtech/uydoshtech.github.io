@@ -247,9 +247,32 @@ function applyI18n(root = document) {
     if (attr) el.setAttribute(attr, value);
     else el.textContent = value;
   }
+  for (const attr of ['placeholder', 'aria-label', 'title']) {
+    const marker = 'data-i18n-' + attr;
+    for (const el of root.querySelectorAll('[' + marker + ']')) {
+      el.setAttribute(attr, t(el.getAttribute(marker), lang));
+    }
+  }
   for (const group of root.querySelectorAll('.lang.lang-dropdown')) {
     syncLangDropdown(group, lang);
   }
+}
+
+if (typeof isMiniAppPage === 'function' && isMiniAppPage()) {
+  document.addEventListener('DOMContentLoaded', () => applyI18n(), { once: true });
+  document.addEventListener('uydosh:langchange', () => {
+    applyI18n();
+    refreshThemeToggleButtons();
+  });
+  window.addEventListener('pageshow', async event => {
+    if (!event.persisted) return;
+    try {
+      const lang = localStorage.getItem('uydosh_lang');
+      if (!LANGS.includes(lang) || lang === document.documentElement.lang) return;
+      if (!I18N[lang]) await UyDosh.loadClassicScript('i18n/' + lang + '.js');
+      setLang(lang);
+    } catch { /* Keep the current page usable offline. */ }
+  });
 }
 
 function initLangSwitcher() {

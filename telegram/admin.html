@@ -6,7 +6,7 @@
       name="viewport"
       content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"
     />
-    <title>UyDosh — Управление</title>
+    <title data-i18n="mini.UyDoshAdministration">UyDosh — Управление</title>
     <meta name="uydosh-api-base" content="https://api.uydosh.com" />
     <script src="../assets/theme-init.js"></script>
     <script src="https://telegram.org/js/telegram-web-app.js" defer></script>
@@ -18,14 +18,14 @@
     <div class="wrap">
       <header data-uydosh-mini-app-header></header>
       <main class="admin-page">
-        <h1>Управление</h1>
-        <div id="admin-access" class="status">Проверяем доступ…</div>
+        <h1 data-i18n="mini.Administration">Управление</h1>
+        <div id="admin-access" class="status"><span data-i18n="mini.CheckingAccess">Проверяем доступ…</span></div>
         <div id="admin-tools" hidden>
           <section class="admin-category">
             <a class="admin-category-header" href="/telegram/admin-events.html">
               <span class="admin-category-accent" aria-hidden="true"></span>
               <span class="admin-category-icon" aria-hidden="true" data-admin-icon="sparkles"></span>
-              <b>Афиша</b>
+              <b data-i18n="mini.Events">Афиша</b>
               <span class="admin-category-chevron" aria-hidden="true" data-admin-icon="chevronRight"></span>
             </a>
           </section>
@@ -38,17 +38,17 @@
             >
               <span class="admin-category-accent" aria-hidden="true"></span>
               <span class="admin-category-icon" aria-hidden="true" data-admin-icon="users"></span>
-              <b>Пользователи и модерация</b>
+              <b data-i18n="mini.UsersAndModeration">Пользователи и модерация</b>
               <span class="admin-category-chevron" aria-hidden="true" data-admin-icon="chevronDown"></span>
             </button>
             <div class="admin-category-body">
               <a class="admin-row" href="/telegram/admin-users.html">
                 <span aria-hidden="true" data-admin-icon="person"></span>
-                <span>Пользователи</span>
+                <span data-i18n="mini.Users">Пользователи</span>
               </a>
               <a class="admin-row" href="/telegram/admin-locations.html">
                 <span aria-hidden="true" data-admin-icon="mapPin"></span>
-                <span>Локации пользователей Telegram</span>
+                <span data-i18n="mini.TelegramUserLocations">Локации пользователей Telegram</span>
               </a>
             </div>
           </section>
@@ -56,13 +56,13 @@
             <button type="button" class="admin-category-header" data-admin-category-toggle aria-expanded="false">
               <span class="admin-category-accent" aria-hidden="true"></span>
               <span class="admin-category-icon" aria-hidden="true" data-admin-icon="person"></span>
-              <b>Нажатия на Telegram</b>
+              <b data-i18n="mini.TelegramClicks">Нажатия на Telegram</b>
               <span class="admin-category-chevron" aria-hidden="true" data-admin-icon="chevronDown"></span>
             </button>
             <div class="admin-category-body">
               <div class="click-stats" aria-live="polite"></div>
               <div class="click-log"></div>
-              <button class="click-load" type="button">Обновить</button>
+              <button class="click-load" type="button" data-i18n="mini.Refresh">Обновить</button>
             </div>
           </section>
           <section class="admin-category is-hostels" data-admin-category>
@@ -74,17 +74,17 @@
             >
               <span class="admin-category-accent" aria-hidden="true"></span>
               <span class="admin-category-icon" aria-hidden="true" data-admin-icon="house"></span>
-              <b>Хостелы</b>
+              <b data-i18n="mini.Hostels">Хостелы</b>
               <span class="admin-category-chevron" aria-hidden="true" data-admin-icon="chevronDown"></span>
             </button>
             <div class="admin-category-body">
               <a class="admin-row" href="/telegram/hostel-create.html">
                 <span aria-hidden="true" data-admin-icon="plus"></span>
-                <span>Добавить хостел</span>
+                <span data-i18n="mini.AddHostel">Добавить хостел</span>
               </a>
               <a class="admin-row" href="/telegram/hostels.html">
                 <span aria-hidden="true" data-admin-icon="house"></span>
-                <span>Хостелы</span>
+                <span data-i18n="mini.Hostels">Хостелы</span>
               </a>
             </div>
           </section>

@@ -207,6 +207,15 @@ function getLang() {
 function setLang(lang) {
   if (!LANGS.includes(lang)) return;
   try { localStorage.setItem('uydosh_lang', lang); } catch { /* ignore */ }
+  if (isMiniAppPage()) {
+    try {
+      const url = new URL(location.href);
+      if (url.searchParams.has('lang') && url.searchParams.get('lang') !== lang) {
+        url.searchParams.set('lang', lang);
+        history.replaceState(history.state, '', url);
+      }
+    } catch { /* Some WebViews restrict history access. */ }
+  }
   document.documentElement.lang = lang;
   document.dispatchEvent(new CustomEvent('uydosh:langchange', { detail: { lang } }));
 }

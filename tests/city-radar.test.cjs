@@ -98,6 +98,8 @@ function setup({ admin = false, allowed = true, detail = false, gathering = fals
   context.UyDosh.communityEventPublic = request;
   context.window = context;
   vm.createContext(context);
+  vm.runInContext(fs.readFileSync("assets/i18n/ru.js", "utf8"), context);
+  context.UyDosh.t = key => context.I18N.ru[key];
   vm.runInContext(fs.readFileSync("assets/city-radar-ui.js", "utf8"), context);
   vm.runInContext(
     fs.readFileSync(

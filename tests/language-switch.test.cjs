@@ -35,3 +35,39 @@ for (const initial of ['uz', 'ru', 'en']) {
     assert.equal(context.UyDosh.t('profile.save'), 'Save');
   });
 }
+
+test('profile switch overrides the bot language before notifying listeners', () => {
+  const core = fs.readFileSync(path.join(assets, 'uydosh-core.js'), 'utf8');
+  const location = new URL('https://example.test/telegram/profile.html?lang=ru&id=5#basic');
+  const context = vm.createContext({
+    URL, URLSearchParams, location, LANGS: ['ru','uz','en'],
+    history: { replaceState(_, title, url) { location.href = url.href; } },
+    localStorage: { setItem() {} },
+    CustomEvent: class {},
+    document: { documentElement: {}, dispatchEvent() {
+      assert.equal(context.getLang(), 'en');
+    } },
+  });
+  vm.runInContext(core.slice(core.indexOf('function isMiniAppPage('), core.indexOf('function localized(')), context);
+  context.setLang('en');
+  assert.equal(location.search, '?lang=en&id=5');
+  assert.equal(location.hash, '#basic');
+});
+
+test('Mini App labels and attributes have translations in every dictionary', () => {
+  const context = vm.createContext({});
+  context.window = context;
+  const pages = path.join(assets, '../telegram');
+  const keys = new Set();
+  for (const name of fs.readdirSync(pages).filter(name => name.endsWith('.html'))) {
+    const html = fs.readFileSync(path.join(pages, name), 'utf8');
+    for (const match of html.matchAll(/data-i18n(?:-title|-placeholder|-aria-label)?="([^"]+)"/g)) keys.add(match[1]);
+  }
+  for (const lang of ['ru','en','uz']) {
+    vm.runInContext(fs.readFileSync(path.join(assets, 'i18n', lang + '.js'), 'utf8'), context);
+    Object.keys(context.I18N[lang]).forEach(key => keys.add(key));
+  }
+  for (const [lang, dict] of Object.entries(context.I18N)) {
+    for (const key of keys) assert.ok(key in dict, lang + ' ' + key);
+  }
+});

@@ -286,7 +286,8 @@ function showEmpty() {
   loadingEl.hidden = true;
   listEl.hidden = true;
   emptyEl.hidden = false;
-  emptyTextEl.textContent = UyDosh.t('chat.inboxEmpty');
+  emptyTextEl.dataset.i18n = 'chat.inboxEmpty';
+    emptyTextEl.textContent = UyDosh.t('chat.inboxEmpty');
 }
 
 function showList(html) {
@@ -360,14 +361,17 @@ setInterval(refreshLandlordInvites, 30000);
 
 async function boot() {
   UyDosh.applyI18n();
+  let conversations;
   document.addEventListener('uydosh:langchange', () => {
     UyDosh.applyI18n();
+    if (conversations) showList(inboxHtml(conversations, UyDosh.getLang()));
     renderLandlordInvites();
   });
   bindToggles();
   const sessionReady = await UyDosh.ensureTelegramMiniAppSession();
   if (!sessionReady) {
     showEmpty();
+    emptyTextEl.dataset.i18n = 'create.errorAuth';
     emptyTextEl.textContent = UyDosh.t('create.errorAuth');
     return;
   }
@@ -380,10 +384,12 @@ async function boot() {
       showEmpty();
       return;
     }
+    conversations = list;
     showList(inboxHtml(list, UyDosh.getLang()));
   } catch (err) {
     console.error('Failed to load chats', err);
     showEmpty();
+    emptyTextEl.dataset.i18n = 'feed.error';
     emptyTextEl.textContent = UyDosh.t('feed.error');
   }
 }

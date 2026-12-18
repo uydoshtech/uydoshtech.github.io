@@ -181,6 +181,7 @@
       }
     }
 
+    document.addEventListener("uydosh:langchange", () => load(false));
     load(false);
   }
 
@@ -289,6 +290,7 @@
       }
     }
 
+    document.addEventListener("uydosh:langchange", () => load(false));
     load(false);
   }
 
@@ -491,6 +493,7 @@
       }
     }
 
+    document.addEventListener("uydosh:langchange", renderTimeline);
     function renderTimeline() {
       timeline.replaceChildren();
       const groups = view.groups.chronologicalGroups;

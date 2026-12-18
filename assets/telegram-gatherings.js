@@ -24,7 +24,13 @@
       }catch{note(pt('error'));}finally{choose.disabled=false;clear.disabled=false;}})();
     });
     box.append(input,preview,choose,clear,R.node('p',pt('hint'),'radar-muted'));
-    return {box,read:async()=>{await pending;return data;}};
+    const translate=()=>{
+      preview.alt=pt('choose');
+      choose.lastChild.nodeValue=pt(event?.photo_url?'replace':'choose');
+      clear.lastChild.nodeValue=pt('clear');
+      box.lastChild.textContent=pt('hint');
+    };
+    return {box,translate,read:async()=>{await pending;return data;}};
   }
   function coverEdit(card){
     const input=R.node('input');input.type='file';input.accept='image/jpeg,image/png,image/webp';input.hidden=true;
@@ -146,9 +152,18 @@
       hide();
     });
   }
+  function translateFields({name,description,category,date,venue,privateLocation,capacity,price}){
+      for(const [input,key,hint] of [[name,'name','nameHint'],[description,'description','descriptionHint'],[category,'category'],[date,'date'],[venue,'venue','venueHint'],[privateLocation,'private','privateHint'],[capacity,'capacity'],[price,'price','priceHint']]){
+        input.closest("label").firstChild.nodeValue=t(key);
+        if(hint)input.placeholder=t(hint);
+      }
+      for(const option of category.options)option.textContent=R.category(option.value);
+  }
+  let translateForm;
   function form(){
     const wrap=R.node('section',null,'radar-card');
-    wrap.append(R.node('h1',t('title')),R.node('p',t('intro')));
+    const heading=R.node('h1',t('title')),intro=R.node('p',t('intro'));
+    wrap.append(heading,intro);
     if(!authenticated){wrap.append(R.node('p',t('login')));$('radar-list').replaceChildren(wrap);return;}
     const f=R.node('form',null,'radar-form');wrap.append(f);
     const field=(label,tag,type,max,hint)=>{
@@ -179,6 +194,14 @@
         location.href=`/telegram/gathering.html?id=${encodeURIComponent(result.id)}`;
       }catch{note(t('error'));busy=false;submit.disabled=false;}
     });
+    translateForm=()=>{
+      heading.textContent=t('title');
+      intro.textContent=t('intro');
+      translateFields({name,description,category,date,venue,privateLocation,capacity,price});
+      submit.previousElementSibling.textContent=t('joinInfo');
+      submit.lastChild.nodeValue=t('publish');
+      photo.translate();
+    };
     $('radar-list').replaceChildren(wrap);
   }
   function eventFields(source){
@@ -236,6 +259,12 @@
         busy=false;await load();
       }catch{note(t('error'));busy=false;save.disabled=false;}
     });
+    translateForm=()=>{
+      wrap.firstChild.textContent=t('editTitle');
+      translateFields({name,description,category,date,venue,privateLocation,capacity,price});
+      save.lastChild.nodeValue=t('save');
+      cancel.lastChild.nodeValue=t('cancel');
+    };
     $('radar-list').replaceChildren(wrap);note('');
   }
   function ownAvatar(url){
@@ -383,6 +412,7 @@
     return tab;
   }
   function render(){
+    translateForm=null;
     const panel=R.node('section','','gathering-detail');
     const tabs=R.node('div',null,'view-tabs gathering-tabs');
     tabs.setAttribute('role','tablist');
@@ -441,7 +471,7 @@
     }catch(e){note(e.status===404?R.t('missing'):t('error'));$('radar-retry').hidden=e.status===404;}
   }
   $('radar-retry').addEventListener('click',load);
-  document.addEventListener('uydosh:langchange',()=>{if(!create)load();});
+  document.addEventListener('uydosh:langchange',()=>{if(translateForm)translateForm();else load();});
   (async()=>{
     UyDosh.initTelegramMiniApp?.();
     const back=window.Telegram?.WebApp?.BackButton;

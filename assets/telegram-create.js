@@ -630,6 +630,7 @@ async function loadListingForEdit(id) {
  * and — when editing as an admin (see `loadListingForEdit`) — mount the "reassign owner" panel. */
 function applyEditModeChrome() {
   if (!state.editingListingId) return;
+  document.querySelector('title').dataset.i18n = 'mini.editTitle';
   document.title = `UyDosh — ${UyDosh.t('create.editTitle', UyDosh.getLang())}`;
   mountAdminOwnerPanel();
 }

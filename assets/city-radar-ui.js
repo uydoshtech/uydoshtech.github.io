@@ -1249,6 +1249,25 @@ window.CityRadarUI = (() => {
     element.innerHTML = UyDosh.loadingMarkup(t('loading'));
   }
   function error(error) {
+    const messages = {
+      en: {
+        401: "Open the Mini App in Telegram and sign in again.",
+        403: "Access denied or source permission missing.",
+        409: "Data changed or an operation is in progress. Refresh and retry.",
+        429: "Too many requests. Try again later.",
+        503: "This operation is currently unavailable.",
+        fallback: "Check the fields and try again.",
+      },
+      uz: {
+        401: "Mini App’ni Telegramda oçing va qayta kiring.",
+        403: "Kiriş yoki manba ruxsati yöq.",
+        409: "Ma’lumot özgardi yoki amal davom etmoqda. Röyxatni yangilang.",
+        429: "Sörovlar köp. Keyinroq urinib köring.",
+        503: "Bu amal hozir mavjud emas.",
+        fallback: "Maydonlarni tekşiring va qayta urinib köring.",
+      },
+    }[lang()];
+    if (messages) return messages[error.status] || messages.fallback;
     return (
       {
         401: "Откройте Mini App в Telegram и войдите снова.",

@@ -50,9 +50,9 @@ function hideHostelAddressSuggestions() {
 function renderHostelAddressSuggestions(items, { loading = false, empty = false } = {}) {
   if (document.activeElement !== hostelAddressInput) return hideHostelAddressSuggestions();
   if (loading) {
-    hostelAddressSuggestions.innerHTML = '<div class="hostel-address-suggestions-loading">Ищем адрес…</div>';
+    hostelAddressSuggestions.innerHTML = `<div class="hostel-address-suggestions-loading">${UyDosh.t("mini.SearchingForAddress")}</div>`;
   } else if (empty) {
-    hostelAddressSuggestions.innerHTML = '<div class="hostel-address-suggestions-empty">Адрес не найден</div>';
+    hostelAddressSuggestions.innerHTML = `<div class="hostel-address-suggestions-empty">${UyDosh.t("mini.AddressNotFound")}</div>`;
   } else {
     hostelAddressSuggestions.innerHTML = items.map((value, index) => `<button type="button" class="hostel-address-suggestion" data-haptic="selection" data-hostel-address-suggestion="${index}">${UyDosh.escapeHtml(value)}</button>`).join("");
   }
@@ -92,7 +92,7 @@ function renderHostelPhotoPreviews() {
   hostelPhotoPreviews.innerHTML = hostelPhotos
     .map(
       (photo, index) =>
-        `<div class="hostel-photo-preview"><img src="${UyDosh.escapeHtml(photo.previewUrl)}" alt="Фото ${index + 1}"><button type="button" data-hostel-photo-remove="${index}" aria-label="Удалить фото ${index + 1}">×</button></div>`,
+        `<div class="hostel-photo-preview"><img src="${UyDosh.escapeHtml(photo.previewUrl)}" alt="${UyDosh.t("mini.Photo")} ${index + 1}"><button type="button" data-hostel-photo-remove="${index}" aria-label="${UyDosh.t("mini.RemovePhoto")} ${index + 1}">×</button></div>`,
     )
     .join("");
   hostelPhotoPreviews
@@ -119,7 +119,7 @@ hostelPhotoInput.addEventListener("change", async () => {
         previewUrl: URL.createObjectURL(file),
       });
     } catch (_) {
-      error.textContent = "Не удалось обработать фото. Попробуйте другое.";
+      error.textContent = UyDosh.t("mini.CouldNotProcessThisPhotoTryAnother");
       error.hidden = false;
     }
   }
@@ -144,6 +144,7 @@ function prefillTelegramUsername() {
 }
 function addUnit({ reveal = false, value = null } = {}) {
   const item = template.content.cloneNode(true);
+  UyDosh.applyI18n(item);
   item
     .querySelector(".remove")
     .addEventListener("click", (e) =>
@@ -166,9 +167,12 @@ function addUnit({ reveal = false, value = null } = {}) {
   }
 }
 function setEditMode(hostel) {
-  document.title = "UyDosh — Редактировать хостел";
-  document.querySelector(".hostel-create h1").textContent = "Редактировать хостел";
-  form.querySelector(".save").textContent = "Сохранить изменения";
+  document.querySelector("title").dataset.i18n = "mini.UyDoshEditHostel";
+  document.querySelector(".hostel-create h1").dataset.i18n = "mini.EditHostel";
+  form.querySelector(".save").dataset.i18n = "mini.SaveChanges";
+  document.title = UyDosh.t("mini.UyDoshEditHostel");
+  document.querySelector(".hostel-create h1").textContent = UyDosh.t("mini.EditHostel");
+  form.querySelector(".save").textContent = UyDosh.t("mini.SaveChanges");
   form.elements.name.value = hostel.name || "";
   form.elements.address.value = hostel.address || "";
   hostelAddressResolvedText = form.elements.address.value.trim() || null;
@@ -203,7 +207,7 @@ async function boot() {
   const ready = await UyDosh.ensureTelegramMiniAppSession();
   if (!ready || !UyDosh.isAdmin()) {
     if (editingHostelId) {
-      error.textContent = "Редактирование хостелов доступно только администратору.";
+      error.textContent = UyDosh.t("mini.OnlyAdminsCanEditHostels");
       error.hidden = false;
       form.hidden = true;
     }
@@ -216,7 +220,7 @@ async function boot() {
   try {
     setEditMode(await UyDosh.fetchHostelForAdminEdit(editingHostelId));
   } catch (err) {
-    error.textContent = err.message || "Не удалось загрузить хостел для редактирования.";
+    error.textContent = err.message || UyDosh.t("mini.CouldNotLoadHostelForEditing");
     error.hidden = false;
     form.hidden = true;
   }
@@ -257,17 +261,17 @@ document.getElementById("use-location").addEventListener("click", async () => {
       }
       else {
         error.textContent =
-          "Местоположение определено, но адрес не удалось получить.";
+          UyDosh.t("mini.LocationFoundButAddressUnavailable");
         error.hidden = false;
       }
     } else {
       error.textContent =
-        "Местоположение определено, но адрес не удалось получить.";
+        UyDosh.t("mini.LocationFoundButAddressUnavailable");
       error.hidden = false;
     }
   } catch (_) {
     error.textContent =
-      "Не удалось определить адрес. Проверьте доступ к геолокации.";
+      UyDosh.t("mini.CouldNotFindAddressCheckLocationAccess");
     error.hidden = false;
   } finally {
     button.disabled = false;
@@ -381,14 +385,14 @@ form.addEventListener("submit", async (e) => {
       }
     }
     if (failedPhotos) {
-      error.textContent = `${editingHostelId ? "Изменения сохранены" : "Хостел создан"}, но не удалось загрузить фото: ${failedPhotos}.`;
+      error.textContent = `${editingHostelId ? UyDosh.t("mini.ChangesSaved") : UyDosh.t("mini.HostelCreated")}${UyDosh.t("mini.ButPhotoUploadFailed")} ${failedPhotos}.`;
       error.hidden = false;
       return;
     }
     window.Telegram?.WebApp?.HapticFeedback?.notificationOccurred("success");
     location.href = "/telegram/hostel.html?id=" + encodeURIComponent(hostel.id);
   } catch (err) {
-    error.textContent = err.message || (editingHostelId ? "Не удалось сохранить изменения." : "Не удалось создать хостел.");
+    error.textContent = err.message || (editingHostelId ? UyDosh.t("mini.CouldNotSaveChanges") : UyDosh.t("mini.CouldNotCreateHostel"));
     error.hidden = false;
   }
 });
