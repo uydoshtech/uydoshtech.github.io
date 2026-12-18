@@ -545,7 +545,10 @@ async function fetchJsonAuth(path, { method = "GET", body, params } = {}) {
     err.payload = payload;
     throw err;
   }
-  if (method !== 'GET' && /^\/(listings|profiles)(?:\/|$)/.test(path)) clearGroupDataCache();
+  // Recording a view races the compatibility panel's member/profile requests.
+  // It changes only the view counter, so leave those requests intact.
+  const isView = method === 'POST' && /^\/listings\/[^/]+\/record-view$/.test(path);
+  if (!isView && method !== 'GET' && /^\/(listings|profiles)(?:\/|$)/.test(path)) clearGroupDataCache();
   return payload;
 }
 

@@ -119,3 +119,16 @@ test('logout clears persistent cache and invalidates pending reads', async () =>
   c.setSessionToken('');
   assert.equal(storage.has('uydosh_group_data_v1'), false);
 });
+
+test('recording a view preserves pending group reads while editing still invalidates them', async () => {
+  const { c } = setup();
+  c.fetch = async () => ({ ok: true, json: async () => ({}) });
+  vm.runInContext(fn('fetchJsonAuth') + '\n' + fn('recordListingView'), c);
+  const d = deferred();
+  const members = c.cachedGroupData('members', () => d.promise);
+  await c.recordListingView(5);
+  d.resolve([1, 2]);
+  assert.equal((await members).length, 2);
+  await c.fetchJsonAuth('/listings/5', { method: 'PUT' });
+  assert.equal((await c.cachedGroupData('members', async () => [1])).length, 1);
+});
