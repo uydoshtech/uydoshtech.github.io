@@ -388,6 +388,10 @@
         }
 
         const secondaryBadges = [];
+        const first = UyDosh.firstMonthAmount(l, lang);
+        if (first) {
+          secondaryBadges.push(`<span class="badge">${UyDosh.escapeHtml(UyDosh.t('card.firstMonth', lang))} ${first}</span>`);
+        }
         if (l.private_room) {
           secondaryBadges.push(`<span class="badge">${UyDosh.iconLock()}${UyDosh.escapeHtml(UyDosh.t('card.privateRoom'))}</span>`);
         }

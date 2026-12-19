@@ -529,7 +529,19 @@ function formatAmount(value, lang = getLang()) {
 function formatPrice(listing, lang) {
   const n = Number(listing?.price);
   if (!Number.isFinite(n) || n <= 0) return '';
+  const low = Number(listing.min_price);
+  const high = Number(listing.max_price);
+  if (low > 0 && low < high && n >= low && n <= high) {
+    return `$${formatAmount(low, lang)}–$${formatAmount(high, lang)}`;
+  }
   return `$${formatAmount(n, lang)}`;
+}
+
+function firstMonthAmount(listing, lang) {
+  const first = Number(listing?.first_month_price);
+  const regular = Number(listing?.price);
+  if (!Number.isFinite(first) || first <= 0 || !(regular > 0) || first === regular) return '';
+  return `$${formatAmount(first, lang)}`;
 }
 
 /**
@@ -1187,6 +1199,7 @@ Object.assign(window.UyDosh, {
   cardPhotoDotsHtml,
   formatAmount,
   formatPrice,
+  firstMonthAmount,
   listingViewsCountText,
   listingComplaintsCountText,
   formatMapPinPrice,

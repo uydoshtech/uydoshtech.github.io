@@ -145,6 +145,7 @@ I18N.uz = {
     'card.threeDTour.aria': '3D xona skani',
     'card.privateRoom': 'Alohida xona',
     'card.rooms': 'xona',
+    'card.firstMonth': 'Birinchi oy',
     'card.perMonth': '/oy',
     'card.perPerson': 'bir kişiga',
     'card.type.roommateNeededMale': 'Hamkor kerak',

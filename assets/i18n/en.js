@@ -144,6 +144,7 @@ I18N.en = {
     'card.threeDTour.aria': '3D room scan',
     'card.privateRoom': 'Private room',
     'card.rooms': 'rooms',
+    'card.firstMonth': 'First month',
     'card.perMonth': '/mo',
     'card.perPerson': 'per person',
     'card.type.roommateNeededMale': 'Roommate needed',

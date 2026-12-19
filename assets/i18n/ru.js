@@ -144,6 +144,7 @@ I18N.ru = {
     'card.threeDTour.aria': '3D-скан комнаты',
     'card.privateRoom': 'Отдельная комната',
     'card.rooms': 'комн.',
+    'card.firstMonth': 'Первый месяц',
     'card.perMonth': '/мес',
     'card.perPerson': 'с человека',
     'card.type.roommateNeededMale': 'Ищем соседа',
