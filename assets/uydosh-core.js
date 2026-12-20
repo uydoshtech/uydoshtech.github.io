@@ -727,7 +727,7 @@ function mapPinBadgesHtml(pin) {
     // (below) instead of the icon's color, so both badges read as small solid, colored dots
     // (like the map pins themselves) rather than a bare colored glyph.
     const icon = filterListingTypeIcon(typeId, { pressed: true });
-    const color = listingTypeColor(typeId);
+    const color = listingTypeColor(typeId, pin.housing_status);
     if (icon) parts.push(`<span class="map-pin-badge" style="--map-pin-badge-color:${escapeHtml(color || '')}">${icon}</span>`);
   }
   const gender = Number(pin?.gender);
@@ -1180,18 +1180,22 @@ function stationWalkInfo(from, station) {
   return { km: meters / 1000, minutes: estimatedWalkMinutes(meters) };
 }
 
-/** Match mobile app listing-type badge colors (dark theme), except
- *  `group_forming`: mobile uses its purple brand color there, but the Mini
- *  App uses accent green so the occupancy pill ("Собираем группу 1/3")
- *  reads as an open/available group rather than overlapping the
- *  `room_needed` blue. */
+/** Shared category accents. Housing status takes precedence over legacy type IDs. */
 const LISTING_TYPE_COLORS = {
   1: '#64B5F6', // room_needed
-  2: '#FF9800', // roommate_needed
-  3: '#22c55e', // group_forming
+  2: '#22C55E', // with apartment
+  3: '#FF9800', // looking together
   4: '#a78bfa', // hostel
   5: '#2DD4BF', // apartment_rent
 };
+
+function listingTypeColor(listingTypeId, housingStatus) {
+  if ([2, 3].includes(Number(listingTypeId))) {
+    if (housingStatus === 'with_apartment') return LISTING_TYPE_COLORS[2];
+    if (housingStatus === 'without_apartment') return LISTING_TYPE_COLORS[3];
+  }
+  return LISTING_TYPE_COLORS[Number(listingTypeId)] || null;
+}
 
 /** Material-style SVG paths for listing-type map pin glyphs (viewBox 0 0 24 24). */
 const LISTING_TYPE_MAP_PIN_ICON_PATHS = {

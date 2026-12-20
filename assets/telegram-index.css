@@ -344,10 +344,10 @@ html.mini-app .view-tabs + .feed-sticky {
   background: color-mix(in srgb, #FF9800 14%, transparent);
 }
 .chip-type-cycle[data-listing-type="2"][aria-pressed="true"] {
-  border-color: #FF9800;
+  border-color: #22C55E;
 }
 .chip-type-cycle[data-listing-type="3"][aria-pressed="true"] {
-  border-color: #22c55e;
+  border-color: #FF9800;
 }
 .chip-type-cycle[data-listing-type="4"][aria-pressed="true"] {
   border-color: #a78bfa;
@@ -423,8 +423,6 @@ html.mini-app .view-tabs + .feed-sticky {
   height: 18px;
 }
 .chip-type-glyph[data-type="1"] { --type-color: #64B5F6; }
-.chip-type-glyph[data-type="2"] { --type-color: #FF9800; }
-.chip-type-glyph[data-type="3"] { --type-color: #22c55e; }
 .chip-type-glyph[data-type="4"] { --type-color: #a78bfa; }
 .chip-type-glyph[data-type="4"].is-active {
   border-color: #a78bfa !important;
@@ -484,7 +482,7 @@ html.mini-app .view-tabs + .feed-sticky {
   flex: 0 0 auto;
   width: auto;
   min-width: 0;
-  border: 2px solid transparent;
+  border: 1px solid transparent;
   background: transparent;
   border-radius: 999px;
   color: var(--fg);
@@ -493,7 +491,7 @@ html.mini-app .view-tabs + .feed-sticky {
   align-items: center;
   justify-content: center;
   gap: 3px;
-  padding: 4px 10px;
+  padding: 5px 11px;
   font-size: 12px;
   font-weight: 600;
   line-height: 1;

@@ -8,11 +8,7 @@ const MAP_PIN_ICON_SIZE = 24;
 const MAP_PIN_ICON_SIZE_SELECTED = 28;
 const mapPinIconCache = new Map();
 
-/** Loosely matches Flutter map pin fills (yandex_map_widget_icons.dart), except
- *  `selected`: mobile highlights the active pin with its purple brand color
- *  (AppColors.primary), but the web map avoids purple entirely and uses a
- *  vivid blue instead — distinct enough from the pastel `room_needed` blue
- *  and the deeper `group_forming` blue above to still read as "selected". */
+// Neutral pins and selection/visited outlines.
 const MAP_PIN_FILL = {
   default: '#000000',
   dark: '#142A45',
@@ -126,13 +122,18 @@ function resolveMapPinIconKey(pin) {
   return typeId > 0 ? String(typeId) : 'default';
 }
 
-function drawMapPinIconPath(ctx, pathD, centerX, centerY, iconSize) {
+function categoryPinColor(pin) {
+  const id = resolveListingTypeIdFromPin(pin);
+  return [2, 3, 5].includes(id) ? listingTypeColor(id, pin.housing_status) : null;
+}
+
+function drawMapPinIconPath(ctx, pathD, centerX, centerY, iconSize, ink) {
   const path = new Path2D(pathD);
   const scale = iconSize / 24;
   ctx.save();
   ctx.translate(centerX - iconSize / 2, centerY - iconSize / 2);
   ctx.scale(scale, scale);
-  ctx.fillStyle = '#ffffff';
+  ctx.fillStyle = ink;
   ctx.fill(path);
   ctx.restore();
 }
@@ -141,14 +142,14 @@ function drawMapPinIconPath(ctx, pathD, centerX, centerY, iconSize) {
  *  Stroking the solid silhouette stays a person at pin size. The compound
  *  person_outline path's holes collapse into a white square once the pin
  *  shrinks back from the selected size after focus is removed. */
-function drawMapPinPersonOutline(ctx, centerX, centerY, iconSize) {
+function drawMapPinPersonOutline(ctx, centerX, centerY, iconSize, ink) {
   const path = new Path2D(LISTING_TYPE_MAP_PIN_ICON_PATHS[2]);
   const scale = iconSize / 24;
   ctx.save();
   ctx.translate(centerX - iconSize / 2, centerY - iconSize / 2);
   ctx.scale(scale, scale);
   ctx.lineWidth = 3.2;
-  ctx.strokeStyle = '#ffffff';
+  ctx.strokeStyle = ink;
   ctx.lineJoin = 'round';
   ctx.lineCap = 'round';
   ctx.stroke(path);
@@ -163,15 +164,15 @@ function roommateGlyphIsOutline(iconKey) {
   return iconKey === '2_absent';
 }
 
-function drawMapPinGlyph(ctx, iconKey, centerX, centerY, iconSize) {
+function drawMapPinGlyph(ctx, iconKey, centerX, centerY, iconSize, ink) {
   if (roommateGlyphIsOutline(iconKey)) {
-    drawMapPinPersonOutline(ctx, centerX, centerY, iconSize * 1.2);
+    drawMapPinPersonOutline(ctx, centerX, centerY, iconSize * 1.2, ink);
     return;
   }
   const pathD =
     LISTING_TYPE_MAP_PIN_ICON_PATHS[iconKey] ||
     LISTING_TYPE_MAP_PIN_ICON_PATHS.default;
-  drawMapPinIconPath(ctx, pathD, centerX, centerY, iconSize);
+  drawMapPinIconPath(ctx, pathD, centerX, centerY, iconSize, ink);
 }
 
 function drawRoundRect(ctx, x, y, width, height, radius) {
@@ -188,17 +189,16 @@ function drawRoundRect(ctx, x, y, width, height, radius) {
   ctx.closePath();
 }
 
-/**
- * Canvas bitmap for Yandex Maps placemarks (mobile parity, minus purple —
- * see MAP_PIN_FILL above): black/blue/gray fill + white listing-type glyph +
- * white outline.
- */
+// Keep category fills visible when selected or visited by changing the outline.
 function createMapPinIcon(pin, options = {}) {
   if (typeof document === 'undefined') return null;
 
   const style = resolveMapPinIconStyle(pin, options);
   const iconKey = resolveMapPinIconKey(pin);
-  const fillColor = mapPinFillColor(style);
+  const category = categoryPinColor(pin);
+  const fillColor = category || mapPinFillColor(style);
+  const outline = category && (style.selected || style.visited) ? mapPinFillColor(style) : '#ffffff';
+  const ink = category ? '#071624' : '#ffffff';
   const pinSize = style.selected ? MAP_PIN_ICON_SIZE_SELECTED : MAP_PIN_ICON_SIZE;
   // The bitmap box stays 28px for every state. Selected pins draw a larger
   // circle inside it; unfocused pins draw the smaller one. Yandex resizes the
@@ -206,7 +206,7 @@ function createMapPinIcon(pin, options = {}) {
   // that resize can stick as a plain square after focus is removed — the
   // roommate glyph was the one that read as that square instead of the grey pin.
   const canvasSize = MAP_PIN_ICON_SIZE_SELECTED;
-  const cacheKey = `${iconKey}:${style.variant}:${pinSize}`;
+  const cacheKey = `${iconKey}:${fillColor}:${outline}:${style.variant}:${pinSize}`;
   const cached = mapPinIconCache.get(cacheKey);
   if (cached) return cached;
 
@@ -230,7 +230,7 @@ function createMapPinIcon(pin, options = {}) {
 
   ctx.beginPath();
   ctx.arc(center, center, radius + outlineWidth, 0, Math.PI * 2);
-  ctx.fillStyle = '#ffffff';
+  ctx.fillStyle = outline;
   ctx.fill();
 
   ctx.beginPath();
@@ -238,7 +238,7 @@ function createMapPinIcon(pin, options = {}) {
   ctx.fillStyle = fillColor;
   ctx.fill();
 
-  drawMapPinGlyph(ctx, iconKey, center, center, pinSize * (style.selected ? 0.54 : 0.52));
+  drawMapPinGlyph(ctx, iconKey, center, center, pinSize * (style.selected ? 0.54 : 0.52), ink);
 
   const result = {
     href: canvas.toDataURL('image/png'),
@@ -316,10 +316,14 @@ function createMapGroupPinIcon(group, options = {}) {
   const style = resolveMapGroupPinStyle(group, options);
   const representativePin = pins[0];
   const iconKey = resolveMapPinIconKey(representativePin);
-  const fillColor = mapGroupPinFillColor(style);
+  const firstColor = categoryPinColor(representativePin);
+  const category = pins.every(pin => categoryPinColor(pin) === firstColor) ? firstColor : null;
+  const fillColor = category || mapGroupPinFillColor(style);
+  const outline = category && (style.selected || style.visited) ? mapGroupPinFillColor(style) : '#ffffff';
+  const ink = category ? '#071624' : '#ffffff';
   const width = style.selected ? MAP_GROUP_PIN_WIDTH_SELECTED : MAP_GROUP_PIN_WIDTH;
   const height = style.selected ? MAP_GROUP_PIN_HEIGHT_SELECTED : MAP_GROUP_PIN_HEIGHT;
-  const cacheKey = `group:${count}:${iconKey}:${style.variant}:${width}x${height}`;
+  const cacheKey = `group:${count}:${iconKey}:${fillColor}:${outline}:${style.variant}:${width}x${height}`;
   const cached = mapGroupPinIconCache.get(cacheKey);
   if (cached) return cached;
 
@@ -356,7 +360,7 @@ function createMapGroupPinIcon(group, options = {}) {
     pillHeight + outlineWidth * 2,
     radius + outlineWidth,
   );
-  ctx.fillStyle = '#ffffff';
+  ctx.fillStyle = outline;
   ctx.fill();
 
   ctx.beginPath();
@@ -372,7 +376,7 @@ function createMapGroupPinIcon(group, options = {}) {
   ctx.fill();
 
   const label = count > 99 ? '99+' : String(count);
-  ctx.fillStyle = '#ffffff';
+  ctx.fillStyle = ink;
   ctx.font = `900 ${label.length > 2 ? 10 : 12}px system-ui, -apple-system, sans-serif`;
   ctx.textAlign = 'left';
   ctx.textBaseline = 'middle';
@@ -383,7 +387,7 @@ function createMapGroupPinIcon(group, options = {}) {
   const contentLeft = centerX - contentWidth / 2;
   ctx.fillText(label, contentLeft, centerY + 0.5);
 
-  drawMapPinGlyph(ctx, iconKey, contentLeft + labelWidth + gap + iconSize / 2, centerY, iconSize);
+  drawMapPinGlyph(ctx, iconKey, contentLeft + labelWidth + gap + iconSize / 2, centerY, iconSize, ink);
 
   const result = {
     href: canvas.toDataURL('image/png'),

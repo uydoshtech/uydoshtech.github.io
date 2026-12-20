@@ -1155,8 +1155,8 @@
     }
   }
 
-  function pinColor(listingTypeId) {
-    const colors = window.UyDosh?.listingTypeColor?.(listingTypeId);
+  function pinColor(listingTypeId, housingStatus) {
+    const colors = window.UyDosh?.listingTypeColor?.(listingTypeId, housingStatus);
     return colors || '#ff0000';
   }
 
@@ -1301,7 +1301,7 @@
     return {
       ...interaction,
       preset: 'islands#circleIcon',
-      iconColor: pin.iconColor || pinColor(pin.listing_type_id),
+      iconColor: pin.iconColor || pinColor(pin.listing_type_id, pin.housing_status),
       zIndex: isPinSelected(pin, visualCtx) ? 1000 : 100,
     };
   }

@@ -8,10 +8,6 @@ const GENDER_COLORS = {
   2: '#C45A7C', // female
 };
 
-function listingTypeColor(listingTypeId) {
-  return LISTING_TYPE_COLORS[Number(listingTypeId)] || null;
-}
-
 function genderColor(gender) {
   return GENDER_COLORS[Number(gender)] || null;
 }
@@ -97,9 +93,9 @@ function iconFemale(color) {
   );
 }
 
-function filterListingTypeIcon(listingTypeId, { pressed = false } = {}) {
+function filterListingTypeIcon(listingTypeId, { pressed = false, housingStatus } = {}) {
   const id = Number(listingTypeId);
-  const color = pressed ? '#fff' : listingTypeColor(id);
+  const color = pressed ? '#fff' : listingTypeColor(id, housingStatus);
   switch (id) {
     case 0:
       return iconAll(pressed ? '#fff' : null);
@@ -122,11 +118,11 @@ function filterListingTypeIcon(listingTypeId, { pressed = false } = {}) {
 function listingTypeBadgeIcon(listing, { pressed = false } = {}) {
   const listingTypeId = listingTypeIdFromListing(listing);
   if (!listingTypeId) return '';
-  const color = pressed ? '#fff' : listingTypeColor(listingTypeId);
+  const color = pressed ? '#fff' : listingTypeColor(listingTypeId, listing.housing_status);
   if (listingTypeId === 2 && isHostAbsent(listing)) {
     return iconPersonOutline(color);
   }
-  return filterListingTypeIcon(listingTypeId, { pressed });
+  return filterListingTypeIcon(listingTypeId, { pressed, housingStatus: listing.housing_status });
 }
 
 /** True when a listing has a room scan available in any form the client can

@@ -61,7 +61,8 @@ function isCommunityEvent(conversation) {
 
 function typeClass(conversation) {
   const typeId = Number(conversation.listing_type_id);
-  if (isCommunityEvent(conversation) || typeId === 3) return 'inbox-type-group';
+  if (isCommunityEvent(conversation)) return 'inbox-type-event';
+  if (typeId === 3) return 'inbox-type-group';
   if (typeId === 2) return 'inbox-type-seek';
   return 'inbox-type-housing';
 }

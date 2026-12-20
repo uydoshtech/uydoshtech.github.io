@@ -362,7 +362,7 @@
         const price = UyDosh.formatPrice(l, lang);
         const typeName = UyDosh.listingTypeBadgeLabel(l, lang);
         const listingTypeId = l.listing_type_id ?? l.listing_type?.id;
-        const typeColor = UyDosh.listingTypeColor(listingTypeId);
+        const typeColor = UyDosh.listingTypeColor(listingTypeId, l.housing_status);
         const locName = UyDosh.localized(l.location, lang);
         const metro = UyDosh.localized(l.subway_station, lang);
         const rooms = Number(l.rooms_number);

@@ -826,7 +826,10 @@ function listingTypeCycleChipHtml(typeOptions, lang, { compact = false } = {}) {
   const label = selected?.label ?? UyDosh.t('filter.type.all', lang);
   const glyphs = typeOptions.map((opt) => {
     const active = selected?.value === opt.value;
-    return `<span class="chip-type-glyph${active ? ' is-active' : ''}" data-type="${opt.value}" aria-hidden="true">${UyDosh.filterListingTypeIcon(opt.iconId || opt.value, { pressed: false })}</span>`;
+    const housingStatus = opt.value === LISTING_TYPE_HOUSING_GROUPS ? activeHousingStatus() : undefined;
+    const iconId = opt.iconId || opt.value;
+    const color = UyDosh.listingTypeColor(iconId, housingStatus);
+    return `<span class="chip-type-glyph${active ? ' is-active' : ''}" data-type="${opt.value}" style="--type-color:${color}" aria-hidden="true">${UyDosh.filterListingTypeIcon(iconId, { pressed: false, housingStatus })}</span>`;
   }).join('');
   const typeAttr = selected ? ` data-listing-type="${selected.value}"` : '';
   const className = compact
@@ -1569,7 +1572,7 @@ function listingCardHtml(listing, index = 0) {
   const price = UyDosh.formatPrice(listing, lang);
   const typeName = UyDosh.listingTypeBadgeLabel(listing, lang);
   const listingTypeId = listing.listing_type_id ?? listing.listing_type?.id;
-  const typeColor = UyDosh.listingTypeColor(listingTypeId);
+  const typeColor = UyDosh.listingTypeColor(listingTypeId, listing.housing_status);
   const locName = UyDosh.listingLocationLabel(listing, lang);
   const metro = UyDosh.localized(listing.subway_station, lang);
   const rooms = Number(listing.rooms_number);

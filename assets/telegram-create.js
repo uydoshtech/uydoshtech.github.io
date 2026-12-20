@@ -369,7 +369,7 @@ function groupSizeFieldHtml(lang) {
       : 'create.groupSizeSeeking.many';
   const caption = UyDosh.t(captionKey, lang).replace('{count}', String(seeking));
   return `
-        <div class="field who-block${fieldErrorAttrs('groupSize').className}" data-validation-anchor="groupSize">
+        <div class="field who-block${fieldErrorAttrs('groupSize').className}" data-validation-anchor="groupSize" data-housing-status="${state.form.housingStatus}">
         <div class="field-label">${UyDosh.escapeHtml(UyDosh.t('create.groupSize', lang))}</div>
         <div class="group-size-people" role="group" aria-label="${UyDosh.escapeHtml(UyDosh.t('create.groupSize', lang))}">${seats}</div>
         <p class="group-size-seeking">${UyDosh.escapeHtml(caption)}</p>
@@ -639,10 +639,7 @@ function applyEditModeChrome() {
 /**
  * Admin-only panel, mounted once right under the wizard's progress header (so it stays
  * visible across every step, unlike `#step-panels`' own per-step content) — lets an admin
- * type the corrected owner's Telegram @username or phone number and repoint the listing,
- * completely independent from the regular field edits/submit below it (see
- * `reassignListingOwnerFromTelegramMiniApp` on the backend for why this never touches the
- * fields the main form submits).
+ * correct the published contact separately from transferring account ownership.
  */
 function adminOwnerPanelHtml() {
   return `
@@ -657,6 +654,11 @@ function adminOwnerPanelHtml() {
           autocomplete="off"
           autocapitalize="off"
         />
+      </div>
+      <div class="admin-owner-actions">
+        <button type="button" class="admin-owner-btn" id="admin-contact-save">
+          ${UyDosh.escapeHtml(UyDosh.t('create.adminSaveContact'))}
+        </button>
         <button type="button" class="admin-owner-btn" id="admin-owner-submit">
           ${UyDosh.escapeHtml(UyDosh.t('create.adminReassignOwnerButton'))}
         </button>
@@ -678,8 +680,9 @@ function bindAdminOwnerPanel() {
   const panel = document.getElementById('admin-owner-panel');
   const input = document.getElementById('admin-owner-input');
   const btn = document.getElementById('admin-owner-submit');
+  const save = document.getElementById('admin-contact-save');
   const statusEl = document.getElementById('admin-owner-status');
-  if (!panel || !input || !btn || !statusEl) return;
+  if (!panel || !input || !btn || !save || !statusEl) return;
   input.value = state.adminOwnerContact || '';
 
   const setStatus = (kind, message) => {
@@ -688,24 +691,60 @@ function bindAdminOwnerPanel() {
     statusEl.textContent = message;
   };
 
+  input.addEventListener('input', () => { statusEl.hidden = true; });
+  save.addEventListener('click', async () => {
+    const handle = input.value.trim().replace(/^@/, '');
+    if (!/^[a-z][a-z0-9_]{3,31}$/i.test(handle) || !UyDosh.listingContactTelegram({ contact_telegram: handle })) {
+      setStatus('error', UyDosh.t('create.adminInvalidContact'));
+      return;
+    }
+    btn.disabled = save.disabled = input.disabled = true;
+    try {
+      // Use the persisted description so this action never publishes unrelated draft edits.
+      const { listing } = await UyDosh.fetchListingForAdminEditFromTelegramMiniApp(state.editingListingId);
+      const previous = UyDosh.listingContactTelegram(listing);
+      if (!listing || (previous ? '@' + previous : UyDosh.listingContactPhone(listing)) !== state.adminOwnerContact) {
+        setStatus('error', UyDosh.t('create.adminContactChanged'));
+        return;
+      }
+      const patch = { contactTelegram: handle };
+      const mention = /^[a-z0-9_]+$/i.test(previous)
+        ? new RegExp('(^|[^a-z0-9_])@' + previous + '(?![a-z0-9_])', 'gi') : null;
+      const correct = text => mention ? text.replace(mention, '$1@' + handle) : text;
+      if (listing.description && correct(listing.description) !== listing.description) {
+        patch.description = correct(listing.description);
+      }
+      await UyDosh.updateListingFromTelegramMiniApp(state.editingListingId, patch);
+      if (state.form.description) state.form.description = correct(state.form.description);
+      state.adminOwnerContact = input.value = '@' + handle;
+      setStatus('success', UyDosh.t('create.adminContactSaved'));
+      renderStep();
+    } catch {
+      setStatus('error', UyDosh.t('create.adminContactFailed'));
+    } finally {
+      btn.disabled = save.disabled = input.disabled = false;
+    }
+  });
+
   btn.addEventListener('click', async () => {
     const raw = input.value.trim();
     if (!raw) return;
     // A phone-like input is digits/spaces/+/-/() only; anything with letters is treated
     // as a Telegram username (with or without the leading @) instead.
     const looksLikePhone = /^[+0-9][0-9\s()-]{4,}$/.test(raw);
-    btn.disabled = true;
+    btn.disabled = save.disabled = input.disabled = true;
     try {
       await UyDosh.reassignListingOwnerFromTelegramMiniApp(
         state.editingListingId,
         looksLikePhone ? { ownerPhoneNumber: raw } : { ownerTelegramUsername: raw },
       );
-      state.adminOwnerContact = raw;
       setStatus('success', UyDosh.t('create.adminReassignOwnerSuccess'));
     } catch (err) {
-      setStatus('error', err?.payload?.error || err?.message || UyDosh.t('create.adminReassignOwnerError'));
+      // A missing listing also returns 404. Only show account guidance for a missing user.
+      const missingAccount = err?.status === 404 && /^No UyDosh account found/i.test(err?.payload?.error || err?.message || '');
+      setStatus('error', UyDosh.t(missingAccount ? 'create.adminOwnerNotFound' : 'create.adminReassignOwnerError'));
     } finally {
-      btn.disabled = false;
+      btn.disabled = save.disabled = input.disabled = false;
     }
   });
 }
@@ -714,6 +753,7 @@ function reviewListingForBadges() {
   const typeId = state.form.listingTypeId;
   const listing = {
     listing_type_id: typeId,
+    housing_status: state.form.housingStatus,
     gender: state.form.gender,
   };
   if (typeId === LISTING_TYPE_ROOM_NEEDED || typeId === LISTING_TYPE_GROUP_FORMING) {
@@ -733,7 +773,7 @@ function listingTypeReviewBadgeHtml(lang) {
   const listing = reviewListingForBadges();
   const label = UyDosh.listingTypeBadgeLabel(listing, lang)
     || listingTypeLabel(state.form.listingTypeId, lang);
-  const typeColor = UyDosh.listingTypeColor(state.form.listingTypeId);
+  const typeColor = UyDosh.listingTypeColor(state.form.listingTypeId, state.form.housingStatus);
   const icon = UyDosh.listingTypeBadgeIcon(listing, { pressed: false });
   const typeStyle = typeColor ? ` style="--badge-type-color:${typeColor}"` : '';
   return `<span class="badge badge-type"${typeStyle}>${icon}${UyDosh.escapeHtml(label)}</span>`;
@@ -1911,7 +1951,7 @@ function renderStep0(lang) {
       <button type="button" class="listing-type-card listing-type-row listing-type-row--${opt.tone}${active ? ' is-active' : ''}"
         data-opening-choice="${opt.choice}" data-haptic="selection"
         aria-pressed="${active}">
-        <span class="listing-type-glyph" aria-hidden="true">${UyDosh.filterListingTypeIcon(opt.iconId, { pressed: false })}</span>
+        <span class="listing-type-glyph" aria-hidden="true">${UyDosh.filterListingTypeIcon(opt.iconId, { pressed: false, housingStatus: 'with_apartment' })}</span>
         <span class="listing-type-copy">
           <span class="listing-type-label">${UyDosh.escapeHtml(opt.label)}</span>
           <span class="listing-type-description">${UyDosh.escapeHtml(opt.description)}</span>

@@ -72,18 +72,20 @@
   height: 16px;
   display: block;
 }
-.inbox-type-group {
-  background: color-mix(in srgb, #22c55e 22%, transparent);
-  border: 1px solid #22c55e;
-  color: #22c55e;
+.inbox-type-event { --inbox-category: #C084FC; }
+.inbox-type-group { --inbox-category: #FF9800; }
+.inbox-type-seek { --inbox-category: #22C55E; }
+.inbox-type-housing { --inbox-category: #2DD4BF; }
+.inbox-type {
+  background: color-mix(in srgb, var(--inbox-category) 22%, transparent);
+  border: 1px solid var(--inbox-category);
+  color: var(--inbox-category);
 }
 .inbox-type-group .chip-icon,
 .inbox-type-group .chip-icon svg {
   width: 18px;
   height: 18px;
 }
-.inbox-type-seek { background: #e08a3c; }
-.inbox-type-housing { background: #2aa8a0; }
 .inbox-card-title {
   flex: 1;
   min-width: 0;
