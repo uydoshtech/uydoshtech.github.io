@@ -44,3 +44,18 @@ test('pair mode reads the resolved author and viewer, and clears stale scores',a
   assert.equal(ctx.compatibilityAuthorId({user_id:26}),26);
   assert.equal(ctx.compatibilityAuthorId({user_id:26,author_user_id:null}),null);
 });
+test('request is a draft for the displayed author, opened only on click', async()=>{
+  const {ctx,querySelector:q}=fixture({});
+  const opened=[];
+  ctx.buildListingShareUrl=id=>'listing_'+id;
+  ctx.UyDosh.openTelegramContact=(...args)=>opened.push(args);
+  await ctx.loadCompatibilityTile({...post,id:3695},false);
+  const ask=q('[data-compat-request]');
+  assert.equal(ask.hidden,false);
+  assert.equal(opened.length,0);
+  ask.onclick();
+  assert.deepEqual(opened,[['author','compat.askMessage\n\nlisting_3695']]);
+  await ctx.loadCompatibilityTile({...post,contact_telegram:''},false);
+  assert.equal(ask.hidden,true);
+  assert.equal(ask.onclick,null);
+});

@@ -37,6 +37,7 @@
               <span class="compat-chevron" aria-hidden="true">▾</span>
             </button>
             <div class="compat-body" data-compat-body hidden></div>
+            <button type="button" class="compat-request" data-compat-request hidden></button>
           </div>
         `;
       }
@@ -815,6 +816,9 @@
 
         const toggle = sectionEl.querySelector('[data-compat-toggle]');
         const label = sectionEl.querySelector('.compat-toggle-label');
+        const ask = sectionEl.querySelector('[data-compat-request]');
+        ask.hidden = true;
+        ask.onclick = null;
         const handle = UyDosh.listingContactTelegram(listing);
         const authorId = compatibilityAuthorId(listing);
         const request = Symbol();
@@ -841,6 +845,14 @@
             toggle.setAttribute('aria-expanded', 'false');
             sectionEl.setAttribute('aria-expanded', 'false');
             percentEl.textContent = UyDosh.t('compat.noProfile');
+            if (handle) {
+              ask.textContent = UyDosh.t('compat.askAuthor');
+              ask.onclick = () => {
+                const link = listing.id ? '\n\n' + buildListingShareUrl(listing.id) : '';
+                UyDosh.openTelegramContact(handle, UyDosh.t('compat.askMessage') + link);
+              };
+              ask.hidden = false;
+            }
             sectionEl.hidden = false;
             return;
           }

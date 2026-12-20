@@ -946,6 +946,8 @@ I18N.en = {
     'profile.looking.dimSleep': 'Sleep schedule',
     'compat.title': 'Compatibility',
     'compat.match': 'Match: {percent}%',
+    'compat.askAuthor': 'Ask them to complete their profile',
+    'compat.askMessage': 'Hi! I’m interested in your UyDosh listing. Could you complete your profile so we can check our compatibility?',
     'compat.noProfile': 'No profile',
     'compat.notAvailable': 'N/A',
     'compat.loading': 'Calculating compatibility…',

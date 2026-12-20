@@ -947,6 +947,8 @@ I18N.uz = {
     'profile.looking.dimSleep': 'Uyqu tartibi',
     'compat.title': 'Moslik',
     'compat.match': 'Moslik: {percent}%',
+    'compat.askAuthor': 'Profilni to‘ldirishni so‘rash',
+    'compat.askMessage': 'Salom! UyDosh’dagi e’loningiz meni qiziqtirdi. Mosligimizni tekshirish uchun profilingizni to‘ldira olasizmi?',
     'compat.noProfile': 'Profil yo‘q',
     'compat.notAvailable': 'Mavjud emas',
     'compat.loading': 'Moslik hisoblanmoqda…',

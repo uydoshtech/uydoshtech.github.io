@@ -948,6 +948,8 @@ I18N.ru = {
     'profile.looking.dimSleep': 'Режим сна',
     'compat.title': 'Совместимость',
     'compat.match': 'Совпадение: {percent}%',
+    'compat.askAuthor': 'Попросить заполнить профиль',
+    'compat.askMessage': 'Здравствуйте! Меня заинтересовало ваше объявление в UyDosh. Могли бы вы заполнить профиль, чтобы мы могли проверить совместимость?',
     'compat.noProfile': 'Нет профиля',
     'compat.notAvailable': 'Н/Д',
     'compat.loading': 'Расчёт совместимости…',
