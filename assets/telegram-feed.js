@@ -1592,7 +1592,7 @@ function listingCardHtml(listing, index = 0) {
   const firstHtml = first
     ? `<small class="first-month">${UyDosh.escapeHtml(UyDosh.t('card.firstMonth', lang))} ${first}</small>`
     : '';
-  const priceColHtml = (priceHtml || roomsHtml || privateRoomHtml)
+  const priceColHtml = (priceHtml || firstHtml || roomsHtml || privateRoomHtml)
     ? `<div class="price-col">${priceHtml}${firstHtml}${roomsHtml}${privateRoomHtml}</div>`
     : '';
 

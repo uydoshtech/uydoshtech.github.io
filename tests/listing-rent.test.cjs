@@ -17,6 +17,7 @@ test('introductory charge is separate from monthly rent', () => {
   const row = {first_month_price:250,price:200};
   assert.equal(ctx.firstMonthAmount(row, 'ru'), '$250');
   assert.equal(ctx.formatPrice(row, 'ru'), '$200');
+  assert.equal(ctx.firstMonthAmount({price:null,first_month_price:125}, 'ru'), '$125');
   assert.equal(ctx.firstMonthAmount({price:150}, 'ru'), '');
   assert.equal(ctx.firstMonthAmount({price:150,first_month_price:150}, 'ru'), '');
 });

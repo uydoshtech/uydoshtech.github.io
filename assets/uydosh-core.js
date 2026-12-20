@@ -540,7 +540,7 @@ function formatPrice(listing, lang) {
 function firstMonthAmount(listing, lang) {
   const first = Number(listing?.first_month_price);
   const regular = Number(listing?.price);
-  if (!Number.isFinite(first) || first <= 0 || !(regular > 0) || first === regular) return '';
+  if (!Number.isFinite(first) || first <= 0 || first === regular) return '';
   return `$${formatAmount(first, lang)}`;
 }
 

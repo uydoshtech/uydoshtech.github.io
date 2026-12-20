@@ -388,6 +388,13 @@
         }
 
         const secondaryBadges = [];
+        if (price && l.housing_status === 'with_apartment') {
+          const basisLabel = {
+            per_person: 'card.perPerson', estimated_per_person: 'card.estimatedShare',
+            per_room: 'card.perRoom', total: 'card.wholeRent',
+          }[l.price_basis];
+          if (basisLabel) secondaryBadges.push(`<span class="badge">${UyDosh.escapeHtml(UyDosh.t(basisLabel, lang))}</span>`);
+        }
         const first = UyDosh.firstMonthAmount(l, lang);
         if (first) {
           secondaryBadges.push(`<span class="badge">${UyDosh.escapeHtml(UyDosh.t('card.firstMonth', lang))} ${first}</span>`);
