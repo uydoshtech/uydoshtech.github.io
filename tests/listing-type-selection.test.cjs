@@ -230,3 +230,23 @@ test('offer tabs validate independently and restore the address and its stations
   assert.equal(c.offerLocationFields(f,false).addressText,'Amir Temur 10');
  }
 });
+
+test('housing search checks run before preview even when a map point is set',()=>{
+ const c=load();
+ vm.runInContext(source.slice(source.indexOf('function housingSearchIntent('),source.indexOf('function validateStep(')),c);
+ vm.runInContext(source.slice(source.indexOf('function hasGroupApartment('),source.indexOf('function roomsChoicePressed(')),c);
+ Object.assign(c,{TITLE_MAX:50,DESCRIPTION_MAX:1000});
+ c.applyListingTypeId(2);
+ Object.assign(c.state.form,{addressText:'Истикбол',addressLatitude:41.31,addressLongitude:69.28,
+   title:'#Ищем жильё',description:'Буду жить с женой и дочкой'});
+ assert.equal(c.validateStep(3).message,'create.errorPersonalSearch');
+ c.state.form.title='Ищу соседку';
+ c.state.form.description='Район обсудим при поиске квартиры';
+ assert.equal(c.validateStep(3).message,'create.errorJointSearch');
+ c.state.form.listingTypeId=3;
+ c.state.form.housingStatus='without_apartment';
+ assert.equal(c.validateStep(3),null);
+ c.state.form.listingTypeId=2;
+ c.state.form.description='Ищем сожителя в квартиру бюджет 1.5-2 млн район Мирабад парк Фуркат';
+ assert.equal(c.validateStep(3),null);
+});

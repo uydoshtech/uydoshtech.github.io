@@ -641,6 +641,8 @@ I18N.uz = {
     'create.errorAuth': 'Telegram orqali kiriş amalga oşmadi. Mini ilovani qayta oçing.',
     'create.errorGeneric': 'E’lonni joylab bölmadi. Qayta urinib köring.',
     'create.errorPhotoProcess': 'Suratni qayta işlab bölmadi. Boşqa surat tanlang.',
+    'create.errorPersonalSearch': 'O‘zingiz uchun uy izlash e’lonlari endi qabul qilinmaydi.',
+    'create.errorJointSearch': 'Birga uy izlash uchun orqaga qayting va “Yo‘q, birga qidiramiz”ni tanlang.',
     'create.errorTitleRequired': 'Sarlavha majburiy',
     'create.errorTitleTooLong': 'Sarlavha juda uzun (maks. 50 belgi)',
     'create.errorDescriptionRequired': 'Tavsif majburiy',

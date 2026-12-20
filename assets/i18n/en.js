@@ -640,6 +640,8 @@ I18N.en = {
     'create.errorAuth': 'Telegram sign-in failed. Reopen the mini app.',
     'create.errorGeneric': 'Could not publish. Please try again.',
     'create.errorPhotoProcess': 'Could not process the photo. Choose another image.',
+    'create.errorPersonalSearch': 'Personal housing requests are no longer supported.',
+    'create.errorJointSearch': 'To find a home together, go back and select “No, we will look together”.',
     'create.errorTitleRequired': 'Title is required',
     'create.errorTitleTooLong': 'Title is too long (max 50 characters)',
     'create.errorDescriptionRequired': 'Description is required',

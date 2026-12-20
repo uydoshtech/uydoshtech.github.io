@@ -3866,6 +3866,28 @@ function bindStepEvents() {
   });
 }
 
+// Explicit search intent outranks a hashtag or a selected map point. Keep
+// this in sync with the API's housingSearchIntent.
+function housingSearchIntent(text) {
+  const s = text.toLowerCase().replace(/ё/g, 'е').replace(/#/g, ' ').replace(/\s+/g, ' ').trim();
+  const offer = /квартира (?:уже )?есть|уже есть квартира|живем в квартире|сда(?:ю|м|ется) (?:отдельн\p{L}* )?комнат|освободилось место|можно заехать|квартира находится|в квартире (?:уже )?(?:живет|живут|есть)/u.test(s);
+  if (offer) return null;
+
+  const roommate = /сожител|сосед|ищ[уе]м? (?:одну |одного )?(?:девушку|парня|девочку)|собираем группу/u.test(s);
+  const joint = /при поиске (?:квартиры|жилья)|(?:вместе снять|снять вместе|вместе снимать|вместе снимем)(?!\p{L})|вместе искать (?:квартиру|жилье)|(?:снимать|снять|искать) (?:квартиру|жилье) вместе|(?:будем искать|ищем|искать будем) (?:(?:квартиру|жилье|комнату) )?вместе|вместе будем искать|будем вместе искать|(?:квартиру|жилье) (?:будем )?искать вместе/u.test(s);
+  if (joint && !/не будем искать вместе|будем искать вместе (?:сосед|замен|жильц|арендатор)/u.test(s)) return 'joint';
+
+  // A lone price range or a single landmark is not enough.
+  const alternatives = /(?:желательно|предпочтительно|рассмотрим|рассматриваю|поближе).{0,48}(?:метро|район|станци).{1,55}(?: или | либо | \/ |, [а-я]+, [а-я]+)/u.test(s);
+  const flexible = /(?:цена|бюджет|оплата) гибк|(?:гибк\p{L}* (?:цена|бюджет))|\d{2,4}\s*[-–—]\s*\d{2,4}\s*(?:\$|доллар|млн)/u.test(s);
+  const recruiting = /собираем группу|ищ[уе]м? (?:сосед|сожител)/u.test(s);
+  if (recruiting && /ищем (?:жилье|квартиру)|для совместного поиска/u.test(s)) return 'joint';
+  if (roommate && alternatives && flexible) return 'joint';
+  if (/(?:^|[^\p{L}])(?:ищу|ищем)\s*(?:себе )?(?:жилье|квартиру|комнату|подселение)(?!\p{L})|нужна (?:квартира|комната)(?!\p{L})|сниму (?:квартиру|комнату)/u.test(s)
+      && !/не ищ[уе]м? |ищ[уе]м? (?:квартиру|комнату) (?:вместе|для совместной аренды)/u.test(s)) return 'personal';
+  return null;
+}
+
 function validateStep(step) {
   const lang = UyDosh.getLang();
   if (step === 0) {
@@ -3939,6 +3961,14 @@ function validateStep(step) {
         message: UyDosh.t('create.errorDescriptionRequired', lang),
         anchor: 'description',
       };
+    }
+    if (!state.editingListingId && [LISTING_TYPE_ROOMMATE_NEEDED, LISTING_TYPE_GROUP_FORMING].includes(state.form.listingTypeId)) {
+      const intent = housingSearchIntent(title + ' ' + description);
+      const anchor = housingSearchIntent(title) === intent ? 'title' : 'description';
+      if (intent === 'personal') return { message: UyDosh.t('create.errorPersonalSearch', lang), anchor };
+      if (intent === 'joint' && (!isDemandSideType() || hasGroupApartment())) {
+        return { message: UyDosh.t('create.errorJointSearch', lang), anchor };
+      }
     }
     if (description.length > DESCRIPTION_MAX) {
       return {

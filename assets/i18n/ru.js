@@ -642,6 +642,8 @@ I18N.ru = {
     'create.errorAuth': 'Не удалось войти через Telegram. Откройте мини-приложение заново.',
     'create.errorGeneric': 'Не удалось опубликовать. Попробуйте ещё раз.',
     'create.errorPhotoProcess': 'Не удалось обработать фото. Выберите другое изображение.',
+    'create.errorPersonalSearch': 'Объявления о поиске жилья для себя больше не публикуются.',
+    'create.errorJointSearch': 'Для совместного поиска квартиры вернитесь к выбору группы и нажмите «Нет, ищем вместе».',
     'create.errorTitleRequired': 'Укажите заголовок',
     'create.errorTitleTooLong': 'Заголовок слишком длинный (макс. 50 символов)',
     'create.errorDescriptionRequired': 'Укажите описание',
