@@ -16,6 +16,9 @@
     return `/listing.html?${params}`;
   };
   function budgetHtml(group, housing, { showStatus = true } = {}) {
+    if (housing?.price_status && housing.price_status !== 'priced') {
+      return `<p class="discovery-note">${e(UyDosh.formatPrice(housing, UyDosh.getLang()))}</p>`;
+    }
     const result = D.budget(group, housing);
     if (housing?.price_basis === 'per_room' || housing?.price_basis === 'unspecified') {
       const key = housing.price_basis === 'per_room' ? 'roomQuote' : 'unclearQuote';
@@ -576,14 +579,14 @@
         const photo = listing ? UyDosh.primaryPhoto(listing) : null;
         const url = listing ? detailUrl(listing.id, group.id, back) : '';
         const area = listing ? UyDosh.listingLocationLabel(listing, UyDosh.getLang()) : '';
-        const price = listing ? D.bounds(listing) : null;
+        const price = listing ? UyDosh.formatPrice(listing, UyDosh.getLang()) : null;
         return `<article class="discovery-shortlist-item">
           ${photo ? `<a class="discovery-shortlist-photo" href="${e(url)}" aria-label="${e(title)}"><img src="${e(UyDosh.photoUrl(photo))}" alt="" loading="lazy" decoding="async" onerror="this.parentElement.remove();" /></a>` : ''}
           <div class="discovery-shortlist-content">
             ${budget ? `<div class="discovery-shortlist-status"><span class="discovery-budget-pill budget-${e(budget.fit)}">${e(t(budget.fit))}</span></div>` : ''}
             ${listing ? `<div class="discovery-shortlist-title-row">
                 <a class="discovery-shortlist-title" href="${e(url)}"><strong>${e(title)}</strong></a>
-                ${price ? `<div class="discovery-shortlist-price">${e(range(price))}<small>${e(UyDosh.t('card.perMonth'))}</small></div>` : ''}
+                ${price ? `<div class="discovery-shortlist-price">${e(price)}<small>${e(UyDosh.priceSuffixText(listing, UyDosh.getLang()))}</small></div>` : ''}
               </div>
               ${area ? `<div class="discovery-shortlist-area"><span aria-hidden="true">${UyDosh.iconPin()}</span>${e(area)}</div>` : ''}
               <div class="discovery-shortlist-budget">${budgetHtml(group, listing, { showStatus: false })}</div>` : `<strong>${e(title)}</strong>`}

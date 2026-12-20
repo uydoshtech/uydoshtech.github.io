@@ -186,7 +186,7 @@ function listingRowMainHtml(listing, { hidePhoto = false, hideAmenities = false,
         </div>`;
   const priceSuffix = phasePill ? 'card.perPerson' : 'card.perMonth';
   const priceHtml = price
-    ? `<span class="account-row-price">${price}<small>${UyDosh.escapeHtml(UyDosh.t(priceSuffix, lang))}</small></span>`
+    ? `<span class="account-row-price">${price}<small>${UyDosh.escapeHtml(UyDosh.priceSuffixText(listing, lang, priceSuffix))}</small></span>`
     : '';
   const headBody = phasePill
     ? `
@@ -400,7 +400,7 @@ function favoriteRowHtml(favorite) {
         <div class="account-row-body">
           <div class="account-row-title">${title}</div>
           <div class="account-row-meta">
-            ${price ? `<span class="account-row-price">${price}<small>${UyDosh.escapeHtml(UyDosh.t('card.perMonth', lang))}</small></span>` : ''}
+            ${price ? `<span class="account-row-price">${price}<small>${UyDosh.escapeHtml(UyDosh.priceSuffixText(listing, lang))}</small></span>` : ''}
             ${statusBadgeHtml(listing, lang)}
           </div>
           ${amenitiesRowHtml(listing, lang)}

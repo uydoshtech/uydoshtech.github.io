@@ -139,3 +139,9 @@ test('a room or an ambiguous offer cannot be divided by unrelated group size', (
     assert.equal(D.budget(group, { listing_type_id: 2, price: 400, price_basis }), null);
   }
 });
+
+test('never computes a monthly share from a non-priced status or alternative budgets', () => {
+  for (const row of [{price_status:'free'}, {price_status:'negotiable'}, {price_status:'unknown'}, {budget_options:{}}]) {
+    assert.equal(D.budget(group, {...row, price:150, min_price:100,max_price:150}), null);
+  }
+});

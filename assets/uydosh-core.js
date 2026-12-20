@@ -363,6 +363,7 @@ function listingTypeBadgeLabel(listing, lang = getLang()) {
   if (listing.housing_status === 'with_apartment') {
     return t('card.housing.withApartment', lang);
   }
+  if (isRoomNeededListing(listing)) return t('card.seeking', lang);
   if (listing.housing_status === 'without_apartment') {
     if (!listing.is_imported) {
       const occupancy = groupFormingOccupancyLabel(listing);
@@ -526,15 +527,37 @@ function formatAmount(value, lang = getLang()) {
   return negative ? `-${grouped}` : grouped;
 }
 
+function priceSuffixText(listing, lang, key = 'card.perMonth') {
+  return Number(listing?.price) > 0 && !listing.budget_options
+    && (!listing.price_status || listing.price_status === 'priced') ? t(key, lang) : '';
+}
+
+function budgetLabels(listing, lang) {
+  const labels = [];
+  for (const [basis, key] of [['per_room', 'card.perRoom'], ['total', 'card.wholeRent']]) {
+    const option = listing?.budget_options?.[basis];
+    if (!(Number(option?.max) > 0)) continue;
+    const amount = formatPrice({ price: option.max, min_price: option.min, max_price: option.max }, lang);
+    const limit = option.min ? amount : lang === 'uz' ? amount + ' ' + t('card.upTo', lang) : t('card.upTo', lang) + ' ' + amount;
+    labels.push(t(key, lang) + ' ' + limit);
+  }
+  return labels;
+}
+
 function formatPrice(listing, lang) {
+  if (listing?.budget_options) return t('card.twoBudgets', lang);
+  if (['free', 'negotiable', 'unknown'].includes(listing?.price_status)) {
+    return t('card.' + listing.price_status, lang);
+  }
+  const prefix = listing?.price_is_estimate ? '≈' : '';
   const n = Number(listing?.price);
   if (!Number.isFinite(n) || n <= 0) return '';
   const low = Number(listing.min_price);
   const high = Number(listing.max_price);
   if (low > 0 && low < high && n >= low && n <= high) {
-    return `$${formatAmount(low, lang)}–$${formatAmount(high, lang)}`;
+    return `${prefix}$${formatAmount(low, lang)}–$${formatAmount(high, lang)}`;
   }
-  return `$${formatAmount(n, lang)}`;
+  return `${prefix}$${formatAmount(n, lang)}`;
 }
 
 function firstMonthAmount(listing, lang) {
@@ -1199,6 +1222,8 @@ Object.assign(window.UyDosh, {
   cardPhotoDotsHtml,
   formatAmount,
   formatPrice,
+  priceSuffixText,
+  budgetLabels,
   firstMonthAmount,
   listingViewsCountText,
   listingComplaintsCountText,

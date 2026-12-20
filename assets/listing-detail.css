@@ -1176,6 +1176,7 @@
         color: var(--price-green);
       }
       .price small { font-weight: 500; font-size: 11px; line-height: 1; color: var(--price-green); opacity: 0.85; margin-left: 1px; }
+      .price-estimate-note { flex-basis: 100%; font-size: 13px; line-height: 1.4; }
       .badges-group { display: flex; flex-direction: column; gap: 8px; }
       .badges { display: flex; gap: 8px; flex-wrap: wrap; }
       /* Price reads as the headline number for the listing, so it's pinned

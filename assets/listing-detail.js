@@ -384,16 +384,25 @@
           primaryBadges.push(`<span class="badge">${rooms >= 5 ? '5+' : rooms} ${UyDosh.escapeHtml(UyDosh.t('card.rooms'))}</span>`);
         }
         if (price) {
-          primaryBadges.push(`<span class="price">${price}<small>${UyDosh.escapeHtml(UyDosh.t('card.perMonth'))}</small></span>`);
+          primaryBadges.push(`<span class="price">${price}<small>${UyDosh.escapeHtml(UyDosh.priceSuffixText(l, lang))}</small></span>`);
         }
 
         const secondaryBadges = [];
-        if (price && l.housing_status === 'with_apartment') {
+        for (const label of UyDosh.budgetLabels(l, lang)) {
+          secondaryBadges.push(`<span class="badge">${UyDosh.escapeHtml(label)}</span>`);
+        }
+        if (Number(l.listing_type_id) === 1 && !l.budget_options) {
+          secondaryBadges.push(`<span class="badge">${UyDosh.escapeHtml(UyDosh.t('card.budgetLabel', lang))}</span>`);
+        }
+        if (price && l.price_status !== 'free' && l.housing_status === 'with_apartment') {
           const basisLabel = {
             per_person: 'card.perPerson', estimated_per_person: 'card.estimatedShare',
             per_room: 'card.perRoom', total: 'card.wholeRent',
           }[l.price_basis];
           if (basisLabel) secondaryBadges.push(`<span class="badge">${UyDosh.escapeHtml(UyDosh.t(basisLabel, lang))}</span>`);
+        }
+        if (l.price_is_estimate) {
+          secondaryBadges.push(`<span class="price-estimate-note">${UyDosh.escapeHtml(UyDosh.t('card.estimateNote', lang))}</span>`);
         }
         const first = UyDosh.firstMonthAmount(l, lang);
         if (first) {

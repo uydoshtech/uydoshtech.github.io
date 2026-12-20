@@ -8,6 +8,7 @@
     return listing?.listing_type?.code || listing?.listing_type_code || '';
   }
   function bounds(listing) {
+    if (listing?.budget_options || (listing?.price_status && listing.price_status !== 'priced')) return null;
     const min = Number(listing?.min_price), max = Number(listing?.max_price);
     if (min > 0 && Number.isFinite(max) && max >= min) return { min, max };
     const price = Number(listing?.price);

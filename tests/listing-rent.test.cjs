@@ -21,3 +21,19 @@ test('introductory charge is separate from monthly rent', () => {
   assert.equal(ctx.firstMonthAmount({price:150}, 'ru'), '');
   assert.equal(ctx.firstMonthAmount({price:150,first_month_price:150}, 'ru'), '');
 });
+
+test('separate status, billing period, estimate and room/apartment budgets', () => {
+  ctx.window = ctx;
+  for (const lang of ['ru', 'uz', 'en']) {
+    vm.runInContext(fs.readFileSync('assets/i18n/' + lang + '.js', 'utf8'), ctx);
+    ctx.t = key => ctx.I18N[lang][key];
+    for (const price_status of ['negotiable','free','unknown']) {
+      assert.ok(ctx.formatPrice({price_status}, lang));
+      assert.equal(ctx.priceSuffixText({price_status}, lang), '');
+    }
+    assert.equal(ctx.formatPrice({price:99,price_is_estimate:true}, lang), '≈$99');
+    const row = {budget_options:{per_room:{max:300},total:{min:500,max:600}}};
+    assert.match(ctx.budgetLabels(row, lang)[0], /\$300/);
+    assert.match(ctx.budgetLabels(row, lang)[1], /\$500–\$600/);
+  }
+});

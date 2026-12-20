@@ -36,8 +36,8 @@
 
       function buildListingShareText(l, lang) {
         const title = l.title || '';
-        const price = UyDosh.formatPrice(l, lang);
-        const priceLine = price ? `\n💰 ${price}${UyDosh.t('card.perMonth')}` : '';
+        const price = UyDosh.budgetLabels(l, lang).join(' · ') || UyDosh.formatPrice(l, lang);
+        const priceLine = price ? `\n💰 ${price}${UyDosh.priceSuffixText(l, lang)}` : '';
         return `${title}${priceLine}`;
       }
 
@@ -63,14 +63,14 @@
       // rather than one run-on line, to read like a real message.
       function buildListingContactMessage(l, lang) {
         const title = l.title || `#${l.id}`;
-        const price = UyDosh.formatPrice(l, lang);
+        const price = UyDosh.budgetLabels(l, lang).join(' · ') || UyDosh.formatPrice(l, lang);
         const district = UyDosh.localized(l.location, lang);
         const ref = listingPublisherRef(l);
 
         const factLines = [];
         if (ref && !title.includes(ref)) factLines.push(ref);
         factLines.push(`📌 ${title}`);
-        if (price) factLines.push(`💰 ${price}${UyDosh.t('card.perMonth', lang)}`);
+        if (price) factLines.push(`💰 ${price}${UyDosh.priceSuffixText(l, lang)}`);
         if (district) factLines.push(`📍 ${district}`);
 
         const greeting = UyDosh.t('detail.contactMessage', lang);
