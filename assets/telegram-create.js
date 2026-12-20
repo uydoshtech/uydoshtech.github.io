@@ -212,6 +212,7 @@ const state = {
   /// suggestion silently reappears and gets submitted with the listing
   /// (mirrors the mobile app's `_dismissedNearbyStationIds`).
   dismissedNearbyStationIds: [],
+  autoStationIds: new Set(),
   /// Yandex Geosuggest session token for the address field's autocomplete
   /// (see `addressSuggestSessionToken()`) — one random id per "typing
   /// session", reset after a suggestion is picked or the field is cleared,
@@ -1746,6 +1747,7 @@ function updateAddressMapGuideLines() {
  * would just be wasted work and a jarring flash mid-gesture.
  */
 async function handleAddressPinDragEnd({ latitude, longitude }) {
+  const requestId = ++addressGeocodeRequestId;
   state.form.addressLatitude = latitude;
   state.form.addressLongitude = longitude;
   UyDosh.haptic.selection();
@@ -1765,6 +1767,7 @@ async function handleAddressPinDragEnd({ latitude, longitude }) {
 
   try {
     const result = await UyDosh.fetchReverseGeocodeAddress(latitude, longitude, UyDosh.getLang());
+    if (requestId !== addressGeocodeRequestId) return;
     if (result?.addressText) {
       state.form.addressText = result.addressText;
       state.addressGeocodedText = result.addressText.trim();
@@ -2069,6 +2072,8 @@ function renderNearbyMetroPanel() {
 }
 
 function handleAddressInputChange(value) {
+  addressGeocodeRequestId++;
+  state.addressGeocoding = false;
   state.form.addressText = value;
   clearTimeout(addressSuggestDebounceTimer);
 
@@ -2132,10 +2137,26 @@ function selectAddressSuggestion(index) {
   // billed session, per Yandex's guidance.
   state.addressSuggestSessionToken = null;
   renderAddressSuggestionsPanel();
-  // The textarea's own `blur` handler (fired just before this click) already
-  // schedules `resolveAddressLocation` with whatever text is in
-  // `state.form.addressText` at that point — which is now this suggestion's
-  // full address, set above — so no separate geocode call is needed here.
+  // A previous blur can resolve the typed prefix before the click.
+  if (stationForAddress(suggestion.displayText)) {
+    state.addressGeocodedText = null;
+    void resolveAddressLocation(suggestion.displayText);
+  }
+}
+
+// Only standalone station labels qualify. An address near a station must
+// keep its own building coordinates, even when it includes a metro name.
+function stationForAddress(text) {
+  const normalize = value => value.toLowerCase().replace(/ё/g, 'е')
+    .replace(/['’‘ʻʼ]/g, '').replace(/[\s‐‑–-]+/g, ' ').trim();
+  const parts = normalize(text).split(/\s*,\s*/);
+  if (parts.length > 2 || (parts.length === 2 && !/^[\p{L} ]+ (?:линия|line|yonalishi|liniyasi)$/u.test(parts[1]))) return null;
+  const name = parts[0].replace(/^(?:станция метро|метро|metro|metro station) /, '')
+    .replace(/ (?:metro station|metro bekati|metrosi)$/, '');
+  if (!name || name === parts[0]) return null;
+  const matches = STATIC_METRO_STATIONS.filter(st =>
+    [st.name_ru, st.name_en, st.name_uz].some(label => normalize(label) === name));
+  return matches.length === 1 ? matches[0] : null;
 }
 
 /**
@@ -2162,7 +2183,8 @@ async function resolveAddressLocation(text) {
   state.addressGeocoding = true;
   renderStep();
   try {
-    const result = await UyDosh.fetchGeocodeAddress({ text: query, lang: UyDosh.getLang() });
+    const station = stationForAddress(query);
+    const result = station || await UyDosh.fetchGeocodeAddress({ text: query, lang: UyDosh.getLang() });
     if (requestId !== addressGeocodeRequestId) return;
     const latitude = Number(result?.latitude);
     const longitude = Number(result?.longitude);
@@ -2170,6 +2192,16 @@ async function resolveAddressLocation(text) {
       state.form.addressLatitude = latitude;
       state.form.addressLongitude = longitude;
       state.addressGeocodedText = query;
+      if (station) {
+        const id = station.id;
+        state.stationCache[id] = station;
+        const manual = state.form.selectedStationIds.filter(sid => !state.autoStationIds.has(sid));
+        state.autoStationIds.clear();
+        if (!manual.includes(id)) state.autoStationIds.add(id);
+        state.form.selectedStationIds = [id, ...manual.filter(sid => sid !== id)];
+        state.dismissedNearbyStationIds = state.dismissedNearbyStationIds.filter(sid => sid !== id);
+        state.form.subwayLineId = station.line;
+      }
       applyNearbyStations(latitude, longitude, state.nearbyStationsRadiusMinutes);
       showFormError('');
     }
@@ -3143,6 +3175,7 @@ function selectStationIfNotSelected(station) {
   const id = Number(station.id);
   if (state.dismissedNearbyStationIds.includes(id)) return;
   if (!state.form.selectedStationIds.includes(id)) {
+    state.autoStationIds.add(id);
     state.form.selectedStationIds = [...state.form.selectedStationIds, id];
   }
 }
@@ -3417,6 +3450,7 @@ function bindNearbyMetroEvents() {
       if (lineId && lineId !== state.form.subwayLineId) {
         await selectSubwayLine(lineId);
       }
+      state.autoStationIds.delete(id);
       const wasSelected = state.form.selectedStationIds.includes(id);
       state.form.selectedStationIds = toggleSelection(
         state.form.selectedStationIds,
