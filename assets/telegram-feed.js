@@ -1080,6 +1080,7 @@ function renderFilters() {
       ><span class="icon" aria-hidden="true">${UyDosh.iconChrome('refresh')}</span></button>
   `;
 
+  const categoryControls = roomsFilterApplies() ? roomsChipHtml(lang) : genderApplies ? genderSwitch : '';
   filtersEl.innerHTML = `
     <div class="filters-main">
       <div class="filters-slide filters-slide-expanded">
@@ -1092,22 +1093,23 @@ function renderFilters() {
               </div>
               ${filtersToggleHtml}
             </div>
-            <div class="filter-row filter-row-gender">
+            ${categoryControls ? `<div class="filter-row filter-row-gender">
               <div class="filter-controls">
-                ${roomsFilterApplies() ? roomsChipHtml(lang) : genderApplies ? genderSwitch : ''}
+                ${categoryControls}
                 <!-- ${state.filters.listingTypeId === LISTING_TYPE_HOUSING_GROUPS ? '' : photoChip} -->
                 <!-- ${threeDChip} -->
-                ${priceSortChip}
               </div>
               ${filtersResetHtml}
-            </div>
+            </div>` : ''}
             <div class="filter-row filter-row-metro">
               <div class="chips chips-metro" role="group" aria-label="${UyDosh.escapeHtml(UyDosh.t('filter.line.aria', lang))}">
                 ${districtChip}
                 ${lineChip}
+                ${priceSortChip}
                 <!-- ${state.filters.listingTypeId === LISTING_TYPE_HOUSING_GROUPS ? photoChip : ''} -->
                 <!-- ${periodChip} -->
               </div>
+              ${categoryControls ? '' : filtersResetHtml}
             </div>
           </div>
         </div>
