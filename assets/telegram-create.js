@@ -1896,8 +1896,8 @@ function renderStep0(lang) {
   }
   const compact = state.form.listingTypeId !== null;
   const typeOptions = [
-    { choice: 'housing', tone: 'group', iconId: LISTING_TYPE_GROUP_FORMING, label: UyDosh.t('create.housingGroup', lang), description: UyDosh.t('create.housingGroup.description', lang) },
     { choice: 'apartment', tone: 'apartment', iconId: LISTING_TYPE_APARTMENT_RENT, label: UyDosh.t('create.apartmentRent', lang), description: UyDosh.t('create.typeDescription.apartmentRent', lang) },
+    { choice: 'housing', tone: 'group', iconId: LISTING_TYPE_GROUP_FORMING, label: UyDosh.t('create.housingGroup', lang), description: UyDosh.t('create.housingGroup.description', lang) },
   ];
   const chevron = `<span class="listing-type-chevron" aria-hidden="true">${UyDosh.iconChrome('chevronRight')}</span>`;
   const cards = typeOptions.map((opt) => {
@@ -1945,7 +1945,7 @@ function renderStep0(lang) {
   return `
     <section class="panel active" data-step="0">
       <div class="field listing-type-field" data-validation-anchor="listingType">
-        <div class="listing-type-cards" role="group" aria-label="${UyDosh.escapeHtml(UyDosh.t('create.listingType', lang))}">${cards}${gatheringCard}</div>
+        <div class="listing-type-cards" role="group" aria-label="${UyDosh.escapeHtml(UyDosh.t('create.listingType', lang))}">${gatheringCard}${cards}</div>
       </div>
     </section>`;
 }
