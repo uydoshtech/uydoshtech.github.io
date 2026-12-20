@@ -19,6 +19,9 @@
     if (housing?.price_status && housing.price_status !== 'priced') {
       return `<p class="discovery-note">${e(UyDosh.formatPrice(housing, UyDosh.getLang()))}</p>`;
     }
+    if (housing?.budget_options?.rates) {
+      return UyDosh.budgetLabels(housing, UyDosh.getLang()).map(label => `<p class="discovery-note">${e(label)}</p>`).join('');
+    }
     const result = D.budget(group, housing);
     if (housing?.price_basis === 'per_room' || housing?.price_basis === 'unspecified') {
       const key = housing.price_basis === 'per_room' ? 'roomQuote' : 'unclearQuote';
@@ -46,7 +49,7 @@
     </div>`;
   }
   function areaPricesHtml(listing, similarHref = '') {
-    if (D.typeCode(listing) === 'group_forming') return '';
+    if (listing.budget_options || Number(listing.listing_type_id) === 1 || D.typeCode(listing) === 'group_forming') return '';
     const stats = listing.area_price_stats;
     const rows = [];
     for (const key of ['subway_station', 'location']) {

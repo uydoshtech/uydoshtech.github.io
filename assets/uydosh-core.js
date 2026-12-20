@@ -527,14 +527,34 @@ function formatAmount(value, lang = getLang()) {
   return negative ? `-${grouped}` : grouped;
 }
 
+function isTotalBudget(listing) {
+  return listing?.price_basis === 'total' && [1, 3].includes(Number(listing.listing_type_id));
+}
+
 function priceSuffixText(listing, lang, key = 'card.perMonth') {
+  if (isTotalBudget(listing)) key = 'card.perMonth';
   return Number(listing?.price) > 0 && !listing.budget_options
     && (!listing.price_status || listing.price_status === 'priced') ? t(key, lang) : '';
 }
 
 function budgetLabels(listing, lang) {
   const labels = [];
-  for (const [basis, key] of [['per_room', 'card.perRoom'], ['total', 'card.wholeRent']]) {
+  const rates = listing?.budget_options?.rates;
+  if (Array.isArray(rates)) {
+    for (const r of rates) {
+      if (!(Number(r.amount) > 0)) continue;
+      let label = t('card.rate.' + r.kind, lang) + ' ' + formatPrice({price:r.amount}, lang);
+      if (Number(r.first) > 0) label += ' · ' + t('card.firstMonth', lang) + ' ' + formatPrice({price:r.first}, lang);
+      if (r.month >= 1 && r.month <= 12) {
+        const date = new Date(2020, r.month - 1, 1);
+        const month = new Intl.DateTimeFormat(lang, {month:'long',day:'numeric'}).formatToParts(date).find(p => p.type === 'month').value;
+        label += ' · ' + t('card.rate.fromMonth', lang).replace('{month}', month);
+      }
+      labels.push(label);
+    }
+    return labels;
+  }
+  for (const [basis, key] of [['per_person','card.perPerson'], ['shared','card.rate.shared'], ['per_room', 'card.perRoom'], ['total', 'card.wholeRent']]) {
     const option = listing?.budget_options?.[basis];
     if (!(Number(option?.max) > 0)) continue;
     const amount = formatPrice({ price: option.max, min_price: option.min, max_price: option.max }, lang);
@@ -545,6 +565,7 @@ function budgetLabels(listing, lang) {
 }
 
 function formatPrice(listing, lang) {
+  if (listing?.budget_options?.rates) return t('card.rate.rates', lang);
   if (listing?.budget_options) return t('card.twoBudgets', lang);
   if (['free', 'negotiable', 'unknown'].includes(listing?.price_status)) {
     return t('card.' + listing.price_status, lang);
@@ -552,6 +573,10 @@ function formatPrice(listing, lang) {
   const prefix = listing?.price_is_estimate ? '≈' : '';
   const n = Number(listing?.price);
   if (!Number.isFinite(n) || n <= 0) return '';
+  if (isTotalBudget(listing) && !listing.min_price && Number(listing.max_price) === n) {
+    const amount = '$' + formatAmount(n, lang);
+    return lang === 'uz' ? amount + ' ' + t('card.upTo', lang) : t('card.upTo', lang) + ' ' + amount;
+  }
   const low = Number(listing.min_price);
   const high = Number(listing.max_price);
   if (low > 0 && low < high && n >= low && n <= high) {
@@ -605,6 +630,7 @@ function resolveMapPinDisplayPriceBounds(pin) {
   const stored = Number(pin?.price);
   const minPrice = Number(pin?.min_price);
   const maxPrice = Number(pin?.max_price);
+  if (isTotalBudget(pin) && !(minPrice > 0)) return { min: stored, max: stored };
   const listingTypeCode = pin?.listing_type_code;
   if (
     Number.isFinite(minPrice) &&
@@ -1222,6 +1248,7 @@ Object.assign(window.UyDosh, {
   cardPhotoDotsHtml,
   formatAmount,
   formatPrice,
+  isTotalBudget,
   priceSuffixText,
   budgetLabels,
   firstMonthAmount,

@@ -40,7 +40,8 @@
       delete filters.maxPrice;
       const size = positiveId(listing.group_context?.group_size_target ?? listing.group_size_target);
       const price = bounds(listing);
-      if (size && price) filters.maxPrice = price.max * size;
+      if (price && listing.price_basis === 'total') filters.maxPrice = price.max;
+      else if (size && price) filters.maxPrice = price.max * size;
       const stations = [...new Set((listing.search_subway_stations || []).map(s => positiveId(s.id)).filter(Boolean))];
       const districts = [...new Set((listing.search_locations || []).map(d => positiveId(d.id)).filter(Boolean))];
       if (stations.length || districts.length) {
@@ -112,9 +113,11 @@
   }
   function budget(group, housing) {
     const size = positiveId(group?.group_context?.group_size_target ?? group?.group_size_target);
-    const perPerson = bounds(group), rent = bounds(housing);
-    if (!size || size < 2 || !perPerson || !rent) return null;
-    const total = { min: perPerson.min * size, max: perPerson.max * size };
+    const limit = bounds(group), rent = bounds(housing);
+    if (!size || size < 2 || !limit || !rent) return null;
+    const combined = group.price_basis === 'total';
+    const total = combined ? limit : { min: limit.min * size, max: limit.max * size };
+    const perPerson = combined ? {min: limit.min / size, max: limit.max / size} : limit;
     if (['per_room', 'unspecified'].includes(housing.price_basis)) return null;
     const personal = isPersonalPrice(housing);
     const divisor = personal ? 1 : size;

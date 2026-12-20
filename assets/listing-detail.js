@@ -391,7 +391,21 @@
         for (const label of UyDosh.budgetLabels(l, lang)) {
           secondaryBadges.push(`<span class="badge">${UyDosh.escapeHtml(label)}</span>`);
         }
-        if (Number(l.listing_type_id) === 1 && !l.budget_options) {
+        if (l.allows_bargaining && l.price_status === 'priced') {
+          secondaryBadges.push(`<span class="badge">${UyDosh.escapeHtml(UyDosh.t('card.rate.bargaining', lang))}</span>`);
+        }
+        if (UyDosh.isTotalBudget(l)) {
+          secondaryBadges.push(`<span class="badge">${UyDosh.escapeHtml(UyDosh.t('card.rate.groupTotal', lang))}</span>`);
+          const target = Number(l.group_context?.group_size_target ?? l.group_size_target);
+          const sizes = Array.from({length: Math.min(20, Math.max(0, target - 1))}, (_, i) => i + 2);
+          for (const size of sizes) {
+            if (Number(l.listing_type_id) !== 3) continue;
+            const amount = UyDosh.formatPrice({ price: Math.floor(Number(l.max_price || l.price) / size), listing_type_id: 3, price_basis: 'total',
+              min_price: Number(l.min_price) / size, max_price: Math.floor(Number(l.max_price) / size) }, lang);
+            const label = UyDosh.t('card.rate.split', lang).replace('{n}', String(size));
+            secondaryBadges.push(`<span class="badge">${UyDosh.escapeHtml(label)} · ${amount} ${UyDosh.escapeHtml(UyDosh.t('card.perPerson', lang))}</span>`);
+          }
+        } else if (Number(l.listing_type_id) === 1 && !l.budget_options) {
           secondaryBadges.push(`<span class="badge">${UyDosh.escapeHtml(UyDosh.t('card.budgetLabel', lang))}</span>`);
         }
         if (price && l.price_status !== 'free' && l.housing_status === 'with_apartment') {

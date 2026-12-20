@@ -389,6 +389,7 @@ function supportsMultiLocation() {
 }
 
 function priceForRequest() {
+  if (state.form.ceilingOnly && isDemandSideType()) return Math.round(state.form.price);
   if (isDemandSideType()) {
     return Math.round((state.form.priceMin + state.form.priceMax) / 2);
   }
@@ -396,6 +397,7 @@ function priceForRequest() {
 }
 
 function priceBoundsForRequest() {
+  if (state.form.ceilingOnly && isDemandSideType()) return {min:state.form.price,max:state.form.price};
   if (isDemandSideType()) {
     return {
       min: Math.round(Math.min(state.form.priceMin, state.form.priceMax)),
@@ -524,6 +526,8 @@ function hydrateFormFromListing(listing) {
     state.form.searchArea = { ...listing.search_area };
     state.form.locationMode = listing.search_area.universityId ? LOCATION_MODE_UNIVERSITY : LOCATION_MODE_RADIUS;
   }
+  state.form.totalBudget = listing.price_basis === 'total' && UyDosh.isTotalBudget(listing);
+  state.form.ceilingOnly = state.form.totalBudget && !listing.min_price && listing.max_price > 0;
   const minP = Number(listing.min_price);
   const maxP = Number(listing.max_price);
   if (Number.isFinite(minP) && Number.isFinite(maxP) && minP > 0 && maxP > 0) {
@@ -2217,21 +2221,21 @@ function groupBudgetTotalText(lang = UyDosh.getLang()) {
 }
 
 function renderStep1(lang) {
-  const singlePrice = !isDemandSideType();
+  const singlePrice = !isDemandSideType() || state.form.ceilingOnly;
   const priceField = fieldErrorAttrs('price');
-  const budgetNote = isDemandSideType()
+  const budgetNote = isDemandSideType() && !state.form.totalBudget
     ? `<p class="housing-budget-total">${UyDosh.escapeHtml(groupBudgetTotalText(lang))}</p>`
     : '';
   const priceBlock = singlePrice
     ? `
       <div class="field who-block${priceField.className}" data-validation-anchor="price">
-        <div class="field-label">${UyDosh.escapeHtml(UyDosh.t('create.price', lang))}</div>
+        <div class="field-label">${UyDosh.escapeHtml(UyDosh.t(state.form.totalBudget ? 'card.rate.groupTotal' : 'create.price', lang))}</div>
         <div class="price-value">$${state.form.price}</div>
         <input type="range" min="${PRICE_MIN}" max="${PRICE_MAX}" step="5" value="${state.form.price}" ${rangeProgressStyle(state.form.price, PRICE_MIN, PRICE_MAX)} data-price-single />
       </div>`
     : `
       <div class="field who-block${priceField.className}" data-validation-anchor="price">
-        <div class="field-label">${UyDosh.escapeHtml(UyDosh.t('create.priceRange', lang))}</div>
+        <div class="field-label">${UyDosh.escapeHtml(UyDosh.t(state.form.totalBudget ? 'card.rate.groupTotal' : 'create.priceRange', lang))}</div>
         <div class="price-value">$${state.form.priceMin} – $${state.form.priceMax}</div>
         <div class="price-row">
           <div>
@@ -3902,7 +3906,7 @@ async function submitListing() {
       listingTypeId: state.form.listingTypeId,
       housingStatus: state.form.housingStatus || undefined,
       price: priceForRequest(),
-      minPrice: isDemandSideType() ? bounds.min : undefined,
+      minPrice: isDemandSideType() && !state.form.ceilingOnly ? bounds.min : undefined,
       maxPrice: isDemandSideType() ? bounds.max : undefined,
       searchArea: isDemandSideType() && (state.form.locationMode === LOCATION_MODE_RADIUS || state.form.locationMode === LOCATION_MODE_UNIVERSITY) ? state.form.searchArea : null,
       description: state.form.description.trim(),

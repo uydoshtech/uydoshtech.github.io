@@ -145,3 +145,12 @@ test('never computes a monthly share from a non-priced status or alternative bud
     assert.equal(D.budget(group, {...row, price:150, min_price:100,max_price:150}), null);
   }
 });
+
+test('a shared ceiling stays fixed when group size changes', () => {
+  for (const size of [2,3,4]) {
+    const g = {listing_type_id:3, price_basis:'total', price:500, group_size_target:size};
+    assert.equal(D.readSearch(D.searchUrl(g, {housing:true}).split('?')[1]).maxPrice, 500);
+    assert.equal(D.budget(g, {price:501, price_basis:'total'}).fit, 'above');
+    assert.equal(D.budget(g, {price:500, price_basis:'total'}).perPerson.max, 500 / size);
+  }
+});

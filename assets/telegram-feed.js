@@ -1594,6 +1594,7 @@ function listingCardHtml(listing, index = 0) {
     : '';
   const basis = listing.housing_status === 'with_apartment' && listing.price_status !== 'free'
     ? ({ per_room: 'card.perRoom', per_person: 'card.perPerson', estimated_per_person: 'card.estimatedShare', total: 'card.wholeRent' })[listing.price_basis]
+    : UyDosh.isTotalBudget(listing) ? 'card.rate.groupTotal'
     : Number(listing.listing_type_id) === 1 ? 'card.budgetLabel' : null;
   const basisHtml = basis ? `<small class="first-month">${UyDosh.escapeHtml(UyDosh.t(basis, lang))}</small>` : '';
   const priceColHtml = (priceHtml || firstHtml || roomsHtml || privateRoomHtml)
@@ -1839,7 +1840,7 @@ const FIRST_FEED_KEY = 'uydosh-public-feed-v1';
 
 // Keep only public card data. Never persist profiles, emails, coordinates or full descriptions.
 function cacheCard(row) {
-  const fields = ['id', 'price', 'min_price', 'max_price', 'first_month_price', 'price_basis', 'price_status', 'price_is_estimate', 'budget_options', 'listing_type', 'listing_type_id', 'rooms_number', 'private_room',
+  const fields = ['id', 'price', 'min_price', 'max_price', 'first_month_price', 'price_basis', 'price_status', 'price_is_estimate', 'allows_bargaining', 'budget_options', 'listing_type', 'listing_type_id', 'rooms_number', 'private_room',
     'housing_status', 'host_resident', 'gender', 'is_imported', 'group_member_count', 'group_size_target',
     'reported_occupant_count', 'available_places', 'created_at', 'featured_at', 'location', 'subway_station',
     'search_locations', 'search_subway_stations', 'amenities', 'contact_telegram'];

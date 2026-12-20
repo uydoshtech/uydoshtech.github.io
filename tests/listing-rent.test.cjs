@@ -37,3 +37,13 @@ test('separate status, billing period, estimate and room/apartment budgets', () 
     assert.match(ctx.budgetLabels(row, lang)[1], /\$500–\$600/);
   }
 });
+
+test('occupancy rates and shared ceilings have distinct labels', () => {
+  ctx.window = ctx;
+  vm.runInContext(fs.readFileSync('assets/i18n/ru.js','utf8'), ctx);
+  ctx.t = key => ctx.I18N.ru[key];
+  const listing = {budget_options:{rates:[{kind:'room',amount:200,month:7},{kind:'bed',amount:100}]}};
+  assert.equal(ctx.formatPrice(listing,'ru'),'Варианты оплаты');
+  assert.equal(ctx.budgetLabels(listing,'ru')[0], 'Отдельная комната $200 · с июля');
+  assert.equal(ctx.formatPrice({listing_type_id:3, price_basis:'total', price:500,max_price:500},'ru'),'до $500');
+});
