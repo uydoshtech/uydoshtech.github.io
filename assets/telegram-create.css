@@ -470,7 +470,6 @@ html.mini-app body:has(.listing-type-row) .listing-type-chevron svg {
 .panel { gap: 12px; }
 .field { gap: 6px; }
 .progress { margin-bottom: 10px; }
-html.mini-app body:has(#listing-address) .progress { margin-bottom: 22px; }
 #listing-description { min-height: clamp(120px, 22dvh, 180px); }
 .address-map-preview { max-height: clamp(160px, 28dvh, 240px); }
 
