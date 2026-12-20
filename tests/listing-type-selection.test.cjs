@@ -195,3 +195,36 @@ test('wizard uses one medium tap on the final step and light feedback on earlier
   c.updateWizardFooter();
   assert.equal(c.wizardNextBtn.dataset.haptic, 'light');
 });
+
+test('offer tabs validate independently and restore the address and its stations',()=>{
+ for(const id of [2,5]){
+  const c=load();
+  Object.assign(c,{addressGeocodeRequestId:0,addressSuggestRequestId:0,clearTimeout(){},
+   addressSuggestDebounceTimer:null,loadStationsForLine(){},showFormError(){},
+   resolveAddressLocation(){},offerAddressHtml:()=>'<textarea></textarea>'});
+  vm.runInContext(source.slice(source.indexOf('function roommateLocationSectionHtml('),source.indexOf('function offerAddressHtml(')),c);
+  c.applyListingTypeId(id);
+  const f=c.state.form;
+  assert.equal(c.roommateLocationSectionHtml('ru').match(/data-offer-tab=/g).length,3);
+  f.addressText='Amir Temur 10';
+  f.selectedStationIds=[8];
+  c.switchOfferTab('metro');
+  assert.equal(c.validateStep(0).anchor,'location');
+  f.selectedStationIds=[17];
+  assert.equal(c.validateStep(0),null);
+  assert.equal(c.offerLocationFields(f,false).addressText,undefined);
+  c.switchOfferTab('district');
+  assert.equal(c.validateStep(0).anchor,'location');
+  f.selectedLocationIds=[3];
+  assert.equal(c.validateStep(0),null);
+  const edit=c.offerLocationFields(f,true);
+  assert.equal(edit.addressText,'');
+  assert.equal(edit.subwayStationId,null);
+  assert.equal(edit.subwayStationIds.length,0);
+  c.switchOfferTab('metro');
+  assert.deepEqual(f.selectedStationIds,[17]);
+  c.switchOfferTab('address');
+  assert.deepEqual(f.selectedStationIds,[8]);
+  assert.equal(c.offerLocationFields(f,false).addressText,'Amir Temur 10');
+ }
+});

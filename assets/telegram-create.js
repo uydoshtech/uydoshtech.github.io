@@ -245,6 +245,8 @@ const state = {
     listingTypeId: null,
     searchArea: null,
     locationMode: LOCATION_MODE_METRO,
+    offerTab: 'address',
+    savedStations: {address: [], metro: []},
     subwayLineId: 1,
     selectedStationIds: [],
     selectedLocationIds: [],
@@ -430,6 +432,9 @@ function applyListingTypeId(nextTypeId) {
     state.form.selectedLocationIds = state.form.selectedLocationIds.slice(0, 1);
   }
   state.form.selectedStationIds = [];
+  state.form.offerTab = 'address';
+  state.form.savedStations = {address: [], metro: []};
+  state.autoStationIds?.clear();
   state.nearbyStations = [];
   state.nearbyStationsChecked = false;
   state.nearbyStationsIsFallback = false;
@@ -567,26 +572,13 @@ function hydrateFormFromListing(listing) {
     state.addressGeocodedText = state.form.addressText.trim();
   }
 
-  // Roommate-needed always uses the merged address+nearby-metro step now
-  // (see roommateLocationSectionHtml) — district mode only ever applied to
-  // it historically. Force metro mode so editing such a listing doesn't
-  // resurrect the retired district picker, and best-effort seed the nearby
-  // stations panel so the author sees their already-saved station(s)
-  // highlighted instead of a blank "type an address" hint: prefer the
-  // listing's own saved coordinates, falling back to its district's
-  // centroid for the (legacy, district-mode) listings that never had one.
   if (!isDemandSideType(typeId)) {
-    const wasDistrictMode = state.form.locationMode === LOCATION_MODE_DISTRICT;
-    state.form.locationMode = LOCATION_MODE_METRO;
-    let seedLat = state.form.addressLatitude;
-    let seedLon = state.form.addressLongitude;
-    if ((seedLat == null || seedLon == null) && wasDistrictMode) {
-      const district = state.locations.find((loc) => Number(loc.id) === state.form.selectedLocationIds[0]);
-      seedLat = district ? Number(district.latitude) : null;
-      seedLon = district ? Number(district.longitude) : null;
-    }
-    if (Number.isFinite(seedLat) && Number.isFinite(seedLon)) {
-      applyNearbyStations(seedLat, seedLon, state.nearbyStationsRadiusMinutes, { preselect: false });
+    state.form.offerTab = state.form.addressText.trim() ? 'address'
+      : state.form.selectedStationIds.length ? 'metro'
+      : state.form.selectedLocationIds.length ? 'district' : 'address';
+    state.form.locationMode = state.form.offerTab === 'district' ? LOCATION_MODE_DISTRICT : LOCATION_MODE_METRO;
+    if (state.form.offerTab === 'address' && state.form.addressLatitude != null && state.form.addressLongitude != null) {
+      applyNearbyStations(state.form.addressLatitude, state.form.addressLongitude, state.nearbyStationsRadiusMinutes, { preselect: false });
     }
   }
   // Deliberately leave `state.lastGeneratedTitle` at its initial '' value (not
@@ -1520,7 +1512,7 @@ async function mountSearchAreaMap() {
   }
 }
 
-function legacyLocationTabsHtml(lang) {
+function legacyLocationTabsHtml(lang, bodyOnly = false) {
   const modeChips = [
     { mode: LOCATION_MODE_DISTRICT, label: UyDosh.t('create.locationDistrict', lang), icon: `<span class="icon" aria-hidden="true">${UyDosh.iconChrome('districtBoundary')}</span>` },
     { mode: LOCATION_MODE_METRO, label: UyDosh.t('create.locationMetro', lang), icon: UyDosh.iconMetro() },
@@ -1604,6 +1596,7 @@ function legacyLocationTabsHtml(lang) {
       </div>`;
   }
 
+  if (bodyOnly) return locationBody;
   return `
     <div class="field">
       <div class="field-label">${UyDosh.escapeHtml(UyDosh.t('create.locationMode', lang))}</div>
@@ -1813,6 +1806,33 @@ function nearbyMetroSectionHtml(lang) {
  * changes instead of requiring a manual station multi-select.
  */
 function roommateLocationSectionHtml(lang) {
+  const active = state.form.offerTab || 'address';
+  const buttons = ['address','metro','district'].map(tab =>
+    `<button type="button" data-offer-tab="${tab}" aria-pressed="${active === tab}" data-haptic="selection">${UyDosh.escapeHtml(UyDosh.t('create.by.' + tab, lang))}</button>`
+  ).join('');
+  const body = active === 'address' ? offerAddressHtml(lang) : legacyLocationTabsHtml(lang, true);
+  return `<div class="offer-tabs" role="group" aria-label="${UyDosh.escapeHtml(UyDosh.t('create.locationMode', lang))}">${buttons}</div>${body}`;
+}
+
+function switchOfferTab(tab) {
+  const form = state.form;
+  if (isDemandSideType() || form.offerTab === tab || !['address','metro','district'].includes(tab)) return;
+  addressGeocodeRequestId++;
+  addressSuggestRequestId++;
+  clearTimeout(addressSuggestDebounceTimer);
+  state.locatingAddress = state.addressGeocoding = state.addressSuggestLoading = false;
+  state.addressSuggestions = [];
+  if (form.offerTab !== 'district') form.savedStations[form.offerTab] = form.selectedStationIds;
+  form.offerTab = tab;
+  form.locationMode = tab === 'district' ? LOCATION_MODE_DISTRICT : LOCATION_MODE_METRO;
+  form.selectedStationIds = form.savedStations[tab] || [];
+  if (tab === 'metro') loadStationsForLine(form.subwayLineId);
+  showFormError('');
+  renderStep();
+  if (tab === 'address' && form.addressText.trim()) void resolveAddressLocation(form.addressText);
+}
+
+function offerAddressHtml(lang) {
   const field = fieldErrorAttrs('location');
   return `
     <div class="field${field.className}" data-validation-anchor="location">
@@ -2169,7 +2189,7 @@ function stationForAddress(text) {
  * away. A no-op for room-needed listings, which never show this field.
  */
 async function resolveAddressLocation(text) {
-  if (isDemandSideType()) return;
+  if (isDemandSideType() || (state.form.offerTab && state.form.offerTab !== 'address')) return;
   const query = text.trim();
 
   if (!query) {
@@ -2470,7 +2490,7 @@ function renderStep3(lang) {
       : []),
     { label: UyDosh.t('create.titleLabel', lang), value: state.form.title, clip: true },
     { label: UyDosh.t('create.descriptionLabel', lang), value: state.form.description, clip: true },
-    ...(!isDemandSideType() && state.form.addressText.trim()
+    ...(!isDemandSideType() && state.form.offerTab === 'address' && state.form.addressText.trim()
       ? [{ label: UyDosh.t('create.address', lang), value: UyDosh.formatAddressText(state.form.addressText.trim()), clip: true }]
       : []),
     {
@@ -3491,6 +3511,10 @@ function bindStepEvents() {
     });
   });
 
+  stepPanelsEl.querySelectorAll('[data-offer-tab]').forEach(btn => {
+    btn.addEventListener('click', () => switchOfferTab(btn.dataset.offerTab));
+  });
+
   stepPanelsEl.querySelectorAll('[data-location-mode]').forEach((btn) => {
     btn.addEventListener('click', () => {
       state.form.locationMode = btn.getAttribute('data-location-mode');
@@ -3511,13 +3535,16 @@ function bindStepEvents() {
 
   stepPanelsEl.querySelector('[data-use-current-location]')?.addEventListener('click', async () => {
     if (state.locatingAddress) return;
-    state.locatingAddress = true;
+    const requestId = ++addressGeocodeRequestId;
+    state.locatingAddress = requestId;
     renderStep();
     try {
       const { latitude, longitude } = await UyDosh.requestUserLocation();
+      if (requestId !== addressGeocodeRequestId) return;
       state.form.addressLatitude = latitude;
       state.form.addressLongitude = longitude;
       const result = await UyDosh.fetchReverseGeocodeAddress(latitude, longitude, UyDosh.getLang());
+      if (requestId !== addressGeocodeRequestId) return;
       applyNearbyStations(latitude, longitude, state.nearbyStationsRadiusMinutes);
       if (result?.addressText) {
         state.form.addressText = result.addressText;
@@ -3546,13 +3573,16 @@ function bindStepEvents() {
         showFormError(UyDosh.t('create.errorAddressFromLocationFailed', UyDosh.getLang()), 'location');
       }
     } catch (err) {
+      if (requestId !== addressGeocodeRequestId) return;
       console.error('Use current location failed', err);
       haptic('heavy');
       if (UyDosh.isMiniApp()) UyDosh.openTelegramLocationSettings();
       showFormError(UyDosh.t('create.errorLocationFailed', UyDosh.getLang()));
     } finally {
-      state.locatingAddress = false;
-      renderStep();
+      if (state.locatingAddress === requestId) {
+        state.locatingAddress = false;
+        renderStep();
+      }
     }
   });
 
@@ -3593,8 +3623,7 @@ function bindStepEvents() {
         supportsMultiLocation(),
       );
       const districtChanged = !sameIdSet(previousLocationIds, state.form.selectedLocationIds);
-      const hadCurrentLocationAddress =
-        state.form.addressText || state.form.addressLatitude != null;
+      const hadCurrentLocationAddress = isDemandSideType() && (state.form.addressText || state.form.addressLatitude != null);
       if (districtChanged && hadCurrentLocationAddress) clearCurrentLocationAddress();
       if (state.form.selectedLocationIds.length > 0 && state.validationError) {
         showFormError('');
@@ -3843,7 +3872,7 @@ function validateStep(step) {
     if (!listingTypeCycleOrder().includes(state.form.listingTypeId)) {
       return { message: UyDosh.t('create.chooseListingType', lang), anchor: 'listingType' };
     }
-    if (isDemandSideType()) {
+    if (isDemandSideType() || ['metro', 'district'].includes(state.form.offerTab)) {
       if ((state.form.locationMode === LOCATION_MODE_RADIUS || state.form.locationMode === LOCATION_MODE_UNIVERSITY) && (!state.form.searchArea || !state.searchAreaMapReady)) {
         return { message: UyDosh.t('create.errorLocationRequired', lang), anchor: 'location' };
       }
@@ -3921,6 +3950,27 @@ function validateStep(step) {
   return null;
 }
 
+function offerLocationFields(form, editing) {
+  const address = form.offerTab === 'address';
+  const fields = address ? {
+    addressText: form.addressText.trim(),
+    addressLatitude: form.addressLatitude ?? undefined,
+    addressLongitude: form.addressLongitude ?? undefined,
+  } : {};
+  if (editing) {
+    if (!address) fields.addressText = '';
+    fields.locationIds = [];
+    const primary = form.selectedStationIds[0];
+    fields.subwayStationIds = form.selectedStationIds;
+    fields.subwayStationId = primary ?? null;
+    if (!primary) fields.subwayLineId = null;
+    if (form.offerTab === 'metro' && primary) {
+      fields.locationId = state.stationCache[primary]?.location_id ?? undefined;
+    }
+  }
+  return fields;
+}
+
 async function submitListing() {
   if (state.submitting) return;
   const isEdit = Boolean(state.editingListingId);
@@ -3957,13 +4007,7 @@ async function submitListing() {
       // field during an edit actually clears the saved address — the backend
       // only ever persists it for roommate-needed listings anyway (see
       // `shouldPersistAddress` in listingService).
-      addressText: !isDemandSideType() ? state.form.addressText.trim() : undefined,
-      addressLatitude: !isDemandSideType() && state.form.addressLatitude != null
-        ? state.form.addressLatitude
-        : undefined,
-      addressLongitude: !isDemandSideType() && state.form.addressLongitude != null
-        ? state.form.addressLongitude
-        : undefined,
+      ...(!isDemandSideType() ? offerLocationFields(state.form, isEdit) : {}),
     };
 
     if ((state.form.locationMode === LOCATION_MODE_RADIUS || state.form.locationMode === LOCATION_MODE_UNIVERSITY) && isDemandSideType()) {

@@ -1800,3 +1800,30 @@ html.mini-app body:has(.housing-options) .panel.active {
   justify-content: safe center;
   padding-top: max(44px, var(--uydosh-tg-inset-top, 0px));
 }
+
+html.mini-app body:has(.offer-tabs) #step-panels .panel.active { margin-block: 0; }
+.offer-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 3px;
+  padding: 4px;
+  border: 1px solid var(--stroke);
+  background: rgba(127,127,127,.09);
+  border-radius: 16px;
+}
+.offer-tabs button {
+  min-height: 42px;
+  font: inherit;
+  font-size: clamp(12px, 3.5vw, 15px);
+  font-weight: 700;
+  border-radius: 12px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--fg);
+  padding: 6px 2px;
+  cursor: pointer;
+}
+.offer-tabs button[aria-pressed="true"] {
+  border-color: var(--accent, #5da9ff);
+  background: rgba(93,169,255,.16);
+}
