@@ -694,7 +694,7 @@ I18N.ru = {
     'create.editTitle': 'Редактирование объявления',
     'create.save': 'Сохранить',
     'create.saving': 'Сохранение…',
-    'create.adminReassignOwnerTitle': 'Админ: это не ваше объявление. Укажите верного владельца ниже (изменение полей его не поменяет).',
+    'create.adminReassignOwnerTitle': 'Владелец объявления. Проверьте контакт перед сменой владельца. Обычное сохранение его не меняет.',
     'create.adminReassignOwnerPlaceholder': '@telegram_username или телефон',
     'create.adminReassignOwnerButton': 'Изменить владельца',
     'create.adminReassignOwnerSuccess': 'Владелец изменён.',

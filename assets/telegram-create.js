@@ -169,6 +169,7 @@ const state = {
   /// caller's own listings (see `mountAdminOwnerPanel`) — never trusted for
   /// authorization, just gates the "reassign owner" panel's visibility.
   isAdminEditing: false,
+  adminOwnerContact: '',
   /// Photos already saved on the server for the listing being edited. Shown
   /// read-only alongside newly picked `form.photos`, removable via the
   /// dedicated delete-photo endpoint (see removeExistingPhoto).
@@ -613,6 +614,9 @@ async function loadListingForEdit(id) {
     const adminData = await UyDosh.fetchListingForAdminEditFromTelegramMiniApp(id).catch(() => null);
     if (adminData?.listing) {
       state.isAdminEditing = true;
+      // Use the public author shown on the detail card, never the importer account.
+      const handle = UyDosh.listingContactTelegram(adminData.listing);
+      state.adminOwnerContact = handle ? '@' + handle : UyDosh.listingContactPhone(adminData.listing);
       hydrateFormFromListing(adminData.listing);
       return;
     }
@@ -676,6 +680,7 @@ function bindAdminOwnerPanel() {
   const btn = document.getElementById('admin-owner-submit');
   const statusEl = document.getElementById('admin-owner-status');
   if (!panel || !input || !btn || !statusEl) return;
+  input.value = state.adminOwnerContact || '';
 
   const setStatus = (kind, message) => {
     statusEl.hidden = false;
@@ -695,7 +700,7 @@ function bindAdminOwnerPanel() {
         state.editingListingId,
         looksLikePhone ? { ownerPhoneNumber: raw } : { ownerTelegramUsername: raw },
       );
-      input.value = '';
+      state.adminOwnerContact = raw;
       setStatus('success', UyDosh.t('create.adminReassignOwnerSuccess'));
     } catch (err) {
       setStatus('error', err?.payload?.error || err?.message || UyDosh.t('create.adminReassignOwnerError'));

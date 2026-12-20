@@ -692,7 +692,7 @@ I18N.en = {
     'create.editTitle': 'Edit listing',
     'create.save': 'Save',
     'create.saving': 'Saving…',
-    'create.adminReassignOwnerTitle': 'Admin: this isn\u2019t your listing. Correct the owner below (editing fields won\u2019t change it).',
+    'create.adminReassignOwnerTitle': 'Listing owner. Check the contact before changing ownership. Saving the listing keeps the current owner.',
     'create.adminReassignOwnerPlaceholder': '@telegram_username or phone',
     'create.adminReassignOwnerButton': 'Change owner',
     'create.adminReassignOwnerSuccess': 'Owner updated.',

@@ -693,7 +693,7 @@ I18N.uz = {
     'create.editTitle': 'E’lonni tahrirlaş',
     'create.save': 'Saqlaş',
     'create.saving': 'Saqlanmoqda…',
-    'create.adminReassignOwnerTitle': 'Admin: bu sizning e’loningiz emas. Haqiqiy egasini pastda kiriting (maydonlarni tahrirlaş egasini özgartirmaydi).',
+    'create.adminReassignOwnerTitle': 'E’lon egasi. Egasini almashtirishdan oldin kontaktni tekshiring. Oddiy saqlash e’lon egasini o‘zgartirmaydi.',
     'create.adminReassignOwnerPlaceholder': '@telegram_username yoki telefon',
     'create.adminReassignOwnerButton': 'Egasini özgartiriş',
     'create.adminReassignOwnerSuccess': 'Egasi özgartirildi.',
