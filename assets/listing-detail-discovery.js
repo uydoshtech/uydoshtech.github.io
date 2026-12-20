@@ -17,10 +17,14 @@
   };
   function budgetHtml(group, housing, { showStatus = true } = {}) {
     const result = D.budget(group, housing);
+    if (housing?.price_basis === 'per_room' || housing?.price_basis === 'unspecified') {
+      const key = housing.price_basis === 'per_room' ? 'roomQuote' : 'unclearQuote';
+      return `<p class="discovery-note">${e(t(key))}</p>`;
+    }
     if (!result) return `<p class="discovery-note">${e(t('budgetUnknown'))}</p>`;
     const shareAmount = `<strong class="discovery-share-amount">${e(range(result.share))}</strong>`;
     const countHtml = `<strong class="discovery-budget-count">${e(result.size)}</strong>`;
-    const share = e(t('share', { amount: '\u0001', count: '\u0002' }))
+    const share = e(t(result.personal ? 'personalRent' : 'share', { amount: '\u0001', count: '\u0002' }))
       .replace('\u0001', shareAmount)
       .replace('\u0002', countHtml);
     const over = result.fit === 'above'
@@ -32,7 +36,9 @@
     return `<div class="discovery-budget">
       ${showStatus ? `<strong class="budget-${result.fit}">${e(t(result.fit))}</strong>` : ''}
       <span>${share}</span>
-      <span>${e(t('combined', { amount: range(result.total) }))}</span>
+      <span>${e(t(result.personal ? 'personalBudget' : 'combined', {
+        amount: range(result.personal ? result.perPerson : result.total),
+      }))}</span>
       ${overHtml}
     </div>`;
   }

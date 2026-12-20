@@ -1835,7 +1835,7 @@ const FIRST_FEED_KEY = 'uydosh-public-feed-v1';
 
 // Keep only public card data. Never persist profiles, emails, coordinates or full descriptions.
 function cacheCard(row) {
-  const fields = ['id', 'price', 'min_price', 'max_price', 'first_month_price', 'listing_type', 'listing_type_id', 'rooms_number', 'private_room',
+  const fields = ['id', 'price', 'min_price', 'max_price', 'first_month_price', 'price_basis', 'listing_type', 'listing_type_id', 'rooms_number', 'private_room',
     'housing_status', 'host_resident', 'gender', 'is_imported', 'group_member_count', 'group_size_target',
     'reported_occupant_count', 'available_places', 'created_at', 'featured_at', 'location', 'subway_station',
     'search_locations', 'search_subway_stations', 'amenities', 'contact_telegram'];

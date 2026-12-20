@@ -94,3 +94,48 @@ test('legacy group housing links select apartments and discard gender', () => {
   const url = D.searchUrl({...group, gender: 1}, {group: 10, housing: true});
   assert.equal(new URLSearchParams(url.split('?')[1]).has('gender'), false);
 });
+
+test('roommate prices are already per person, including legacy and estimated shares', () => {
+  const trio = { group_size_target: 3, min_price: 150, max_price: 200 };
+  for (const attrs of [
+    { price_basis: 'per_person', first_month_price: 170, rent_total: 450 },
+    { price_basis: 'estimated_per_person' }, { listing_type_id: 2 },
+    { listing_type: { code: 'roommate_needed' } }, { housing_status: 'with_apartment' },
+  ]) {
+    const result = D.budget(trio, { price: 150, ...attrs });
+    assert.deepEqual(plain(result.share), { min: 150, max: 150 });
+    assert.equal(result.fit, 'fits');
+    assert.deepEqual(plain(result.total), { min: 450, max: 600 });
+    assert.equal(D.budget(trio, { price: 201, ...attrs }).fit, 'above');
+    assert.equal(D.budget(trio, { min_price: 180, max_price: 230, ...attrs }).fit, 'partial');
+  }
+});
+
+test('only whole rents are divided, with explicit basis taking priority', () => {
+  for (const attrs of [{listing_type_id: 5}, {listing_type_code: 'apartment_rent'},
+    {listing_type_id: 2, price_basis: 'total'}]) {
+    assert.equal(D.budget(group, {price: 450, ...attrs}).share.min, 150);
+  }
+});
+
+test('personal rent is shown against a personal budget in both budget panels', () => {
+  const ctx = vm.createContext({ window: { UyDoshDiscovery: D }, UyDosh: {
+    escapeHtml: String, getLang: () => 'ru', formatPrice: row => '$' + row.price,
+    t: key => ({'discovery.personalRent':'{amount} per person', 'discovery.personalBudget':'Budget {amount}'})[key] || key,
+  } });
+  vm.runInContext(fs.readFileSync('assets/listing-detail-discovery.js', 'utf8'), ctx);
+  for (const showStatus of [true, false]) {
+    const html = ctx.window.UyDoshListingDiscovery.budgetHtml(
+      {group_size_target: 3, min_price: 150, max_price: 200},
+      {price: 150, first_month_price: 170, listing_type_id: 2}, { showStatus });
+    assert.match(html, />\$150<\/strong> per person/);
+    assert.match(html, /Budget \$150–\$200/);
+    assert.doesNotMatch(html, /\$50\b/);
+  }
+});
+
+test('a room or an ambiguous offer cannot be divided by unrelated group size', () => {
+  for (const price_basis of ['per_room', 'unspecified']) {
+    assert.equal(D.budget(group, { listing_type_id: 2, price: 400, price_basis }), null);
+  }
+});

@@ -101,14 +101,25 @@
     result.area = Object.fromEntries(['uz', 'ru', 'en'].map(lang => [lang, params.get(`area_${lang}`) || '']));
     return result;
   }
+  function isPersonalPrice(housing) {
+    if (housing.price_basis === 'total') return false;
+    if (['per_person', 'estimated_per_person'].includes(housing.price_basis)) return true;
+    const type = positiveId(housing.listing_type_id ?? housing.listing_type?.id);
+    const code = typeCode(housing);
+    if (type === 5 || code === 'apartment_rent') return false;
+    return type === 2 || code === 'roommate_needed' || housing.housing_status === 'with_apartment';
+  }
   function budget(group, housing) {
     const size = positiveId(group?.group_context?.group_size_target ?? group?.group_size_target);
     const perPerson = bounds(group), rent = bounds(housing);
     if (!size || size < 2 || !perPerson || !rent) return null;
     const total = { min: perPerson.min * size, max: perPerson.max * size };
-    // Use the upper rent bound, with no hidden tolerance, for an honest comparison.
-    return { size, total, perPerson, share: { min: rent.min / size, max: rent.max / size },
-      fit: rent.max <= total.max ? 'fits' : rent.min > total.max ? 'above' : 'partial' };
+    if (['per_room', 'unspecified'].includes(housing.price_basis)) return null;
+    const personal = isPersonalPrice(housing);
+    const divisor = personal ? 1 : size;
+    const share = { min: rent.min / divisor, max: rent.max / divisor };
+    const fit = share.max <= perPerson.max ? 'fits' : share.min > perPerson.max ? 'above' : 'partial';
+    return { size, total, perPerson, share, personal, fit };
   }
   function canShortlist(group) {
     const ctx = group?.group_context;
