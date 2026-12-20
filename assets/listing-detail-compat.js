@@ -8,7 +8,7 @@
 // for the overall module map.
 //
 // This file: lifestyle compatibility on listing.html.
-// Pair mode: viewer vs owner (hidden from the owner).
+// Pair mode: viewer vs the displayed author, never the importer.
 // Group mode: preference matrix for group_forming listings with 2+ members
 // (shown to owners too — same as the Flutter listing detail screen).
 
@@ -782,6 +782,25 @@
         }
       }
 
+      function compatibilityAuthorId(listing) {
+        // A null author is an explicit failed lookup. Only older native posts
+        // without this API field can use the submitting account.
+        const raw = 'author_user_id' in listing || listing.is_imported
+          ? listing.author_user_id : listing.user_id ?? listing.user?.id;
+        const id = Number(raw);
+        if (!Number.isSafeInteger(id) || id <= 0) return null;
+        if (listing.is_imported && id === Number(listing.user_id ?? listing.user?.id)) return null;
+        return id;
+      }
+
+      function hasCompatibilityAnswers(profile) {
+        return ['sleep_time', 'wakeup_time', 'smoking_preference', 'pets_preference',
+          'cleanliness', 'noise_level', 'sociability', 'alcohol_preference', 'university_id',
+          'guests_allowed', 'cooking_habits', 'region_id', 'preferred_language', 'gender',
+          'pref_roommate_gender', 'birth_year', 'pref_age_min', 'pref_age_max', 'budget_min',
+          'budget_max'].some(key => profile?.[key] != null && String(profile[key]).trim() !== '');
+      }
+
       async function loadCompatibilityTile(listing, isOwner) {
         const sectionEl = rootEl.querySelector('[data-compat-section]');
         if (!sectionEl) return;
@@ -794,22 +813,41 @@
         const avatarOwnerEl = rootEl.querySelector('[data-compat-avatar-owner]');
         const avatarCurrentEl = rootEl.querySelector('[data-compat-avatar-current]');
 
+        const toggle = sectionEl.querySelector('[data-compat-toggle]');
+        const label = sectionEl.querySelector('.compat-toggle-label');
+        const handle = UyDosh.listingContactTelegram(listing);
+        const authorId = compatibilityAuthorId(listing);
+        const request = Symbol();
+        sectionEl.compatRequest = request;
+        sectionEl.hidden = true;
+        bodyEl.replaceChildren();
+        percentEl.textContent = '';
+        percentEl.className = 'compat-toggle-percent';
+
         try {
           const sessionReady = await UyDosh.ensureTelegramMiniAppSession();
-          if (!sessionReady) return;
           const viewerId = UyDosh.getSessionUserId();
-          const ownerId = Number(listing.user_id ?? listing.user?.id);
-          if (viewerId == null || !Number.isFinite(ownerId)) return;
-
-          sectionEl.hidden = false;
-
-          const [currentProfile, ownerProfile] = await Promise.all([
-            fetchProfileOrEmpty(viewerId),
-            fetchProfileOrEmpty(ownerId),
-          ]);
-
+          if (!sessionReady || viewerId == null || authorId === Number(viewerId)) return;
+          const ownerProfile = authorId ? await fetchProfileOrEmpty(authorId) : null;
+          if (sectionEl.compatRequest !== request) return;
+          const missing = !hasCompatibilityAnswers(ownerProfile);
+          const authorName = handle ? '@' + handle : ownerProfile?.name;
+          label.textContent = authorName || UyDosh.t('compat.title');
+          setCompatAvatar(avatarOwnerEl, handle ? { avatar_url: UyDosh.telegramAvatarUrl(handle) } : ownerProfile);
+          sectionEl.classList.toggle('no-profile', missing);
+          toggle.disabled = missing;
+          if (missing) {
+            bodyEl.hidden = true;
+            toggle.setAttribute('aria-expanded', 'false');
+            sectionEl.setAttribute('aria-expanded', 'false');
+            percentEl.textContent = UyDosh.t('compat.noProfile');
+            sectionEl.hidden = false;
+            return;
+          }
+          const currentProfile = await fetchProfileOrEmpty(viewerId);
+          if (sectionEl.compatRequest !== request) return;
           setCompatAvatar(avatarCurrentEl, currentProfile);
-          setCompatAvatar(avatarOwnerEl, ownerProfile);
+          sectionEl.hidden = false;
 
           const analysis = UyDosh.computeProfileCompatibility(currentProfile, ownerProfile);
           const lang = UyDosh.getLang();
@@ -829,9 +867,11 @@
           }
 
           const rows = await buildCompatibilityBreakdown(currentProfile, ownerProfile, analysis, lang);
+          if (sectionEl.compatRequest !== request) return;
           const showCompleteProfileCta = !UyDosh.isProfileFullyPopulated(currentProfile);
           renderCompatibilityResult(bodyEl, rows, analysis, showCompleteProfileCta);
         } catch (err) {
+          if (sectionEl.compatRequest !== request) return;
           console.error('Failed to load compatibility', err);
           sectionEl.hidden = true;
         }

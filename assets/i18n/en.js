@@ -946,6 +946,7 @@ I18N.en = {
     'profile.looking.dimSleep': 'Sleep schedule',
     'compat.title': 'Compatibility',
     'compat.match': 'Match: {percent}%',
+    'compat.noProfile': 'No profile',
     'compat.notAvailable': 'N/A',
     'compat.loading': 'Calculating compatibility…',
     'compat.matches': 'Matches',

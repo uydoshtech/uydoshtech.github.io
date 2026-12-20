@@ -637,6 +637,11 @@
         appearance: none; width: 100%; border: 0; background: transparent; color: inherit;
         cursor: pointer; display: flex; align-items: center; gap: 10px; padding: 14px 16px; text-align: left;
       }
+      .compat-section.no-profile .compat-toggle { cursor: default; opacity: 1; }
+      .compat-section.no-profile .compat-avatars { width: 28px; }
+      .compat-section.no-profile [data-compat-avatar-current],
+      .compat-section.no-profile .compat-chevron { display: none; }
+      .compat-section[data-compat-mode="pair"] .compat-toggle-label { min-width: 0; overflow-wrap: anywhere; }
       .compat-toggle:active { opacity: 0.9; }
       .compat-avatars { position: relative; flex-shrink: 0; width: 42px; height: 30px; }
       .compat-avatar {

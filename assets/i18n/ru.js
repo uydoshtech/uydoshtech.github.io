@@ -948,6 +948,7 @@ I18N.ru = {
     'profile.looking.dimSleep': 'Режим сна',
     'compat.title': 'Совместимость',
     'compat.match': 'Совпадение: {percent}%',
+    'compat.noProfile': 'Нет профиля',
     'compat.notAvailable': 'Н/Д',
     'compat.loading': 'Расчёт совместимости…',
     'compat.matches': 'Совпадения',

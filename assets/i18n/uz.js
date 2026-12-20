@@ -947,6 +947,7 @@ I18N.uz = {
     'profile.looking.dimSleep': 'Uyqu tartibi',
     'compat.title': 'Moslik',
     'compat.match': 'Moslik: {percent}%',
+    'compat.noProfile': 'Profil yo‘q',
     'compat.notAvailable': 'Mavjud emas',
     'compat.loading': 'Moslik hisoblanmoqda…',
     'compat.matches': 'Mos jihatlar',
