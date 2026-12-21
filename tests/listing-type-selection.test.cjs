@@ -250,3 +250,46 @@ test('housing search checks run before preview even when a map point is set',()=
  c.state.form.description='Ищем сожителя в квартиру бюджет 1.5-2 млн район Мирабад парк Фуркат';
  assert.equal(c.validateStep(3),null);
 });
+
+test('offer picks replace the other choice but browsing tabs preserves it', () => {
+  for (const type of [2, 5]) {
+    const c = load();
+    const clicks = {};
+    const button = selector => ({
+      getAttribute: () => selector === '[data-location-id]' ? '6' : '25',
+      addEventListener: (_, listener) => { clicks[selector] = listener; },
+    });
+    Object.assign(c, {
+      addressGeocodeRequestId: 0, addressSuggestRequestId: 0, addressSuggestDebounceTimer: null,
+      clearTimeout(){}, loadStationsForLine(){}, showFormError(){}, updateStationSelectionUi(){},
+      updateLocationSelectionUi(){}, supportsMultiStation: () => true, supportsMultiLocation: () => false,
+      stepPanelsEl: {querySelector: button, querySelectorAll: selector => [button(selector)]},
+    });
+    const run = (start, end) => vm.runInContext(source.slice(source.indexOf(start), source.indexOf(end, source.indexOf(start))), c);
+    run('function switchOfferTab(', 'function offerAddressHtml(');
+    run('function toggleSelection(', '/** Clears the free-text');
+    run('function clearOtherOfferChoice(', '/**');
+    run('  bindStationListEvents();\n\n  stepPanelsEl', '  // Price sliders');
+    c.applyListingTypeId(type);
+    const f = c.state.form;
+    f.selectedStationIds = [8];
+    c.state.stations = [{id:25},{id:26}];
+    for (const pick of ['[data-station-id]', '[data-select-all-stations]']) {
+      c.switchOfferTab('metro');
+      clicks[pick]();
+      assert.ok(f.selectedStationIds.includes(25));
+      assert.equal(f.selectedLocationIds.length, 0);
+      c.switchOfferTab('district');
+      c.switchOfferTab('metro');
+      assert.ok(f.selectedStationIds.includes(25));
+      c.switchOfferTab('district');
+      clicks['[data-location-id]']();
+      c.switchOfferTab('metro');
+      assert.equal(f.selectedStationIds.length, 0);
+      c.switchOfferTab('district');
+      assert.deepEqual([...f.selectedLocationIds], [6]);
+    }
+    c.switchOfferTab('address');
+    assert.deepEqual([...f.selectedStationIds], [8]);
+  }
+});

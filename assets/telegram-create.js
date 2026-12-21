@@ -3444,6 +3444,17 @@ function renderStationList() {
   sizeLocationList();
 }
 
+// Only an explicit pick replaces the other tab's choice. Address suggestions stay separate.
+function clearOtherOfferChoice(tab) {
+  const form = state.form;
+  if (isDemandSideType() || form.offerTab !== tab) return;
+  if (tab === 'metro') form.selectedLocationIds = [];
+  if (tab === 'district') {
+    form.savedStations.metro = [];
+    form.selectedStationIds = [];
+  }
+}
+
 function bindStationListEvents() {
   stepPanelsEl.querySelectorAll('[data-station-id]').forEach((btn) => {
     btn.addEventListener('click', () => {
@@ -3453,6 +3464,7 @@ function bindStationListEvents() {
         id,
         supportsMultiStation(),
       );
+      if (state.form.selectedStationIds.includes(id)) clearOtherOfferChoice('metro');
       if (state.form.selectedStationIds.length > 0 && state.validationError) {
         showFormError('');
         renderStep();
@@ -3468,6 +3480,7 @@ function bindStationListEvents() {
       lineIds.length > 0 && lineIds.every((id) => state.form.selectedStationIds.includes(id));
     const otherLineIds = state.form.selectedStationIds.filter((id) => !lineIds.includes(id));
     state.form.selectedStationIds = allSelected ? otherLineIds : [...otherLineIds, ...lineIds];
+    if (!allSelected && lineIds.length) clearOtherOfferChoice('metro');
     if (state.form.selectedStationIds.length > 0 && state.validationError) {
       showFormError('');
     }
@@ -3649,6 +3662,7 @@ function bindStepEvents() {
     const allSelected =
       allIds.length > 0 && allIds.every((id) => state.form.selectedLocationIds.includes(id));
     state.form.selectedLocationIds = allSelected ? [] : [...allIds];
+    if (!allSelected && allIds.length) clearOtherOfferChoice('district');
     if (state.form.selectedLocationIds.length > 0 && state.validationError) {
       showFormError('');
     }
@@ -3665,6 +3679,7 @@ function bindStepEvents() {
         supportsMultiLocation(),
       );
       const districtChanged = !sameIdSet(previousLocationIds, state.form.selectedLocationIds);
+      if (districtChanged && state.form.selectedLocationIds.includes(id)) clearOtherOfferChoice('district');
       const hadCurrentLocationAddress = isDemandSideType() && (state.form.addressText || state.form.addressLatitude != null);
       if (districtChanged && hadCurrentLocationAddress) clearCurrentLocationAddress();
       if (state.form.selectedLocationIds.length > 0 && state.validationError) {
