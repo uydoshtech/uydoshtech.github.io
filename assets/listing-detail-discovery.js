@@ -50,11 +50,14 @@
   }
   function areaPricesHtml(listing, similarHref = '') {
     if (listing.budget_options || Number(listing.listing_type_id) === 1 || D.typeCode(listing) === 'group_forming') return '';
+    const comparable = Number(listing.listing_type_id) === 5 && !listing.private_room
+      && !listing.housing_status && listing.price_basis === 'total'
+      && listing.price_status === 'priced' && !listing.price_is_estimate;
     const stats = listing.area_price_stats;
     const rows = [];
     for (const key of ['subway_station', 'location']) {
       const value = stats?.[key];
-      if (!(Number(value?.median) > 0 && Number(value.sample_count) >= 3)) continue;
+      if (value?.listing_type_id !== 5 || !(Number(value?.mean) > 0 && Number(value.sample_count) >= 3)) continue;
       // Older servers don't expose the fallback scope. Label those conservatively.
       const scope = value.scope_type;
       const label = scope === 'subway_station' ? t('station')
@@ -65,20 +68,20 @@
         : scope === 'location' && Number(value.scope_id) === Number(listing.location?.id)
           ? UyDosh.localized(listing.location, UyDosh.getLang()) : '';
       const price = Number(listing.price);
-      const difference = price > 0 ? Math.round((price / Number(value.median) - 1) * 100) : null;
+      const difference = comparable && price > 0 ? Math.round((price / Number(value.mean) - 1) * 100) : null;
       const tone = difference == null ? '' : difference > 0 ? 'above' : difference < 0 ? 'below' : 'even';
       const scopeKind = scope === 'location' || (key === 'location' && scope !== 'subway_station' && scope !== 'subway_line')
         ? 'district' : 'metro';
-      const amount = `<strong class="discovery-price-amount">${e(money(Number(value.median)))}</strong>`;
-      const median = e(t('median', { amount: '\u0001' })).replace('\u0001', amount);
+      const amount = `<strong class="discovery-price-amount">${e(money(Number(value.mean)))}</strong>`;
+      const mean = e(t('mean', { amount: '\u0001' })).replace('\u0001', amount);
       const comparison = tone === 'above' || tone === 'below'
-        ? e(t(tone === 'above' ? 'aboveMedian' : 'belowMedian', { percent: '\u0001' }))
+        ? e(t(tone === 'above' ? 'aboveMean' : 'belowMean', { percent: '\u0001' }))
           .replace('\u0001', `<strong>${Math.abs(difference)}</strong>`)
-        : tone === 'even' ? e(t('atMedian')) : '';
+        : tone === 'even' ? e(t('atMean')) : '';
       rows.push(`<div class="discovery-price-row is-${scopeKind}${tone ? ` is-${tone}` : ''}">
         <strong>${e(label)}${name ? ` · ${e(name)}` : ''}</strong>
-        <span>${median}</span>
-        <small>${e(t('sample', { count: value.sample_count }))}${value.listing_type_id === 0 ? ` · ${e(t('allTypes'))}` : ''}</small>
+        <span>${mean}</span>
+        <small>${e(t('sample', { count: value.sample_count }))}</small>
         ${comparison ? `<span class="discovery-price-compare is-${tone}">${comparison}</span>` : ''}
       </div>`);
     }
