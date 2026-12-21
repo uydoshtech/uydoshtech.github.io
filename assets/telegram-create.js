@@ -526,7 +526,10 @@ function hydrateFormFromListing(listing) {
       ? stations.map((s) => Number(s.id))
       : (listing.subway_station_id != null ? [Number(listing.subway_station_id)] : []);
     const primaryLine = stations[0]?.line ?? listing.subway_station?.line ?? listing.subway_line_id;
-    state.form.subwayLineId = Number(primaryLine) || 1;
+    const savedStation = STATIC_METRO_STATIONS.find(st => st.id === state.form.selectedStationIds[0]);
+    state.form.subwayLineId = savedStation?.line || Number(primaryLine) || 1;
+    // Reference data initially contains the default line, before the listing is known.
+    loadStationsForLine(state.form.subwayLineId);
   }
 
   if (isDemandSideType() && listing.search_area) {
@@ -2813,13 +2816,7 @@ function renderStep() {
   mountDistrictSelectionPreview();
 }
 
-/**
- * Kept `async` even though `STATIC_METRO_STATIONS` resolves synchronously —
- * call sites (`selectSubwayLine`, `loadReferenceData`) still `await` this,
- * and switching back to a live API fetch later (if the static list ever
- * falls out of sync) wouldn't need to touch any caller.
- */
-async function loadStationsForLine(lineId) {
+function loadStationsForLine(lineId) {
   state.stations = STATIC_METRO_STATIONS.filter((st) => Number(st.line) === Number(lineId));
   // Cache every station seen so far (across every line browsed) so a
   // multi-select made on one line survives switching to another line, and

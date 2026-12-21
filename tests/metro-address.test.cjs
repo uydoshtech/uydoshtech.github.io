@@ -31,3 +31,18 @@ test('slow address response cannot replace a later station choice',async()=>{
   await prev;
   assert.deepEqual(c.point,[41.2820342,69.2125834]);
 });
+
+test('editing restores the saved line before rendering and retains transfer stations', () => {
+  const c = fixture();
+  c.LOCATION_MODE_METRO = 'metro';
+  vm.runInContext(src.slice(src.indexOf('function loadStationsForLine('), src.indexOf('async function loadLocations(')) +
+    'function restore(listing){' + src.slice(src.indexOf('  const searchStations = Array.isArray(listing.'), src.indexOf('  if (isDemandSideType() && listing.search_area)')) + '}', c);
+  c.loadStationsForLine(1);
+  c.restore({search_subway_stations:[{id:25,line:2},{id:29,line:3}],location_id:1});
+  assert.equal(c.state.form.subwayLineId,2);
+  assert.ok(c.state.stations.some(st => st.name_ru === 'Ойбек'));
+  assert.deepEqual([...c.state.form.selectedStationIds],[25,29]);
+  c.restore({subway_station_id:29});
+  assert.equal(c.state.form.subwayLineId,3);
+  assert.ok(c.state.stations.some(st => st.name_ru === 'Мингурик'));
+});
