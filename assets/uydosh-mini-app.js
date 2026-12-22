@@ -288,7 +288,7 @@ function missingWelcomeFields(profile) {
 }
 
 // Temporary design preview. Set to false to restore server-gated onboarding.
-const PROFILE_ONBOARDING_PREVIEW = true;
+const PROFILE_ONBOARDING_PREVIEW = false;
 let welcomePreviewShown = false;
 
 async function showProfileOnboarding(userId, initial) {
@@ -298,7 +298,7 @@ async function showProfileOnboarding(userId, initial) {
     welcomePreviewShown = true;
     initial = {};
   }
-  if (!initial || (!preview && userId !== getSessionUserId()) || document.querySelector(".profile-welcome")) return;
+  if (!initial || (!preview && userId !== getSessionUserId()) || document.querySelector(".profile-welcome[open]")) return;
   const fields = missingWelcomeFields(initial);
   if (!fields.length) return;
   const dialog = document.createElement("dialog");
