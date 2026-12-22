@@ -223,8 +223,18 @@ function missingWelcomeFields(profile) {
     .filter(key => profile[key] == null);
 }
 
+// Temporary design preview. Set to false to restore server-gated onboarding.
+const PROFILE_ONBOARDING_PREVIEW = true;
+let welcomePreviewShown = false;
+
 async function showProfileOnboarding(userId, initial) {
-  if (!initial || userId !== getSessionUserId() || document.querySelector(".profile-welcome")) return;
+  const preview = PROFILE_ONBOARDING_PREVIEW && isMiniApp();
+  if (preview) {
+    if (welcomePreviewShown) return;
+    welcomePreviewShown = true;
+    initial = {};
+  }
+  if (!initial || (!preview && userId !== getSessionUserId()) || document.querySelector(".profile-welcome")) return;
   const fields = missingWelcomeFields(initial);
   if (!fields.length) return;
   const dialog = document.createElement("dialog");
@@ -261,18 +271,18 @@ async function showProfileOnboarding(userId, initial) {
     busy(true);
     try {
       const field = fields[index];
-      if (userId !== getSessionUserId()) return finish();
-      if (value != null) {
+      if (!preview && userId !== getSessionUserId()) return finish();
+      if (!preview && value != null) {
         await updateProfile(userId, { [field]: value });
         changed = true;
       }
       index++;
       // Telegram birth sync runs asynchronously on login.
-      if (fields[index] === "birth_year") {
+      if (!preview && fields[index] === "birth_year") {
         const fresh = await fetchProfile(userId, { fresh: true }).catch(() => null);
         if (fresh?.birth_year != null) index++;
       }
-      if (index >= fields.length || userId !== getSessionUserId()) return finish();
+      if (index >= fields.length || (!preview && userId !== getSessionUserId())) return finish();
       render();
     } catch {
       dialog.querySelector("[role=alert]").textContent = t("profile.errorSave");
@@ -366,7 +376,7 @@ async function showProfileOnboarding(userId, initial) {
   document.body.append(dialog);
   render();
   dialog.showModal();
-  dismissProfileNudge();
+  if (!preview) dismissProfileNudge();
   if (fields[0] === "birth_year") {
     busy(true);
     const fresh = await fetchProfile(userId, { fresh: true }).catch(() => null);
@@ -3129,6 +3139,9 @@ function showMiniAppSessionRevokedScreen(_reason, details = {}) {
 
 /** Call on mini-app pages after telegram-web-app.js is loaded. */
 function initTelegramMiniApp() {
+  if (PROFILE_ONBOARDING_PREVIEW && isMiniApp()) {
+    void showProfileOnboarding(null, {}).catch(() => console.warn("Profile preview unavailable"));
+  }
   if (isMiniApp()) bindMiniAppHapticFeedback();
   // Persist the bot-selected `?lang=` for the rest of this session so
   // in-app navigation (links without `?lang=`) keeps using it too.
