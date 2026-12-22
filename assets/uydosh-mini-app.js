@@ -283,8 +283,15 @@ function mountBirthYearWheel(options, labelId, initialYear, isBusy = () => false
 }
 
 function missingWelcomeFields(profile) {
-  return ["gender", "birth_year", "is_student", "employed", "tashkent_status"]
+  const fields = ["gender", "birth_year", "is_student", "employed", "tashkent_status"]
     .filter(key => profile[key] == null && !(key === "is_student" && profile.university_id != null));
+  if (needsOriginRegion(profile)) fields.push("region_id");
+  return fields;
+}
+
+function needsOriginRegion(profile) {
+  // Region 1 is Tashkent city. Tashkent Region is a separate option.
+  return profile.tashkent_status === "other_region" && !(Number(profile.region_id) > 1);
 }
 
 // Temporary design preview. Set to false to restore server-gated onboarding.
@@ -308,7 +315,7 @@ async function showProfileOnboarding(userId, initial) {
   const titles = {
     gender: "welcome.gender", birth_year: "profile.looking.birthYear",
     is_student: "profile.studentQuestion", employed: "welcome.employed",
-    tashkent_status: "profile.tashkent.question",
+    tashkent_status: "profile.tashkent.question", region_id: "welcome.region",
   };
   let index = 0;
   let saving = false;
@@ -340,6 +347,9 @@ async function showProfileOnboarding(userId, initial) {
         await updateProfile(userId, { [field]: value });
         changed = true;
       }
+      if (field === "tashkent_status" && needsOriginRegion({ ...initial, tashkent_status: value })) {
+        fields.push("region_id");
+      }
       index++;
       // Telegram birth sync runs asynchronously on login.
       if (!preview && fields[index] === "birth_year") {
@@ -347,10 +357,10 @@ async function showProfileOnboarding(userId, initial) {
         if (fresh?.birth_year != null) index++;
       }
       if (index >= fields.length || (!preview && userId !== getSessionUserId())) return finish();
+      busy(false);
       render();
     } catch {
       dialog.querySelector("[role=alert]").textContent = t("profile.errorSave");
-    } finally {
       busy(false);
     }
   }
@@ -389,6 +399,29 @@ async function showProfileOnboarding(userId, initial) {
         choice.className = value === 1 ? "welcome-male" : "welcome-female";
         choice.insertAdjacentHTML("afterbegin", `<svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${symbol}</svg>`);
       }
+    } else if (key === "region_id") {
+      const select = document.createElement("select");
+      select.setAttribute("aria-labelledby", "welcome-title");
+      select.add(new Option(t("profile.regionPlaceholder"), ""));
+      select.disabled = true;
+      options.append(select);
+      const next = button(t("welcome.next"), () => advance(Number(select.value)), "chevronRight");
+      next.disabled = true;
+      select.onchange = () => { next.disabled = !select.value; };
+      const lang = getLang();
+      fetchRegionsAll(lang).then(({ regions }) => {
+        if (!options.isConnected) return;
+        const choices = regions.filter(r => Number(r.id) > 1)
+          .map(r => new Option(localizedShort(r, lang), r.id))
+          .sort((a, b) => a.text.localeCompare(b.text, lang));
+        if (!choices.length) throw new Error("No regions");
+        select.append(...choices);
+        select.disabled = false;
+      }).catch(() => {
+        if (!options.isConnected) return;
+        options.replaceChildren();
+        button(t("welcome.retryRegions"), render);
+      });
     } else if (key === "tashkent_status") {
       for (const status of TASHKENT_STATUSES) {
         button(t("profile.tashkent." + status), () => advance(status));
@@ -877,6 +910,9 @@ function accountShortcutItemsHtml() {
     <a role="menuitem" href="${MINI_APP_PROFILE_PATH}" data-profile-menu-item>
       ${UyDosh.iconChrome("graduationCap")}<span data-i18n="profile.menuLabel"></span>
       <span class="account-menu-badge" data-profile-menu-badge hidden aria-hidden="true"></span>
+    </a>
+    <a role="menuitem" href="${MINI_APP_PROFILE_PATH}?settings=1">
+      ${UyDosh.iconChrome("globe")}<span data-i18n="profile.group.settings"></span>
     </a>
     <div class="account-menu-divider" role="separator"></div>
     <button type="button" class="account-menu-theme" role="menuitem" data-uydosh-theme-toggle>

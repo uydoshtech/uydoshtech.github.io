@@ -616,7 +616,6 @@ html.profile-embedded { height: 100%; overflow-y: auto; overscroll-behavior: con
 .university-dropdown-chevron svg { width: 20px; height: 20px; }
 
 #profile-tashkent { font-size: 16px; }
-#profile-tashkent-note { display: block; margin-top: 6px; color: var(--muted); }
 
 #birth-year-open { width: 100%; color: var(--fg); font-family: inherit; cursor: pointer; }
 #birth-year-open .profile-lang-lead { flex-shrink: 1; text-align: left; }
@@ -624,3 +623,80 @@ html.profile-embedded { height: 100%; overflow-y: auto; overscroll-behavior: con
 #birth-year-wheel { margin: 16px 0; }
 .birth-year-actions { display: flex; gap: 10px; }
 #birth-year-done { background: #80bdff; color: #081b32; }
+
+/* Compact grouped profile and account settings. */
+#form-root [hidden] { display: none !important; }
+.profile-section { margin: 18px 0; }
+.profile-section > h2 {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+  margin: 0 0 7px 12px;
+}
+.profile-card {
+  background: var(--card);
+  border: 1px solid var(--stroke);
+  border-radius: 18px;
+}
+.profile-card .field { margin: 0; gap: 4px; }
+.profile-card > :not(:first-child):not(:empty) { border-top: 1px solid var(--stroke); }
+.profile-card .profile-lang-row, .profile-card #birth-year-open {
+  min-height: 50px;
+  padding: 9px 12px;
+  width: 100%;
+  box-sizing: border-box;
+  border: 0;
+  border-radius: 14px;
+  background: transparent;
+  color: var(--fg);
+  font-size: 15px;
+  font-weight: 500;
+  gap: 9px;
+}
+.profile-card .profile-lang-lead { gap: 9px; flex-shrink: 1; }
+.profile-card .profile-lang-value {
+  color: var(--muted);
+  font-size: 14px;
+  text-align: right;
+  justify-content: flex-end;
+  max-width: 57%;
+  overflow-wrap: anywhere;
+}
+.profile-card .profile-lang-row > .icon:not(.profile-lang-chevron),
+.profile-card .profile-lang-lead > .icon {
+  width: 26px; height: 26px; flex: none;
+  display: inline-grid; place-items: center;
+  color: #fff; background: #3079cd; border-radius: 8px;
+}
+.profile-card .profile-lang-row .icon svg { width: 17px; height: 17px; }
+.profile-card .profile-lang-row [data-icon="cake"].icon { background: #cb537c; }
+.profile-card .profile-lang-row [data-icon="sparkles"].icon { background: #8661cf; }
+.profile-card .profile-lang-row [data-icon="mapPin"].icon { background: #14846c; }
+.profile-card .profile-lang-row [data-icon="house"].icon { background: #c37328; }
+.profile-card .profile-lang-row [data-icon="briefcase"].icon { background: #65738a; }
+.profile-card .profile-lang-row [data-icon="users"].icon { background: #6864c6; }
+.profile-card .profile-lang-wrap:focus-within, .profile-card label.profile-lang-row:focus-within { outline: 2px solid var(--brand2); border-radius: 14px; }
+.profile-card #name-input {
+  text-align: right; flex: 1; min-width: 0; width: auto; padding: 4px 0;
+  background: none; border: 0; color: var(--fg); font-size: 16px;
+}
+.profile-card .profile-switch {
+  appearance: none; -webkit-appearance: none;
+  flex: none; width: 46px; height: 28px;
+  margin: 0 0 0 auto; padding: 3px; box-sizing: border-box;
+  border: 0; border-radius: 20px; background: #80899580; cursor: pointer;
+}
+.profile-switch::before {
+  content: ""; display: block; background: white; width: 22px; height: 22px;
+  border-radius: 50%; box-shadow: 0 1px 3px #0004; transition: transform .16s;
+}
+.profile-card .profile-switch:checked { background: #23b964; }
+.profile-switch:checked::before { transform: translateX(18px); }
+.profile-card #university-field, .profile-card #employment-fields .field { padding: 10px 12px 12px; }
+.profile-card .field-label { font-size: 13px; color: var(--muted); }
+.profile-card #about-me-input { border: 0; background: transparent; min-height: 86px; padding: 12px 14px; }
+.profile-card #about-me-input:focus { outline: 2px solid var(--brand2); }
+.profile-card .profile-lang-chevron { color: var(--muted); }
+.profile-card .profile-lang-row > span:not(.icon) { min-width: 0; }
+.profile-card #profile-tashkent { font-size: 16px; }
+.profile-card #university-search { text-overflow: ellipsis; }

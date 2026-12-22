@@ -1,6 +1,3 @@
-// UyDosh Web — Telegram Mini App "Profile" page. Single-page form (not a
-// wizard): today it only asks "are you a student?" + university, built so
-// more self-profile fields can be appended the same way over time.
 // Depends on uydosh-core.js, uydosh-api.js, uydosh-i18n.js, uydosh-icons.js,
 // uydosh-mini-app.js. Load last.
 
@@ -40,8 +37,8 @@ const tabButtons = Array.from(document.querySelectorAll('[data-profile-tab]'));
 const tabBasicEl = document.getElementById('tab-basic');
 const tabLifestyleEl = document.getElementById('tab-lifestyle');
 
-const genderMaleBtn = document.getElementById('gender-male');
-const genderFemaleBtn = document.getElementById('gender-female');
+const genderSelect = document.getElementById('profile-gender');
+const settingsMode = new URLSearchParams(location.search).get('settings') === '1' && !viewUserIdFromUrl();
 const profileLangSelectEl = document.getElementById('profile-lang-select');
 const profileLangFlagEl = document.getElementById('profile-lang-flag');
 const profileLangNameEl = document.getElementById('profile-lang-name');
@@ -49,8 +46,8 @@ const profileRoleSelectEl = document.getElementById('profile-role-select');
 const profileRoleNameEl = document.getElementById('profile-role-name');
 const regionSelectEl = document.getElementById('profile-region-select');
 const regionNameEl = document.getElementById('profile-region-name');
-const studentYesBtn = document.getElementById('student-yes');
-const studentNoBtn = document.getElementById('student-no');
+const studentSwitch = document.getElementById('student-switch');
+const employmentSwitch = document.getElementById('employment-switch');
 const universityFieldEl = document.getElementById('university-field');
 const universitySearchEl = document.getElementById('university-search');
 const universityListEl = document.getElementById('university-list');
@@ -132,25 +129,9 @@ function renderTashkentStatus() {
     new Option(UyDosh.t(value ? 'profile.tashkent.' + value : 'profile.lifestyle.notSpecified'), value)
   ));
   tashkentSelect.value = state.tashkentStatus;
-}
-
-// Updating this optional answer doesn't require completing the rest of the form.
-async function saveTashkentStatus() {
-  const previous = state.tashkentStatus;
-  const note = document.getElementById('profile-tashkent-note');
-  state.tashkentStatus = tashkentSelect.value;
-  tashkentSelect.disabled = true;
-  note.textContent = UyDosh.t('profile.saving');
-  try {
-    await UyDosh.updateProfile(state.userId, { tashkent_status: state.tashkentStatus || null });
-    note.textContent = UyDosh.t('profile.saved');
-  } catch {
-    state.tashkentStatus = previous;
-    tashkentSelect.value = previous;
-    note.textContent = UyDosh.t('profile.errorSave');
-  } finally {
-    tashkentSelect.disabled = false;
-  }
+  document.getElementById('profile-tashkent-value').textContent = UyDosh.t(
+    tashkentSelect.value ? 'profile.group.status.' + tashkentSelect.value : 'profile.lifestyle.notSpecified'
+  );
 }
 
 const zodiacSelect = document.getElementById('profile-zodiac-select');
@@ -713,7 +694,7 @@ function renderLifestyleFields() {
         <div class="chips">${chips}</div>
       </div>`;
   };
-  employmentFieldsEl.innerHTML = LIFESTYLE_FIELDS.filter(isEmploymentField).map(renderField).join('');
+  employmentFieldsEl.innerHTML = LIFESTYLE_FIELDS.filter(field => field.key === 'profession').map(renderField).join('');
   lifestyleFieldsEl.innerHTML = LIFESTYLE_FIELDS.filter((field) => !isEmploymentField(field)).map(renderField).join('');
 }
 
@@ -735,13 +716,14 @@ function render() {
   renderBirthYear();
   const lang = UyDosh.getLang();
 
-  genderMaleBtn.setAttribute('aria-pressed', state.gender === 1 ? 'true' : 'false');
-  genderFemaleBtn.setAttribute('aria-pressed', state.gender === 2 ? 'true' : 'false');
-
+  genderSelect.replaceChildren(...['profile.lifestyle.notSpecified', 'profile.genderMale', 'profile.genderFemale']
+    .map((key, index) => new Option(UyDosh.t(key), index || '', false, false)));
+  genderSelect.options[0].disabled = state.gender != null;
+  genderSelect.value = state.gender || '';
+  document.getElementById('profile-gender-value').textContent = genderSelect.selectedOptions[0].text;
   renderRegionList();
-
-  studentYesBtn.setAttribute('aria-pressed', state.isStudent === true ? 'true' : 'false');
-  studentNoBtn.setAttribute('aria-pressed', state.isStudent === false ? 'true' : 'false');
+  studentSwitch.checked = state.isStudent === true;
+  employmentSwitch.checked = state.lifestyle.employed === true;
 
   const showUniversityField = state.isStudent === true;
   universityFieldEl.hidden = !showUniversityField;
@@ -922,19 +904,16 @@ function bindEvents() {
     showFormError('');
   });
 
-  genderMaleBtn.addEventListener('click', () => {
-    if (state.gender === 1) return;
-    state.gender = 1;
+  genderSelect.onchange = () => {
+    state.gender = Number(genderSelect.value) || null;
     showFormError('');
     render();
-  });
-
-  genderFemaleBtn.addEventListener('click', () => {
-    if (state.gender === 2) return;
-    state.gender = 2;
+  };
+  employmentSwitch.onchange = () => {
+    state.lifestyle.employed = employmentSwitch.checked;
     showFormError('');
-    render();
-  });
+    renderLifestyleFields();
+  };
 
   regionSelectEl?.addEventListener('change', () => {
     const raw = regionSelectEl.value;
@@ -1026,22 +1005,12 @@ function bindEvents() {
     renderRoleRow();
   });
 
-  studentYesBtn.addEventListener('click', () => {
-    if (state.isStudent === true) return;
-    state.isStudent = true;
-    showFormError('');
-    render();
-  });
-
-  studentNoBtn.addEventListener('click', () => {
-    if (state.isStudent === false) return;
-    state.isStudent = false;
-    state.selectedUniversityId = null;
+  studentSwitch.onchange = () => {
+    state.isStudent = studentSwitch.checked;
     state.searchQuery = '';
-    universitySearchEl.value = '';
     showFormError('');
     render();
-  });
+  };
 
   const openUniversities = () => {
     state.searchQuery = '';
@@ -1086,7 +1055,33 @@ function bindEvents() {
     selectUniversity(Number(btn.getAttribute('data-university-id')));
   });
 
-  saveBtn.addEventListener('click', onSave);
+  saveBtn.addEventListener('click', settingsMode ? saveSettings : onSave);
+}
+
+async function saveSettings() {
+  if (state.saving) return;
+  state.saving = true;
+  showFormError('');
+  render();
+  const staff = STAFF_ROLES.has(state.serverRole);
+  const role = roleToSave(state.serverRole, state.selectedRole);
+  try {
+    await UyDosh.updateProfile(state.userId, {
+      preferred_language: state.preferredLanguage,
+      ...(!staff ? { role } : {}),
+    });
+    if (!staff) {
+      state.serverRole = role;
+      UyDosh.setSessionUserRole?.(role);
+    }
+    UyDosh.haptic.success();
+    showFormSuccess(UyDosh.t('profile.saved'));
+  } catch {
+    showFormError(UyDosh.t('profile.errorSave'));
+  } finally {
+    state.saving = false;
+    render();
+  }
 }
 
 async function onSave() {
@@ -1110,11 +1105,8 @@ async function onSave() {
   }
 
 
-  if (state.isStudent === null) {
-    showFormError(UyDosh.t('profile.errorStudentRequired'));
-    return;
-  }
-  if (state.isStudent === true && !state.selectedUniversityId) {
+  if (state.isStudent && state.searchQuery.trim() && !state.selectedUniversityId) {
+    setActiveTab(TAB_BASIC);
     showFormError(UyDosh.t('profile.universityNotSelected'));
     return;
   }
@@ -1153,11 +1145,10 @@ async function onSave() {
   render();
 
   const body = {
-    is_student: state.isStudent,
-    ...(state.isStudent
-      ? { university_id: state.selectedUniversityId }
-      // `0` (not null/undefined) is what actually clears university_id server-side.
-      : { university_id: 0 }),
+    ...(state.isStudent != null ? { is_student: state.isStudent } : {}),
+    ...(state.isStudent === false ? { university_id: 0 }
+      : state.selectedUniversityId ? { university_id: state.selectedUniversityId } : {}),
+    tashkent_status: state.tashkentStatus || null,
     // Gender/region are optional and have no "not specified" chip — only
     // send them once the user (or existing data) has actually picked one,
     // so an untouched field never overwrites a value set elsewhere (e.g.
@@ -1166,10 +1157,6 @@ async function onSave() {
     ...(state.selectedRegionId != null ? { region_id: state.selectedRegionId } : {}),
     about_me: state.aboutMe.trim(),
     name,
-    preferred_language: normalizeProfileLang(state.preferredLanguage),
-    ...(!STAFF_ROLES.has(state.serverRole)
-      ? { role: roleToSave(state.serverRole, state.selectedRole) }
-      : {}),
     ...state.lifestyle,
     profession: state.lifestyle.employed === true ? state.lifestyle.profession : null,
     birth_year: birthYear,
@@ -1186,15 +1173,6 @@ async function onSave() {
 
   try {
     await UyDosh.updateProfile(state.userId, body);
-    if (!STAFF_ROLES.has(state.serverRole)) {
-      const saved = roleToSave(state.serverRole, state.selectedRole);
-      state.serverRole = saved;
-      state.selectedRole = visibleProfileRole(saved);
-      UyDosh.setSessionUserRole?.(saved);
-    }
-    // Either answer ("student" + university, or "not a student") counts as
-    // having engaged with the prompt — don't keep nudging on the feed, and
-    // the account menu's "profile not populated" dot no longer applies.
     UyDosh.dismissProfileNudge?.();
     UyDosh.hideProfileMenuBadge?.();
     UyDosh.haptic.success();
@@ -1523,7 +1501,7 @@ async function boot() {
   if (nameInputEl) nameInputEl.value = state.displayName;
   state.tashkentStatus = TASHKENT_STATUSES.includes(state.profile?.tashkent_status)
     ? state.profile.tashkent_status : '';
-  tashkentSelect.addEventListener('change', saveTashkentStatus);
+  tashkentSelect.onchange = () => { state.tashkentStatus = tashkentSelect.value; renderTashkentStatus(); };
   state.zodiac = zodiacSigns.includes(state.profile?.zodiac_sign) ? state.profile.zodiac_sign : '';
   zodiacSelect?.addEventListener('change', () => {
     state.zodiac = zodiacSelect.value;
@@ -1536,6 +1514,9 @@ async function boot() {
   if (budgetMaxInputEl) budgetMaxInputEl.value = intOrEmpty(state.profile?.budget_max ?? 150);
 
   loadingEl.hidden = true;
+  formRootEl.querySelector('.view-tabs').hidden = settingsMode;
+  tabBasicEl.hidden = settingsMode;
+  document.getElementById('profile-settings').hidden = !settingsMode;
   formRootEl.hidden = false;
   footerEl.hidden = false;
   bindEvents();

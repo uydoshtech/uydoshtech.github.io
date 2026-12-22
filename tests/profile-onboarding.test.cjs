@@ -12,6 +12,13 @@ test('ask only for missing profile answers, preserving a negative employment ans
   for (const is_student of [true, false]) {
     assert.ok(!missing({is_student}).includes('is_student'));
   }
+  const needsRegion = profile => missing(profile).includes('region_id');
+  assert.equal(needsRegion({tashkent_status:'other_region'}), true);
+  assert.equal(needsRegion({tashkent_status:'other_region',region_id:1}), true);
+  assert.equal(needsRegion({tashkent_status:'other_region',region_id:12}), false);
+  for (const status of ['local','relocated','planning',null]) {
+    assert.equal(needsRegion({tashkent_status:status}), false);
+  }
   assert.deepEqual(missing({}), ['gender','birth_year','is_student','employed','tashkent_status']);
   assert.deepEqual(missing({gender:2,birth_year:2001,employed:false}), ['is_student','tashkent_status']);
   assert.deepEqual(missing({gender:1,birth_year:1999,employed:false,university_id:24}), ['tashkent_status']);
