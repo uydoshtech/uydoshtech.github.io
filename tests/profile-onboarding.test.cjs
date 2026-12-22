@@ -9,9 +9,10 @@ test('ask only for missing profile answers, preserving a negative employment ans
   const ctx = vm.createContext({});
   vm.runInContext(mini.slice(mini.indexOf('function missingWelcomeFields'),mini.indexOf('async function showProfileOnboarding')),ctx);
   const missing = profile => [...ctx.missingWelcomeFields(profile)];
-  assert.deepEqual(missing({}), ['gender','birth_year','university_id','employed']);
-  assert.deepEqual(missing({gender:2,birth_year:2001,employed:false}), ['university_id']);
-  assert.deepEqual(missing({gender:1,birth_year:1999,employed:false,university_id:24}), []);
+  assert.deepEqual(missing({}), ['gender','birth_year','university_id','employed','tashkent_status']);
+  assert.deepEqual(missing({gender:2,birth_year:2001,employed:false}), ['university_id','tashkent_status']);
+  assert.deepEqual(missing({gender:1,birth_year:1999,employed:false,university_id:24}), ['tashkent_status']);
+  assert.deepEqual(missing({gender:1,birth_year:1999,employed:false,university_id:24,tashkent_status:'planning'}), []);
 });
 
 test('only a new profile opens the wizard, after the session is established', async () => {

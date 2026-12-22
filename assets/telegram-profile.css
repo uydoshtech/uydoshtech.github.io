@@ -108,6 +108,7 @@
   border-color: #f48fb1;
   background: color-mix(in srgb, #f48fb1 16%, transparent);
 }
+#profile-tashkent,
 input[type="text"],
 textarea {
   width: 100%;
@@ -613,3 +614,6 @@ html.profile-embedded { height: 100%; overflow-y: auto; overscroll-behavior: con
 #university-search[readonly] { cursor: pointer; padding-right: 42px; caret-color: transparent; }
 .university-dropdown-chevron { position: absolute; right: 12px; top: 12px; display: inline-flex; pointer-events: none; }
 .university-dropdown-chevron svg { width: 20px; height: 20px; }
+
+#profile-tashkent { font-size: 16px; }
+#profile-tashkent-note { display: block; margin-top: 6px; color: var(--muted); }

@@ -125,6 +125,34 @@ function roleToSave(serverRole, selected) {
   return selected === 'landlord' ? 'landlord' : 'tenant';
 }
 
+const tashkentSelect = document.getElementById('profile-tashkent');
+
+function renderTashkentStatus() {
+  tashkentSelect.replaceChildren(...['', ...TASHKENT_STATUSES].map(value =>
+    new Option(UyDosh.t(value ? 'profile.tashkent.' + value : 'profile.lifestyle.notSpecified'), value)
+  ));
+  tashkentSelect.value = state.tashkentStatus;
+}
+
+// Updating this optional answer doesn't require completing the rest of the form.
+async function saveTashkentStatus() {
+  const previous = state.tashkentStatus;
+  const note = document.getElementById('profile-tashkent-note');
+  state.tashkentStatus = tashkentSelect.value;
+  tashkentSelect.disabled = true;
+  note.textContent = UyDosh.t('profile.saving');
+  try {
+    await UyDosh.updateProfile(state.userId, { tashkent_status: state.tashkentStatus || null });
+    note.textContent = UyDosh.t('profile.saved');
+  } catch {
+    state.tashkentStatus = previous;
+    tashkentSelect.value = previous;
+    note.textContent = UyDosh.t('profile.errorSave');
+  } finally {
+    tashkentSelect.disabled = false;
+  }
+}
+
 const zodiacSelect = document.getElementById('profile-zodiac-select');
 const zodiacSigns = ['aries', 'taurus', 'gemini', 'cancer', 'leo', 'virgo', 'libra', 'scorpio', 'sagittarius', 'capricorn', 'aquarius', 'pisces'];
 
@@ -336,6 +364,7 @@ const state = {
   aboutMe: '',
   preferredLanguage: 'ru',
   serverRole: 'tenant',
+  tashkentStatus: '',
   zodiac: '',
   selectedRole: 'tenant',
   universities: [],
@@ -745,6 +774,7 @@ function render() {
 
   renderLanguageRow();
   renderRoleRow();
+  renderTashkentStatus();
   renderZodiacRow();
 
   saveBtn.disabled = state.saving;
@@ -1469,6 +1499,9 @@ async function boot() {
 
   aboutMeInputEl.value = state.aboutMe;
   if (nameInputEl) nameInputEl.value = state.displayName;
+  state.tashkentStatus = TASHKENT_STATUSES.includes(state.profile?.tashkent_status)
+    ? state.profile.tashkent_status : '';
+  tashkentSelect.addEventListener('change', saveTashkentStatus);
   state.zodiac = zodiacSigns.includes(state.profile?.zodiac_sign) ? state.profile.zodiac_sign : '';
   zodiacSelect?.addEventListener('change', () => {
     state.zodiac = zodiacSelect.value;

@@ -216,8 +216,10 @@ if (typeof document !== "undefined") {
 
 // The auth response marks only the request that created the profile.
 // Don't block feed loading or persist any answers outside the profile.
+const TASHKENT_STATUSES = ["local", "other_region", "relocated", "planning"];
+
 function missingWelcomeFields(profile) {
-  return ["gender", "birth_year", "university_id", "employed"]
+  return ["gender", "birth_year", "university_id", "employed", "tashkent_status"]
     .filter(key => profile[key] == null);
 }
 
@@ -232,6 +234,7 @@ async function showProfileOnboarding(userId, initial) {
   const titles = {
     gender: "welcome.gender", birth_year: "profile.looking.birthYear",
     university_id: "profile.studentQuestion", employed: "welcome.employed",
+    tashkent_status: "profile.tashkent.question",
   };
   let index = 0;
   let saving = false;
@@ -309,6 +312,10 @@ async function showProfileOnboarding(userId, initial) {
     } else if (key === "gender") {
       button(t("profile.genderMale"), () => advance(1));
       button(t("profile.genderFemale"), () => advance(2));
+    } else if (key === "tashkent_status") {
+      for (const status of TASHKENT_STATUSES) {
+        button(t("profile.tashkent." + status), () => advance(status));
+      }
     } else {
       button(t("profile.studentYes"), () => key === "university_id" ? chooseUniversity() : advance(true));
       button(t("profile.studentNo"), () => advance(key === "employed" ? false : undefined));
