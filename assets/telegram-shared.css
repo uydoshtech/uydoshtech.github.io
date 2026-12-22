@@ -801,3 +801,53 @@ dialog.profile-welcome {
 .profile-welcome .welcome-list { max-height: 28dvh; overflow-y: auto; overscroll-behavior: contain; }
 .profile-welcome .welcome-list button { text-align: left; font-size: 14px; }
 .profile-welcome [role=alert]:not(:empty) { margin-top: 12px; color: var(--fg); }
+
+.profile-welcome .welcome-year-frame {
+  --year-row: 40px;
+  position: relative;
+  margin-bottom: 6px;
+  border-radius: 14px;
+  background: var(--card);
+}
+.profile-welcome .welcome-year-frame::before {
+  content: "";
+  position: absolute;
+  inset: 50% 6px auto;
+  transform: translateY(-50%);
+  height: var(--year-row);
+  border-radius: 10px;
+  background: #60a5fa26;
+  border: 1px solid #60a5fa55;
+  pointer-events: none;
+}
+.profile-welcome .welcome-year-wheel {
+  position: relative;
+  height: calc(5 * var(--year-row));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scroll-snap-type: y mandatory;
+  scrollbar-width: none;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-mask-image: linear-gradient(transparent, black 35%, black 65%, transparent);
+  mask-image: linear-gradient(transparent, black 35%, black 65%, transparent);
+}
+.welcome-year-wheel::-webkit-scrollbar { display: none; }
+.welcome-year-wheel::before, .welcome-year-wheel::after {
+  content: "";
+  display: block;
+  height: calc(2 * var(--year-row));
+}
+.welcome-year-wheel [data-year] {
+  scroll-snap-align: center;
+  height: var(--year-row);
+  line-height: var(--year-row);
+  font-size: 19px;
+  color: var(--muted);
+  cursor: pointer;
+}
+.welcome-year-wheel .is-current { font-size: 24px; font-weight: 700; color: var(--fg); }
+.welcome-year-frame:focus-within { outline: 2px solid var(--brand2); }
+.profile-welcome[aria-busy="true"] .welcome-year-wheel { overflow: hidden; pointer-events: none; }
