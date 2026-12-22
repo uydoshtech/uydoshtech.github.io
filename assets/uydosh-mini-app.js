@@ -293,13 +293,12 @@ async function showProfileOnboarding(userId, initial) {
   function render() {
     const key = fields[index];
     dialog.innerHTML = `
-      <div class="welcome-meta"><span>UyDosh</span><span>${index + 1} / ${fields.length}</span></div>
+      <div class="welcome-meta"><span>UyDosh · ${index + 1} / ${fields.length}</span><button type="button" class="welcome-skip">${tr("welcome.skip")}</button></div>
       <progress max="${fields.length}" value="${index + 1}"></progress>
       <h2 id="welcome-title" tabindex="-1">${tr(titles[key])}</h2>
       <p>${tr("welcome.hint")}</p>
       <div class="welcome-options"></div>
-      <div role="alert"></div>
-      <button type="button" class="welcome-skip">${tr("welcome.skip")}</button>`;
+      <div role="alert"></div>`;
     const options = dialog.querySelector(".welcome-options");
     const button = (label, action, target = options) => {
       const btn = document.createElement("button");
@@ -320,8 +319,14 @@ async function showProfileOnboarding(userId, initial) {
       next.hidden = true;
       select.onchange = () => { next.hidden = !select.value; };
     } else if (key === "gender") {
-      button(t("profile.genderMale"), () => advance(1));
-      button(t("profile.genderFemale"), () => advance(2));
+      for (const [value, label, symbol] of [
+        [1, "profile.genderMale", '<circle cx="9" cy="15" r="6"/><path d="M13.3 10.7 21 3m-7 0h7v7"/>'],
+        [2, "profile.genderFemale", '<circle cx="12" cy="8.5" r="6"/><path d="M12 14.5V22m-4-3.5h8"/>'],
+      ]) {
+        const choice = button(t(label), () => advance(value));
+        choice.className = value === 1 ? "welcome-male" : "welcome-female";
+        choice.insertAdjacentHTML("afterbegin", `<svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${symbol}</svg>`);
+      }
     } else if (key === "tashkent_status") {
       for (const status of TASHKENT_STATUSES) {
         button(t("profile.tashkent." + status), () => advance(status));

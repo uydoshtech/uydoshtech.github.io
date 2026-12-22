@@ -719,6 +719,7 @@ dialog.profile-welcome {
 }
 .profile-welcome::backdrop { background: rgba(2, 10, 20, .76); }
 .profile-welcome .welcome-meta {
+  align-items: center;
   display: flex;
   justify-content: space-between;
   font-size: 14px;
@@ -756,7 +757,33 @@ dialog.profile-welcome {
 .profile-welcome button { cursor: pointer; font-weight: 600; }
 .profile-welcome button:active { border-color: #60a5fa; background: #60a5fa33; }
 .profile-welcome button:disabled { opacity: .6; }
-.profile-welcome .welcome-skip { color: var(--muted); border: none; background: transparent; margin-top: 8px; }
+.profile-welcome .welcome-skip {
+  width: auto;
+  min-height: 44px;
+  margin: -10px -8px -10px 0;
+  padding: 0 8px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--muted);
+  border: none;
+  background: transparent;
+}
+.profile-welcome .welcome-male { --choice-color: #80bdff; }
+.profile-welcome .welcome-female { --choice-color: #ffa4cd; }
+.profile-welcome :is(.welcome-male, .welcome-female) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  background: var(--choice-color);
+  color: #081b32;
+  font-weight: 700;
+  border: none;
+}
+.profile-welcome :is(.welcome-male, .welcome-female):active {
+  background: var(--choice-color);
+  filter: brightness(.9);
+}
 .profile-welcome .welcome-list { max-height: 28dvh; overflow-y: auto; overscroll-behavior: contain; }
 .profile-welcome .welcome-list button { text-align: left; font-size: 14px; }
 .profile-welcome [role=alert]:not(:empty) { margin-top: 12px; color: var(--fg); }
