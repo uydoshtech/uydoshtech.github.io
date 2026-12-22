@@ -943,6 +943,8 @@ I18N.en = {
     'profile.looking.subtitle': 'Used to better match you with roommates',
     'profile.looking.roommateGender': 'Preferred roommate gender',
     'profile.looking.anyGender': 'Any',
+    'profile.yearDone': 'Done',
+    'profile.yearClear': 'Clear',
     'profile.looking.birthYear': 'Your year of birth',
     'profile.zodiac': 'Zodiac sign',
     'profile.zodiac.aries': 'Aries',

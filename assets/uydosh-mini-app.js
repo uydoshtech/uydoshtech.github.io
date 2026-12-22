@@ -218,6 +218,70 @@ if (typeof document !== "undefined") {
 // Don't block feed loading or persist any answers outside the profile.
 const TASHKENT_STATUSES = ["local", "other_region", "relocated", "planning"];
 
+function mountBirthYearWheel(options, labelId, initialYear, isBusy = () => false) {
+  const latest = new Date().getFullYear() - 16;
+  const frame = document.createElement("div");
+  frame.className = "welcome-year-frame";
+  const wheel = document.createElement("div");
+  wheel.className = "welcome-year-wheel";
+  wheel.tabIndex = 0;
+  wheel.setAttribute("role", "spinbutton");
+  wheel.setAttribute("aria-labelledby", labelId);
+  wheel.setAttribute("aria-valuemin", "1900");
+  wheel.setAttribute("aria-valuemax", latest);
+  for (let year = latest; year >= 1900; year--) {
+    const row = document.createElement("div");
+    row.textContent = year;
+    row.dataset.year = year;
+    row.setAttribute("aria-hidden", "true");
+    wheel.append(row);
+  }
+  frame.append(wheel);
+  options.append(frame);
+  let selected = initialYear >= 1900 && initialYear <= latest ? Number(initialYear) : latest - 4;
+  const height = () => wheel.firstElementChild.offsetHeight;
+  const clamp = year => Math.max(1900, Math.min(latest, year));
+  function highlight(year) {
+    wheel.children[latest - selected].classList.remove("is-current");
+    selected = year;
+    wheel.children[latest - year].classList.add("is-current");
+    wheel.setAttribute("aria-valuenow", year);
+  }
+  function syncYear() {
+    if (!height() || isBusy()) return;
+    const year = clamp(latest - Math.round(wheel.scrollTop / height()));
+    if (year === selected) return;
+    highlight(year);
+    UyDosh.haptic?.selection?.();
+  }
+  function moveTo(year) {
+    if (isBusy()) return;
+    wheel.scrollTop = (latest - clamp(year)) * height();
+    syncYear();
+  }
+  highlight(selected);
+  // The first step can render before showModal(), when rows have no height.
+  if (height()) wheel.scrollTop = (latest - selected) * height();
+  else requestAnimationFrame(() => { if (wheel.isConnected) moveTo(selected); });
+  wheel.addEventListener("scroll", syncYear, { passive: true });
+  wheel.onclick = event => {
+    const row = event.target.closest("[data-year]");
+    if (row) moveTo(Number(row.dataset.year));
+  };
+  wheel.onkeydown = event => {
+    const targets = { ArrowUp: selected + 1, ArrowDown: selected - 1,
+      PageUp: selected + 10, PageDown: selected - 10, Home: latest, End: 1900 };
+    if (!Object.hasOwn(targets, event.key)) return;
+    event.preventDefault();
+    moveTo(targets[event.key]);
+  };
+  return () => {
+    syncYear();
+    moveTo(selected);
+    return selected;
+  };
+}
+
 function missingWelcomeFields(profile) {
   return ["gender", "birth_year", "is_student", "employed", "tashkent_status"]
     .filter(key => profile[key] == null && !(key === "is_student" && profile.university_id != null));
@@ -314,67 +378,8 @@ async function showProfileOnboarding(userId, initial) {
     };
     dialog.querySelector(".welcome-skip").onclick = () => advance();
     if (key === "birth_year") {
-      const latest = new Date().getFullYear() - 16;
-      const frame = document.createElement("div");
-      frame.className = "welcome-year-frame";
-      const wheel = document.createElement("div");
-      wheel.className = "welcome-year-wheel";
-      wheel.tabIndex = 0;
-      wheel.setAttribute("role", "spinbutton");
-      wheel.setAttribute("aria-labelledby", "welcome-title");
-      wheel.setAttribute("aria-valuemin", "1900");
-      wheel.setAttribute("aria-valuemax", latest);
-      for (let year = latest; year >= 1900; year--) {
-        const row = document.createElement("div");
-        row.textContent = year;
-        row.dataset.year = year;
-        row.setAttribute("aria-hidden", "true");
-        wheel.append(row);
-      }
-      frame.append(wheel);
-      options.append(frame);
-      let selected = latest - 4;
-      const height = () => wheel.firstElementChild.offsetHeight;
-      const clamp = year => Math.max(1900, Math.min(latest, year));
-      function highlight(year) {
-        wheel.children[latest - selected].classList.remove("is-current");
-        selected = year;
-        wheel.children[latest - year].classList.add("is-current");
-        wheel.setAttribute("aria-valuenow", year);
-      }
-      function syncYear() {
-        if (!height() || saving) return;
-        const year = clamp(latest - Math.round(wheel.scrollTop / height()));
-        if (year === selected) return;
-        highlight(year);
-        UyDosh.haptic?.selection?.();
-      }
-      function moveTo(year) {
-        if (saving) return;
-        wheel.scrollTop = (latest - clamp(year)) * height();
-        syncYear();
-      }
-      highlight(selected);
-      // The first step can render before showModal(), when rows have no height.
-      if (dialog.open) moveTo(selected);
-      else requestAnimationFrame(() => { if (wheel.isConnected) moveTo(selected); });
-      wheel.addEventListener("scroll", syncYear, { passive: true });
-      wheel.onclick = event => {
-        const row = event.target.closest("[data-year]");
-        if (row) moveTo(Number(row.dataset.year));
-      };
-      wheel.onkeydown = event => {
-        const targets = { ArrowUp: selected + 1, ArrowDown: selected - 1,
-          PageUp: selected + 10, PageDown: selected - 10, Home: latest, End: 1900 };
-        if (!Object.hasOwn(targets, event.key)) return;
-        event.preventDefault();
-        moveTo(targets[event.key]);
-      };
-      button(t("welcome.next"), () => {
-        syncYear();
-        moveTo(selected);
-        advance(selected);
-      }, "chevronRight");
+      const readYear = mountBirthYearWheel(options, "welcome-title", null, () => saving);
+      button(t("welcome.next"), () => advance(readYear()), "chevronRight");
     } else if (key === "gender") {
       for (const [value, label, symbol] of [
         [1, "profile.genderMale", '<circle cx="9" cy="15" r="6"/><path d="M13.3 10.7 21 3m-7 0h7v7"/>'],
@@ -3329,6 +3334,7 @@ Object.assign(window.UyDosh, {
   createPageUrl,
   bindMiniAppInternalNav,
   initTelegramMiniApp,
+  mountBirthYearWheel,
   bindMiniAppHapticFeedback,
   redirectFromMiniAppStartParam,
   mountMiniAppHeader,

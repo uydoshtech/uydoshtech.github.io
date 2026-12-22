@@ -944,6 +944,8 @@ I18N.uz = {
     'profile.looking.subtitle': 'Sizni hamxonalar bilan yaxşiroq moslaştirişga yordam beradi',
     'profile.looking.roommateGender': 'Hamxona jinsi (afzal)',
     'profile.looking.anyGender': 'Farqi yöq',
+    'profile.yearDone': 'Tayyor',
+    'profile.yearClear': 'Tozalash',
     'profile.looking.birthYear': 'Tuğilgan yilingiz',
     'profile.zodiac': 'Burj',
     'profile.zodiac.aries': 'Hamal',

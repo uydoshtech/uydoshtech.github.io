@@ -60,6 +60,26 @@
           </div>
 
           <div class="field">
+            <input type="hidden" id="birth-year-input" />
+            <button type="button" class="profile-lang-row" id="birth-year-open" aria-haspopup="dialog">
+              <span class="profile-lang-lead"><span data-icon="cake" class="icon"></span><span data-i18n="profile.looking.birthYear"></span></span>
+              <span class="profile-lang-value" id="birth-year-value"></span>
+              <span class="icon profile-lang-chevron" data-icon="chevronDown"></span>
+            </button>
+            <dialog class="profile-welcome" id="birth-year-dialog" aria-labelledby="birth-year-title">
+              <div class="welcome-meta">
+                <h2 id="birth-year-title" data-i18n="profile.looking.birthYear"></h2>
+                <button type="button" class="welcome-skip" id="birth-year-cancel" data-i18n="discovery.rating.close" data-i18n-attr="aria-label">×</button>
+              </div>
+              <div id="birth-year-wheel"></div>
+              <div class="birth-year-actions">
+                <button type="button" id="birth-year-clear" data-i18n="profile.yearClear"></button>
+                <button type="button" id="birth-year-done" data-i18n="profile.yearDone"></button>
+              </div>
+            </dialog>
+          </div>
+
+          <div class="field">
             <div class="profile-lang-wrap">
               <div class="profile-lang-row" aria-hidden="true">
                 <span class="profile-lang-lead">
@@ -193,20 +213,6 @@
             <div class="field">
               <div class="field-label" data-i18n="profile.looking.roommateGender"></div>
               <div class="chips" id="looking-gender-chips"></div>
-            </div>
-
-            <div class="field">
-              <div class="field-label" data-i18n="profile.looking.birthYear"></div>
-              <input
-                type="number"
-                id="birth-year-input"
-                inputmode="numeric"
-                min="1900"
-                max="2100"
-                step="1"
-                data-i18n="profile.looking.birthYearHint"
-                data-i18n-attr="placeholder"
-              />
             </div>
 
             <div class="field">

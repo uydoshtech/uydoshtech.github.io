@@ -945,6 +945,8 @@ I18N.ru = {
     'profile.looking.subtitle': 'Поможет точнее подобрать соседей',
     'profile.looking.roommateGender': 'Желаемый пол соседа',
     'profile.looking.anyGender': 'Любой',
+    'profile.yearDone': 'Готово',
+    'profile.yearClear': 'Очистить',
     'profile.looking.birthYear': 'Ваш год рождения',
     'profile.zodiac': 'Знак зодиака',
     'profile.zodiac.aries': 'Овен',

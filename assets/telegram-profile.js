@@ -727,7 +727,12 @@ function setActiveTab(tab) {
   tabLifestyleEl.hidden = tab !== TAB_LIFESTYLE;
 }
 
+function renderBirthYear() {
+  document.getElementById('birth-year-value').textContent = birthYearInputEl.value || UyDosh.t('welcome.year');
+}
+
 function render() {
+  renderBirthYear();
   const lang = UyDosh.getLang();
 
   genderMaleBtn.setAttribute('aria-pressed', state.gender === 1 ? 'true' : 'false');
@@ -783,6 +788,22 @@ function render() {
 }
 
 function bindEvents() {
+  const yearDialog = document.getElementById('birth-year-dialog');
+  const yearWheel = document.getElementById('birth-year-wheel');
+  function setYear(value) {
+    birthYearInputEl.value = value;
+    renderBirthYear();
+    yearDialog.close();
+  }
+  document.getElementById('birth-year-open').onclick = () => {
+    yearWheel.replaceChildren();
+    yearDialog.showModal();
+    const readYear = UyDosh.mountBirthYearWheel(yearWheel, 'birth-year-title', birthYearInputEl.value);
+    document.getElementById('birth-year-done').onclick = () => setYear(readYear());
+    yearWheel.firstElementChild.querySelector('[role=spinbutton]').focus();
+  };
+  document.getElementById('birth-year-clear').onclick = () => setYear('');
+  document.getElementById('birth-year-cancel').onclick = () => yearDialog.close();
   document.querySelectorAll('[data-number-target]').forEach(button => {
     button.addEventListener('click', () => {
       const input = document.getElementById(button.dataset.numberTarget);
@@ -1341,6 +1362,7 @@ function renderReadOnlyProfile() {
       label: UyDosh.t('profile.gender', lang),
       value: genderValue,
     }),
+    viewRowHtml({ icon: 'cake', label: UyDosh.t('profile.looking.birthYear', lang), value: profile.birth_year ? String(profile.birth_year) : '' }),
     viewRowHtml({
       icon: 'mapPin',
       iconClass: 'is-pin',
@@ -1376,7 +1398,6 @@ function renderReadOnlyProfile() {
 
   const lookingRows = [
     viewRowHtml({ icon: 'person', label: UyDosh.t('profile.looking.roommateGender', lang), value: roommateGenderLabel }),
-    viewRowHtml({ icon: 'cake', label: UyDosh.t('profile.looking.birthYear', lang), value: profile.birth_year ? String(profile.birth_year) : '' }),
     viewRowHtml({ icon: 'cake', label: UyDosh.t('profile.looking.ageRange', lang), value: ageRange }),
     viewRowHtml({ icon: 'wallet', label: UyDosh.t('profile.looking.budgetRange', lang), value: budgetRange }),
     viewRowHtml({ icon: 'wallet', label: UyDosh.t('profile.looking.budgetOverlap', lang), value: overlapLabel }),
