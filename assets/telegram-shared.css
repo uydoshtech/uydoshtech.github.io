@@ -768,6 +768,20 @@ dialog.profile-welcome {
   border: none;
   background: transparent;
 }
+.profile-welcome .welcome-icon-choice:not([hidden]) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+}
+.profile-welcome .welcome-icon-choice svg {
+  width: 22px;
+  height: 22px;
+  flex: none;
+  color: var(--brand2);
+}
+.profile-welcome .welcome-list .welcome-icon-choice:not([hidden]) { justify-content: flex-start; }
+.profile-welcome .welcome-list .welcome-icon-choice svg { width: 18px; height: 18px; }
 .profile-welcome .welcome-male { --choice-color: #80bdff; }
 .profile-welcome .welcome-female { --choice-color: #ffa4cd; }
 .profile-welcome :is(.welcome-male, .welcome-female) {

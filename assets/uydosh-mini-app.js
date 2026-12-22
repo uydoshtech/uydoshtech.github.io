@@ -300,12 +300,16 @@ async function showProfileOnboarding(userId, initial) {
       <div class="welcome-options"></div>
       <div role="alert"></div>`;
     const options = dialog.querySelector(".welcome-options");
-    const button = (label, action, target = options) => {
+    const button = (label, action, icon = "") => {
       const btn = document.createElement("button");
       btn.type = "button";
       btn.textContent = label;
       btn.onclick = action;
-      target.append(btn);
+      if (icon) {
+        btn.className = "welcome-icon-choice";
+        btn.insertAdjacentHTML(icon === "chevronRight" ? "beforeend" : "afterbegin", UyDosh.iconChrome(icon));
+      }
+      options.append(btn);
       return btn;
     };
     dialog.querySelector(".welcome-skip").onclick = () => advance();
@@ -313,9 +317,10 @@ async function showProfileOnboarding(userId, initial) {
       const select = document.createElement("select");
       select.setAttribute("aria-labelledby", "welcome-title");
       select.add(new Option(t("welcome.year"), ""));
-      for (let year = new Date().getFullYear(); year >= 1900; year--) select.add(new Option(year, year));
+      const latestBirthYear = new Date().getFullYear() - 16;
+      for (let year = latestBirthYear; year >= 1900; year--) select.add(new Option(year, year));
       options.append(select);
-      const next = button(t("welcome.next"), () => { if (select.value) advance(Number(select.value)); });
+      const next = button(t("welcome.next"), () => { if (select.value) advance(Number(select.value)); }, "chevronRight");
       next.hidden = true;
       select.onchange = () => { next.hidden = !select.value; };
     } else if (key === "gender") {
@@ -332,8 +337,9 @@ async function showProfileOnboarding(userId, initial) {
         button(t("profile.tashkent." + status), () => advance(status));
       }
     } else {
-      button(t("profile.studentYes"), () => key === "university_id" ? chooseUniversity() : advance(true));
-      button(t("profile.studentNo"), () => advance(key === "employed" ? false : undefined));
+      button(t("profile.studentYes"), () => key === "university_id" ? chooseUniversity() : advance(true),
+        key === "university_id" ? "graduationCap" : "briefcase");
+      button(t("profile.studentNo"), () => advance(key === "employed" ? false : undefined), "xCircle");
     }
     dialog.querySelector("h2").focus();
   }
@@ -365,6 +371,8 @@ async function showProfileOnboarding(userId, initial) {
           const btn = document.createElement("button");
           btn.type = "button";
           btn.textContent = u.name;
+          btn.className = "welcome-icon-choice";
+          btn.insertAdjacentHTML("afterbegin", UyDosh.iconChrome("graduationCap"));
           btn.onclick = () => advance(u.id);
           list.append(btn);
         }
