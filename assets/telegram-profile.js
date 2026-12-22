@@ -1512,3 +1512,8 @@ boot().catch((err) => {
     loadingEl.textContent = UyDosh.t('profile.errorLoad');
   }
 });
+
+// Login may complete while the profile form underneath the dialog is loading.
+document.addEventListener('uydosh:onboarding-saved', () => {
+  if (!state.readOnly || state.isSelf) location.reload();
+});

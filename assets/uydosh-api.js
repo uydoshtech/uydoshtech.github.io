@@ -605,6 +605,10 @@ async function doAuthenticateTelegramMiniApp() {
   if (payload?.sessionToken) setSessionToken(payload.sessionToken);
   if (payload?.user?.id != null) setSessionUserId(payload.user.id);
   setSessionUserRole(payload?.user?.role ?? null);
+  if (payload?.showProfileOnboarding && typeof showProfileOnboarding === "function") {
+    void showProfileOnboarding(Number(payload.user.id), payload.profile)
+      .catch(() => console.warn("Profile onboarding unavailable"));
+  }
   return payload;
 }
 

@@ -702,3 +702,61 @@ a {
   font-size: 15px;
   cursor: pointer;
 }
+
+/* First Mini App login. Keep the page and any incoming deep link underneath. */
+dialog.profile-welcome {
+  width: min(390px, 92vw);
+  max-height: 84dvh;
+  margin: auto;
+  padding: 22px;
+  border-radius: 24px;
+  border: 1px solid var(--stroke);
+  background: var(--bg);
+  color: var(--fg);
+  font: inherit;
+  box-shadow: 0 16px 60px #0004;
+  overscroll-behavior: contain;
+}
+.profile-welcome::backdrop { background: rgba(2, 10, 20, .76); }
+.profile-welcome .welcome-meta {
+  display: flex;
+  justify-content: space-between;
+  font-size: 14px;
+  font-weight: 700;
+}
+.profile-welcome progress {
+  appearance: none;
+  display: block;
+  margin: 12px 0 24px;
+  width: 100%;
+  height: 5px;
+  border: 0;
+  border-radius: 5px;
+  overflow: hidden;
+  background: var(--stroke);
+  accent-color: #60a5fa;
+}
+.profile-welcome progress::-webkit-progress-bar { background: transparent; }
+.profile-welcome progress::-webkit-progress-value { background: #60a5fa; }
+.profile-welcome h2 { font-size: 23px; margin: 0; outline: none; }
+.profile-welcome p { margin: 8px 0 20px; color: var(--muted); font-size: 14px; line-height: 1.45; }
+.profile-welcome .welcome-options, .profile-welcome .welcome-list { display: grid; gap: 8px; }
+.profile-welcome :is(button, input, select) {
+  min-width: 0;
+  width: 100%;
+  min-height: 48px;
+  padding: 12px;
+  font: inherit;
+  font-size: 16px;
+  border-radius: 14px;
+  background: var(--card);
+  color: var(--fg);
+  border: 1px solid var(--stroke);
+}
+.profile-welcome button { cursor: pointer; font-weight: 600; }
+.profile-welcome button:active { border-color: #60a5fa; background: #60a5fa33; }
+.profile-welcome button:disabled { opacity: .6; }
+.profile-welcome .welcome-skip { color: var(--muted); border: none; background: transparent; margin-top: 8px; }
+.profile-welcome .welcome-list { max-height: 28dvh; overflow-y: auto; overscroll-behavior: contain; }
+.profile-welcome .welcome-list button { text-align: left; font-size: 14px; }
+.profile-welcome [role=alert]:not(:empty) { margin-top: 12px; color: var(--fg); }

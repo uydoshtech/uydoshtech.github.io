@@ -214,6 +214,160 @@ if (typeof document !== "undefined") {
   document.addEventListener("uydosh:themechange", applyHeaderBgTheme);
 }
 
+// The auth response marks only the request that created the profile.
+// Don't block feed loading or persist any answers outside the profile.
+function missingWelcomeFields(profile) {
+  return ["gender", "birth_year", "university_id", "employed"]
+    .filter(key => profile[key] == null);
+}
+
+async function showProfileOnboarding(userId, initial) {
+  if (!initial || userId !== getSessionUserId() || document.querySelector(".profile-welcome")) return;
+  const fields = missingWelcomeFields(initial);
+  if (!fields.length) return;
+  const dialog = document.createElement("dialog");
+  dialog.className = "profile-welcome";
+  dialog.setAttribute("aria-labelledby", "welcome-title");
+  const tr = key => escapeHtml(t(key));
+  const titles = {
+    gender: "welcome.gender", birth_year: "profile.looking.birthYear",
+    university_id: "profile.studentQuestion", employed: "welcome.employed",
+  };
+  let index = 0;
+  let saving = false;
+  let changed = false;
+  const finish = () => {
+    dialog.close();
+    dialog.remove();
+    if (changed) {
+      document.querySelectorAll("[data-profile-menu-badge]").forEach(el => { el.hidden = true; });
+      document.dispatchEvent(new CustomEvent("uydosh:onboarding-saved"));
+    }
+  };
+  dialog.oncancel = event => {
+    event.preventDefault();
+    if (!saving) finish();
+  };
+  function busy(value) {
+    saving = value;
+    dialog.querySelectorAll("button,select,input").forEach(el => { el.disabled = value; });
+    dialog.setAttribute("aria-busy", String(value));
+  }
+  async function advance(value) {
+    if (saving) return;
+    busy(true);
+    try {
+      const field = fields[index];
+      if (userId !== getSessionUserId()) return finish();
+      if (value != null) {
+        await updateProfile(userId, { [field]: value });
+        changed = true;
+      }
+      index++;
+      // Telegram birth sync runs asynchronously on login.
+      if (fields[index] === "birth_year") {
+        const fresh = await fetchProfile(userId, { fresh: true }).catch(() => null);
+        if (fresh?.birth_year != null) index++;
+      }
+      if (index >= fields.length || userId !== getSessionUserId()) return finish();
+      render();
+    } catch {
+      dialog.querySelector("[role=alert]").textContent = t("profile.errorSave");
+    } finally {
+      busy(false);
+    }
+  }
+  function render() {
+    const key = fields[index];
+    dialog.innerHTML = `
+      <div class="welcome-meta"><span>UyDosh</span><span>${index + 1} / ${fields.length}</span></div>
+      <progress max="${fields.length}" value="${index + 1}"></progress>
+      <h2 id="welcome-title" tabindex="-1">${tr(titles[key])}</h2>
+      <p>${tr("welcome.hint")}</p>
+      <div class="welcome-options"></div>
+      <div role="alert"></div>
+      <button type="button" class="welcome-skip">${tr("welcome.skip")}</button>`;
+    const options = dialog.querySelector(".welcome-options");
+    const button = (label, action, target = options) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.textContent = label;
+      btn.onclick = action;
+      target.append(btn);
+      return btn;
+    };
+    dialog.querySelector(".welcome-skip").onclick = () => advance();
+    if (key === "birth_year") {
+      const select = document.createElement("select");
+      select.setAttribute("aria-labelledby", "welcome-title");
+      select.add(new Option(t("welcome.year"), ""));
+      for (let year = new Date().getFullYear(); year >= 1900; year--) select.add(new Option(year, year));
+      options.append(select);
+      const next = button(t("welcome.next"), () => { if (select.value) advance(Number(select.value)); });
+      next.hidden = true;
+      select.onchange = () => { next.hidden = !select.value; };
+    } else if (key === "gender") {
+      button(t("profile.genderMale"), () => advance(1));
+      button(t("profile.genderFemale"), () => advance(2));
+    } else {
+      button(t("profile.studentYes"), () => key === "university_id" ? chooseUniversity() : advance(true));
+      button(t("profile.studentNo"), () => advance(key === "employed" ? false : undefined));
+    }
+    dialog.querySelector("h2").focus();
+  }
+  async function chooseUniversity() {
+    const step = index;
+    const options = dialog.querySelector(".welcome-options");
+    const lang = getLang();
+    options.textContent = "…";
+    dialog.querySelector("h2").textContent = t("profile.universityLabel");
+    try {
+      const data = await fetchUniversitiesAll(lang);
+      if (!dialog.open || index !== step || !options.isConnected) return;
+      const items = data.universities.map(u => ({
+        id: Number(u.id), name: localized(u, lang) || u.name || "",
+      })).filter(u => u.id > 0 && u.name);
+      if (!items.length) throw new Error("Empty catalog");
+      const input = document.createElement("input");
+      input.type = "search";
+      input.placeholder = t("profile.universitySearchPlaceholder");
+      input.setAttribute("aria-labelledby", "welcome-title");
+      const list = document.createElement("div");
+      list.className = "welcome-list";
+      options.replaceChildren(input, list);
+      input.oninput = () => {
+        list.replaceChildren();
+        const query = input.value.trim().toLowerCase();
+        for (const u of items) {
+          if (!u.name.toLowerCase().includes(query)) continue;
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.textContent = u.name;
+          btn.onclick = () => advance(u.id);
+          list.append(btn);
+        }
+        if (!list.childElementCount) list.textContent = t("profile.universityNotFound");
+        list.scrollTop = 0;
+      };
+      input.oninput();
+    } catch {
+      if (!dialog.open || index !== step) return;
+      render();
+      dialog.querySelector("[role=alert]").textContent = t("welcome.catalogError");
+    }
+  }
+  document.body.append(dialog);
+  render();
+  dialog.showModal();
+  dismissProfileNudge();
+  if (fields[0] === "birth_year") {
+    busy(true);
+    const fresh = await fetchProfile(userId, { fresh: true }).catch(() => null);
+    busy(false);
+    if (fresh?.birth_year != null) await advance();
+  }
+}
+
 /**
  * "Add your university" nudge banner (feed page only — see `maybeShowProfileNudge`).
  * Dismissed permanently on this device either via its own close button or by
