@@ -819,7 +819,7 @@ I18N.ru = {
     'profile.tashkent.local': '😎 Я тут свой',
     'profile.tashkent.other_region': '🚆 Приехал из другого региона',
     'profile.tashkent.relocated': '✈️ Я релокант',
-    'profile.tashkent.planning': '🧳 Пока собираю чемоданы',
+    'profile.tashkent.planning': '🧳 Планирую переезд',
     'profile.tashkent.autosave': 'Ответ сохраняется автоматически',
     'welcome.gender': 'Ваш пол',
     'welcome.employed': 'Вы работаете?',

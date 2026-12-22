@@ -1132,6 +1132,7 @@ async function onSave() {
   render();
 
   const body = {
+    is_student: state.isStudent,
     ...(state.isStudent
       ? { university_id: state.selectedUniversityId }
       // `0` (not null/undefined) is what actually clears university_id server-side.
@@ -1225,7 +1226,7 @@ async function loadProfile() {
     const profile = await UyDosh.fetchProfile(state.userId);
     state.profile = profile;
     const universityId = profile?.university_id != null ? Number(profile.university_id) : null;
-    state.isStudent = universityId != null ? true : null;
+    state.isStudent = universityId != null ? true : (profile?.is_student ?? null);
     state.selectedUniversityId = universityId;
     state.gender = profile?.gender === 1 || profile?.gender === 2 ? profile.gender : null;
     state.selectedRegionId = profile?.region_id != null ? Number(profile.region_id) : null;

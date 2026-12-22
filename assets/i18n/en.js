@@ -817,7 +817,7 @@ I18N.en = {
     'profile.tashkent.local': '😎 I’m a local',
     'profile.tashkent.other_region': '🚆 I moved from another region',
     'profile.tashkent.relocated': '✈️ I moved from abroad',
-    'profile.tashkent.planning': '🧳 I’m still packing my bags',
+    'profile.tashkent.planning': '🧳 I’m planning to move',
     'profile.tashkent.autosave': 'Your answer is saved automatically',
     'welcome.gender': 'Your gender',
     'welcome.employed': 'Do you work?',

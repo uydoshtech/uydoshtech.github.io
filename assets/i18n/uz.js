@@ -818,7 +818,7 @@ I18N.uz = {
     'profile.tashkent.local': '😎 Shu yerlikman',
     'profile.tashkent.other_region': '🚆 Boshqa hududdan keldim',
     'profile.tashkent.relocated': '✈️ Chet eldan ko‘chib keldim',
-    'profile.tashkent.planning': '🧳 Hali chamadon yig‘yapman',
+    'profile.tashkent.planning': '🧳 Ko‘chib kelishni rejalashtiryapman',
     'profile.tashkent.autosave': 'Javob avtomatik saqlanadi',
     'welcome.gender': 'Jinsingiz',
     'welcome.employed': 'Ishlaysizmi?',

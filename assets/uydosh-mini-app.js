@@ -219,8 +219,8 @@ if (typeof document !== "undefined") {
 const TASHKENT_STATUSES = ["local", "other_region", "relocated", "planning"];
 
 function missingWelcomeFields(profile) {
-  return ["gender", "birth_year", "university_id", "employed", "tashkent_status"]
-    .filter(key => profile[key] == null);
+  return ["gender", "birth_year", "is_student", "employed", "tashkent_status"]
+    .filter(key => profile[key] == null && !(key === "is_student" && profile.university_id != null));
 }
 
 // Temporary design preview. Set to false to restore server-gated onboarding.
@@ -243,7 +243,7 @@ async function showProfileOnboarding(userId, initial) {
   const tr = key => escapeHtml(t(key));
   const titles = {
     gender: "welcome.gender", birth_year: "profile.looking.birthYear",
-    university_id: "profile.studentQuestion", employed: "welcome.employed",
+    is_student: "profile.studentQuestion", employed: "welcome.employed",
     tashkent_status: "profile.tashkent.question",
   };
   let index = 0;
@@ -389,54 +389,11 @@ async function showProfileOnboarding(userId, initial) {
         button(t("profile.tashkent." + status), () => advance(status));
       }
     } else {
-      button(t("profile.studentYes"), () => key === "university_id" ? chooseUniversity() : advance(true),
-        key === "university_id" ? "graduationCap" : "briefcase");
-      button(t("profile.studentNo"), () => advance(key === "employed" ? false : undefined), "xCircle");
+      button(t("profile.studentYes"), () => advance(true),
+        key === "is_student" ? "graduationCap" : "briefcase");
+      button(t("profile.studentNo"), () => advance(false), "xCircle");
     }
     dialog.querySelector("h2").focus();
-  }
-  async function chooseUniversity() {
-    const step = index;
-    const options = dialog.querySelector(".welcome-options");
-    const lang = getLang();
-    options.textContent = "…";
-    dialog.querySelector("h2").textContent = t("profile.universityLabel");
-    try {
-      const data = await fetchUniversitiesAll(lang);
-      if (!dialog.open || index !== step || !options.isConnected) return;
-      const items = data.universities.map(u => ({
-        id: Number(u.id), name: localized(u, lang) || u.name || "",
-      })).filter(u => u.id > 0 && u.name);
-      if (!items.length) throw new Error("Empty catalog");
-      const input = document.createElement("input");
-      input.type = "search";
-      input.placeholder = t("profile.universitySearchPlaceholder");
-      input.setAttribute("aria-labelledby", "welcome-title");
-      const list = document.createElement("div");
-      list.className = "welcome-list";
-      options.replaceChildren(input, list);
-      input.oninput = () => {
-        list.replaceChildren();
-        const query = input.value.trim().toLowerCase();
-        for (const u of items) {
-          if (!u.name.toLowerCase().includes(query)) continue;
-          const btn = document.createElement("button");
-          btn.type = "button";
-          btn.textContent = u.name;
-          btn.className = "welcome-icon-choice";
-          btn.insertAdjacentHTML("afterbegin", UyDosh.iconChrome("graduationCap"));
-          btn.onclick = () => advance(u.id);
-          list.append(btn);
-        }
-        if (!list.childElementCount) list.textContent = t("profile.universityNotFound");
-        list.scrollTop = 0;
-      };
-      input.oninput();
-    } catch {
-      if (!dialog.open || index !== step) return;
-      render();
-      dialog.querySelector("[role=alert]").textContent = t("welcome.catalogError");
-    }
   }
   document.body.append(dialog);
   render();
@@ -574,7 +531,7 @@ async function maybeShowProfileNudge(anchorEl) {
     const userId = getSessionUserId();
     if (!userId) return;
     const profile = await fetchProfile(userId);
-    if (profile?.university_id != null) return;
+    if (profile?.university_id != null || profile?.is_student === false) return;
     if (isProfileNudgeDismissed()) return; // re-check: user may have dismissed while this was in flight
     ensureProfileNudgeStyles();
     anchor.insertAdjacentHTML("afterend", profileNudgeHtml());
