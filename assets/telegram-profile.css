@@ -589,12 +589,12 @@ html.profile-embedded { height: 100%; overflow-y: auto; overscroll-behavior: con
   color: #fff; background: #3079cd; border-radius: 8px;
 }
 .profile-card .profile-lang-row .icon svg { width: 17px; height: 17px; }
-#lifestyle-fields .profile-lang-row [data-icon="cake"].icon { background: #cb537c; }
-#lifestyle-fields .profile-lang-row [data-icon="sparkles"].icon { background: #8661cf; }
-#lifestyle-fields .profile-lang-row [data-icon="mapPin"].icon { background: #14846c; }
-#lifestyle-fields .profile-lang-row [data-icon="house"].icon { background: #c37328; }
-#lifestyle-fields .profile-lang-row [data-icon="briefcase"].icon { background: #65738a; }
-#lifestyle-fields .profile-lang-row [data-icon="users"].icon { background: #6864c6; }
+.profile-card .profile-lang-row [data-icon="cake"].icon { background: #cb537c; }
+.profile-card .profile-lang-row [data-icon="sparkles"].icon { background: #8661cf; }
+.profile-card .profile-lang-row [data-icon="mapPin"].icon { background: #14846c; }
+.profile-card .profile-lang-row [data-icon="house"].icon { background: #c37328; }
+.profile-card .profile-lang-row [data-icon="briefcase"].icon { background: #65738a; }
+.profile-card .profile-lang-row [data-icon="users"].icon { background: #6864c6; }
 .profile-card .profile-lang-wrap:focus-within, .profile-card label.profile-lang-row:focus-within { outline: 2px solid var(--brand2); border-radius: 14px; }
 .profile-card #name-input {
   text-align: right; flex: 1; min-width: 0; width: auto; padding: 4px 0;
