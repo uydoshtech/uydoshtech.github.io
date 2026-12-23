@@ -890,13 +890,6 @@ function parseMaxPriceInput(raw) {
 
 function browserTypeChipsHtml(typeOptions, lang) {
   const selected = state.filters.listingTypeId;
-  const allChip = UyDosh.chipButtonHtml({
-    className: 'chip chip-type',
-    attrs: { 'data-listing-type': LISTING_TYPE_ALL },
-    pressed: selected === LISTING_TYPE_ALL,
-    label: UyDosh.t('filter.type.all', lang),
-    ariaLabel: UyDosh.t('filter.type.all', lang),
-  });
   const typeChips = typeOptions.map((opt) => {
     const housingStatus = opt.value === LISTING_TYPE_HOUSING_GROUPS ? activeHousingStatus() : undefined;
     const iconId = opt.iconId || opt.value;
@@ -909,7 +902,7 @@ function browserTypeChipsHtml(typeOptions, lang) {
       ariaLabel: opt.label,
     });
   }).join('');
-  return `${allChip}${typeChips}`;
+  return typeChips;
 }
 
 function browserHousingStatusHtml(lang) {
@@ -972,7 +965,9 @@ function browserPriceSortChipHtml(lang) {
   const order = state.filters.priceSortOrder;
   const label = order === 'desc'
     ? UyDosh.t('filter.priceSort.desc', lang)
-    : UyDosh.t('filter.priceSort.asc', lang);
+    : order === 'asc'
+      ? UyDosh.t('filter.priceSort.asc', lang)
+      : UyDosh.t('filter.priceSort.aria', lang);
   const ariaLabel = order
     ? UyDosh.t(order === 'asc' ? 'filter.priceSort.asc' : 'filter.priceSort.desc', lang)
     : UyDosh.t('filter.priceSort.aria', lang);
@@ -1034,13 +1029,13 @@ function browserFiltersHtml({ lang, typeOptions, genderSwitch, genderApplies, fi
       </div>
       ${category}
       <div class="filter-row filter-row-metro">
-        ${browserDistrictSelectHtml(lang)}
         <div class="filter-field filter-field-metro">
           <span class="filter-label">${UyDosh.escapeHtml(UyDosh.t('filter.line.placeholder', lang))}</span>
           <div class="chips chips-metro" role="group" aria-label="${UyDosh.escapeHtml(UyDosh.t('filter.line.aria', lang))}">
             ${UyDosh.metroLineChipsHtml(state.filters.subwayLineId, lang)}
           </div>
         </div>
+        ${browserDistrictSelectHtml(lang)}
       </div>
       ${browserPriceRowHtml(lang)}
     </div>

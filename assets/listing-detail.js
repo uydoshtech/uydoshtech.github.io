@@ -39,6 +39,7 @@
           // check, tapping BackButton while it's open would skip past the
           // listing detail screen straight to the feed instead of just
           // closing the overlay.
+          if (typeof closeGalleryFullscreenIfOpen === 'function' && closeGalleryFullscreenIfOpen()) return;
           if (typeof closeRoomScanFullscreenIfOpen === 'function' && closeRoomScanFullscreenIfOpen()) return;
           location.href = UyDosh.miniAppBackTargetFromUrl();
         });
@@ -558,6 +559,7 @@
         const discoveryHtml = UyDoshListingDiscovery.html(l);
         const saveForGroupHtml = UyDoshListingDiscovery.saveSectionHtml?.(l) || '';
         const titleHtml = `<div class="title-row"><h1>${title}</h1></div>`;
+        const coverSummaryHtml = `${factsBlockHtml}${isGroupPage ? '' : titleHtml}`;
         const contentHtml = isGroupPage ? groupTabsHtml({
           description: `${titleHtml}${groupSectionHtml(l)}${roomScanHtml}${descHtml}${mapHtml}${metaHtml}`,
           compatibility: `${groupOrganizerHtml(l)}${compatibilityHtml}<p class="group-compat-unavailable discovery-note">${UyDosh.escapeHtml(UyDosh.t('detail.group.compatUnavailable'))}</p>`,
@@ -580,10 +582,10 @@
           <div class="layout${isGroupPage ? ' group-layout' : ''}${hideGroupCover ? ' group-layout-compact' : ''}">
             ${hideGroupCover ? '' : `<div class="gallery-col">
               ${buildGalleryHtml()}
+              ${coverSummaryHtml}
             </div>`}
             <div class="details">
-              ${factsBlockHtml}
-              ${isGroupPage ? '' : titleHtml}
+              ${hideGroupCover ? coverSummaryHtml : ''}
               ${isOwner ? '' : claimBannerHtml()}
               ${contentHtml}
               <div class="cta-row app-cta-row">

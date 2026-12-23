@@ -191,15 +191,41 @@
       function bindGallery() {
         stopGalleryAutoplay();
         const track = rootEl.querySelector('[data-gallery-track]');
-        if (!track || state.photos.length <= 1) return;
+        if (!track || state.photos.length === 0) return;
 
-        // Ignore pause triggers briefly after mount — iOS/Telegram can deliver a
-        // ghost tap on the gallery when opening detail from a feed card.
-        const pauseAfterMs = Date.now() + 700;
+        // Ignore pause and open triggers briefly after mount — iOS/Telegram can
+        // deliver a ghost tap on the gallery when opening detail from a feed card.
+        const ignoreUntilMs = Date.now() + 700;
         const maybePauseAutoplay = () => {
-          if (Date.now() < pauseAfterMs) return;
+          if (Date.now() < ignoreUntilMs) return;
           pauseGalleryAutoplay();
         };
+
+        let photoPointer = null;
+        track.addEventListener('pointerdown', (event) => {
+          photoPointer = { id: event.pointerId, x: event.clientX, y: event.clientY };
+          maybePauseAutoplay();
+        });
+        track.addEventListener('pointerup', (event) => {
+          if (!photoPointer || photoPointer.id !== event.pointerId) return;
+          const moved = Math.abs(event.clientX - photoPointer.x) > 8
+            || Math.abs(event.clientY - photoPointer.y) > 8;
+          photoPointer = null;
+          if (moved || Date.now() < ignoreUntilMs) return;
+          if (event.target.closest('button')) return;
+          openGalleryFullscreen(state.photoIdx);
+        });
+        track.addEventListener('pointercancel', () => {
+          photoPointer = null;
+        });
+        track.addEventListener('keydown', (event) => {
+          if (event.key === 'Enter' || event.key === ' ') {
+            event.preventDefault();
+            openGalleryFullscreen(state.photoIdx);
+          }
+        });
+
+        if (state.photos.length <= 1) return;
 
         track.addEventListener('scroll', () => {
           if (galleryScrollRaf) return;
@@ -209,7 +235,6 @@
           });
         }, { passive: true });
 
-        track.addEventListener('pointerdown', maybePauseAutoplay);
         track.addEventListener('touchstart', maybePauseAutoplay, { passive: true });
         track.addEventListener('wheel', maybePauseAutoplay, { passive: true });
         track.addEventListener('keydown', (e) => {
@@ -236,5 +261,139 @@
       function showPhoto(i) {
         scrollGalleryTo(i);
         pauseGalleryAutoplay();
+      }
+
+      let galleryFullscreenEl = null;
+      let galleryFullscreenIndex = 0;
+      let galleryFullscreenPointer = null;
+      let galleryFullscreenReturnFocus = null;
+      let galleryFullscreenScrollY = 0;
+
+      function galleryFullscreenPhotoUrl(index) {
+        const photo = state.photos[index];
+        return photo ? UyDosh.photoUrl(photo) : '';
+      }
+
+      function ensureGalleryFullscreen() {
+        if (galleryFullscreenEl) return galleryFullscreenEl;
+        const el = document.createElement('div');
+        el.id = 'gallery-fullscreen';
+        el.className = 'gallery-fullscreen';
+        el.hidden = true;
+        el.setAttribute('aria-hidden', 'true');
+        el.innerHTML = `
+          <button type="button" class="gallery-fullscreen-close" data-gallery-fullscreen-close></button>
+          <button type="button" class="gallery-fullscreen-nav gallery-fullscreen-prev" data-gallery-fullscreen-prev></button>
+          <img class="gallery-fullscreen-img" alt="" draggable="false" />
+          <button type="button" class="gallery-fullscreen-nav gallery-fullscreen-next" data-gallery-fullscreen-next></button>
+          <div class="gallery-fullscreen-counter" data-gallery-fullscreen-counter></div>
+        `;
+        document.body.appendChild(el);
+        el.querySelector('[data-gallery-fullscreen-close]').addEventListener('click', closeGalleryFullscreen);
+        el.querySelector('[data-gallery-fullscreen-prev]').addEventListener('click', () => showGalleryFullscreenPhoto(galleryFullscreenIndex - 1));
+        el.querySelector('[data-gallery-fullscreen-next]').addEventListener('click', () => showGalleryFullscreenPhoto(galleryFullscreenIndex + 1));
+        el.addEventListener('click', (event) => {
+          if (event.target === el) closeGalleryFullscreen();
+        });
+        el.addEventListener('pointerdown', (event) => {
+          galleryFullscreenPointer = { id: event.pointerId, x: event.clientX, y: event.clientY };
+        });
+        el.addEventListener('pointerup', (event) => {
+          if (!galleryFullscreenPointer || galleryFullscreenPointer.id !== event.pointerId) return;
+          const dx = event.clientX - galleryFullscreenPointer.x;
+          const dy = event.clientY - galleryFullscreenPointer.y;
+          galleryFullscreenPointer = null;
+          if (Math.abs(dx) < 48 || Math.abs(dx) < Math.abs(dy)) return;
+          showGalleryFullscreenPhoto(galleryFullscreenIndex + (dx < 0 ? 1 : -1));
+        });
+        el.addEventListener('pointercancel', () => {
+          galleryFullscreenPointer = null;
+        });
+        galleryFullscreenEl = el;
+        return el;
+      }
+
+      function syncGalleryFullscreenChrome() {
+        const el = galleryFullscreenEl;
+        if (!el) return;
+        const lang = UyDosh.getLang();
+        const closeBtn = el.querySelector('[data-gallery-fullscreen-close]');
+        const prevBtn = el.querySelector('[data-gallery-fullscreen-prev]');
+        const nextBtn = el.querySelector('[data-gallery-fullscreen-next]');
+        const counter = el.querySelector('[data-gallery-fullscreen-counter]');
+        const img = el.querySelector('.gallery-fullscreen-img');
+        const multi = state.photos.length > 1;
+        closeBtn.setAttribute('aria-label', UyDosh.t('detail.gallery.close', lang));
+        closeBtn.innerHTML = '<span aria-hidden="true">×</span>';
+        prevBtn.hidden = !multi;
+        nextBtn.hidden = !multi;
+        prevBtn.setAttribute('aria-label', UyDosh.t('detail.gallery.prev', lang));
+        nextBtn.setAttribute('aria-label', UyDosh.t('detail.gallery.next', lang));
+        prevBtn.innerHTML = UyDosh.iconChrome('chevronLeft');
+        nextBtn.innerHTML = UyDosh.iconChrome('chevronRight');
+        counter.hidden = !multi;
+        counter.textContent = `${galleryFullscreenIndex + 1} / ${state.photos.length}`;
+        img.src = galleryFullscreenPhotoUrl(galleryFullscreenIndex);
+        img.alt = state.listing?.title || UyDosh.t('detail.gallery.photo', lang);
+        el.setAttribute('aria-label', UyDosh.t('detail.gallery.open', lang));
+      }
+
+      function showGalleryFullscreenPhoto(index) {
+        if (state.photos.length === 0) return;
+        const n = state.photos.length;
+        galleryFullscreenIndex = ((index % n) + n) % n;
+        state.photoIdx = galleryFullscreenIndex;
+        scrollGalleryTo(galleryFullscreenIndex, { instant: true });
+        syncGalleryFullscreenChrome();
+      }
+
+      function onGalleryFullscreenKeydown(event) {
+        if (!galleryFullscreenEl || galleryFullscreenEl.hidden) return;
+        if (event.key === 'Escape') {
+          event.preventDefault();
+          closeGalleryFullscreen();
+        } else if (event.key === 'ArrowLeft') {
+          event.preventDefault();
+          showGalleryFullscreenPhoto(galleryFullscreenIndex - 1);
+        } else if (event.key === 'ArrowRight') {
+          event.preventDefault();
+          showGalleryFullscreenPhoto(galleryFullscreenIndex + 1);
+        }
+      }
+
+      function openGalleryFullscreen(index) {
+        if (state.photos.length === 0) return;
+        const el = ensureGalleryFullscreen();
+        galleryFullscreenReturnFocus = document.activeElement;
+        galleryFullscreenScrollY = window.scrollY;
+        stopGalleryAutoplay();
+        el.hidden = false;
+        el.setAttribute('aria-hidden', 'false');
+        document.body.classList.add('gallery-fullscreen-open');
+        showGalleryFullscreenPhoto(index);
+        requestAnimationFrame(() => el.classList.add('is-open'));
+        document.addEventListener('keydown', onGalleryFullscreenKeydown);
+        el.querySelector('[data-gallery-fullscreen-close]')?.focus();
+      }
+
+      function closeGalleryFullscreen() {
+        if (!galleryFullscreenEl || galleryFullscreenEl.hidden) return;
+        galleryFullscreenEl.classList.remove('is-open');
+        galleryFullscreenEl.setAttribute('aria-hidden', 'true');
+        galleryFullscreenEl.hidden = true;
+        document.body.classList.remove('gallery-fullscreen-open');
+        document.removeEventListener('keydown', onGalleryFullscreenKeydown);
+        window.scrollTo(0, galleryFullscreenScrollY);
+        if (state.photos.length > 1) pauseGalleryAutoplay();
+        if (galleryFullscreenReturnFocus && typeof galleryFullscreenReturnFocus.focus === 'function') {
+          galleryFullscreenReturnFocus.focus();
+        }
+        galleryFullscreenReturnFocus = null;
+      }
+
+      function closeGalleryFullscreenIfOpen() {
+        if (!galleryFullscreenEl || galleryFullscreenEl.hidden) return false;
+        closeGalleryFullscreen();
+        return true;
       }
 
