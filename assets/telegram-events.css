@@ -1419,3 +1419,64 @@ body.view-map #radar-status > .uydosh-loading {
   background: color-mix(in srgb, #f87171 8%, transparent);
   min-height: 44px;
 }
+html.web-browser.web-wide .radar-feed.radar-page {
+  max-width: none;
+}
+html.web-browser.web-wide .radar-feed .radar-list {
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 20px;
+}
+html.web-browser.web-wide .radar-feed .radar-list .radar-event-card {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  aspect-ratio: 1 / 1;
+  min-width: 0;
+  border-radius: 16px;
+}
+html.web-browser.web-wide .radar-feed .radar-list .radar-cover {
+  flex: 1 1 auto;
+  width: 100%;
+  min-height: 72px;
+  aspect-ratio: auto;
+  object-fit: cover;
+}
+html.web-browser.web-wide .radar-feed .radar-list .radar-event-card:not(:has(.radar-cover:not([hidden])))::before {
+  content: "";
+  display: block;
+  flex: 1 1 auto;
+  min-height: 72px;
+  background: linear-gradient(135deg, rgba(96, 165, 250, 0.34), rgba(15, 23, 42, 0.10));
+}
+html.web-browser.web-wide .radar-feed .radar-list .radar-card-body {
+  flex: 0 0 auto;
+  min-height: 0;
+  padding: 12px;
+}
+html.web-browser.web-wide .radar-feed .radar-list .radar-event-card h2 {
+  margin: 8px 0 6px;
+  font-size: 16px;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+html.web-browser.web-wide .radar-feed .radar-list .radar-event-venue,
+html.web-browser.web-wide .radar-feed .radar-list .radar-event-schedule {
+  margin-bottom: 6px;
+}
+html.web-browser.web-wide .radar-feed .radar-list .radar-event-venue span:last-child {
+  display: -webkit-box;
+  -webkit-line-clamp: 1;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+html.web-browser.web-wide .radar-feed .radar-list .radar-event-chevron {
+  display: none;
+}
+html.web-browser.web-wide .radar-feed .radar-list .radar-event-when.is-end:not(.is-overlay) {
+  transform: none;
+}
+html.web-browser.web-wide .radar-feed .radar-list .radar-going-faces {
+  margin-top: 6px;
+}
