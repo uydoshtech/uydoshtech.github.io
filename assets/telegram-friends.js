@@ -350,13 +350,16 @@
     }
     const status = root.querySelector('[data-friends-status]');
     if (status) {
+      const websiteGuest = !state.authed && typeof UyDosh.isInsideTelegramHost === 'function' && !UyDosh.isInsideTelegramHost();
       const key = !state.authed
-        ? 'account.friends.auth'
+        ? (websiteGuest ? 'web.authNeeded' : 'account.friends.auth')
         : state.settings.enabled
           ? 'account.friends.sharingOn'
           : 'account.friends.sharingOff';
       status.textContent = UyDosh.t(key, lang);
     }
+    if (!state.authed) UyDosh.mountWebsiteLoginPanel?.(root);
+    else root.querySelector("[data-web-login-panel]")?.remove();
     const permission = root.querySelector('[data-friends-permission]');
     const settingsBtn = root.querySelector('[data-friends-open-settings]');
     if (permission) {

@@ -2693,7 +2693,7 @@ function initMiniAppAnalytics() {
         );
         return false;
       }
-      const app = appMod.initializeApp(FIREBASE_CONFIG);
+      const app = appMod.getApps().length ? appMod.getApps()[0] : appMod.initializeApp(FIREBASE_CONFIG);
       const analytics = analyticsMod.getAnalytics(app);
       _logEventFn = (name, params) =>
         analyticsMod.logEvent(analytics, name, params);
@@ -3327,6 +3327,26 @@ function syncWebsiteBrowserLayout() {
     .web-login-fallback { margin: 0; font-size: 14px; }
     .web-login-fallback a { color: #60a5fa; }
     .web-login-panel { display: flex; flex-direction: column; align-items: center; gap: 10px; margin-top: 12px; }
+    .web-google-signin {
+      appearance: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      width: min(280px, 100%);
+      min-height: 44px;
+      padding: 0 16px;
+      border: 1px solid rgba(15, 23, 42, .16);
+      border-radius: 12px;
+      background: #fff;
+      color: #1f1f1f;
+      font: inherit;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .web-google-signin:disabled { opacity: 0.7; cursor: default; }
+    .web-google-signin svg { width: 18px; height: 18px; display: block; }
   `;
   document.head.appendChild(style);
   if (!window.__uydoshWebLayoutBound) {
@@ -3346,6 +3366,17 @@ function websiteAuthMessage() {
   return websiteAuthNeeded() ? UyDosh.t("web.authNeeded") : UyDosh.t("create.errorAuth");
 }
 
+function applyWebsiteSession(payload) {
+  UyDosh.setSessionToken(payload.sessionToken);
+  if (payload?.user?.id != null) UyDosh.setSessionUserId(payload.user.id);
+  if (typeof setSessionUserRole === "function") setSessionUserRole(payload?.user?.role ?? null);
+  if (payload?.requiresProfileCreation || payload?.showProfileOnboarding) {
+    location.href = MINI_APP_PROFILE_PATH;
+    return;
+  }
+  location.reload();
+}
+
 async function completeWebsiteTelegramLogin(user) {
   const res = await fetch(`${typeof API_BASE === "string" ? API_BASE : "https://api.uydosh.com"}/users/telegram-auth`, {
     method: "POST",
@@ -3359,14 +3390,116 @@ async function completeWebsiteTelegramLogin(user) {
     err.status = res.status;
     throw err;
   }
-  UyDosh.setSessionToken(payload.sessionToken);
-  if (payload?.user?.id != null) UyDosh.setSessionUserId(payload.user.id);
-  if (typeof setSessionUserRole === "function") setSessionUserRole(payload?.user?.role ?? null);
-  if (payload?.requiresProfileCreation || payload?.showProfileOnboarding) {
-    location.href = MINI_APP_PROFILE_PATH;
+  applyWebsiteSession(payload);
+}
+
+let websiteFirebaseAuthPromise = null;
+
+async function loadWebsiteFirebaseAuth() {
+  if (!websiteFirebaseAuthPromise) {
+    websiteFirebaseAuthPromise = (async () => {
+      const appMod = await import(`https://www.gstatic.com/firebasejs/${FIREBASE_VERSION}/firebase-app.js`);
+      const authMod = await import(`https://www.gstatic.com/firebasejs/${FIREBASE_VERSION}/firebase-auth.js`);
+      const app = appMod.getApps().length ? appMod.getApps()[0] : appMod.initializeApp(FIREBASE_CONFIG);
+      return { authMod, auth: authMod.getAuth(app) };
+    })();
+  }
+  return websiteFirebaseAuthPromise;
+}
+
+async function completeWebsiteGoogleLogin(firebaseUser) {
+  const idToken = await firebaseUser.getIdToken();
+  const res = await fetch(`${typeof API_BASE === "string" ? API_BASE : "https://api.uydosh.com"}/users/firebase-auth`, {
+    method: "POST",
+    headers: { Accept: "application/json", "Content-Type": "application/json" },
+    body: JSON.stringify({
+      id_token: idToken,
+      email: firebaseUser.email || undefined,
+      firebase_uid: firebaseUser.uid,
+      avatar_url: firebaseUser.photoURL || undefined,
+    }),
+  });
+  let payload = null;
+  try { payload = await res.json(); } catch { /* ignore */ }
+  if (!res.ok || !payload?.sessionToken) {
+    const err = new Error(payload?.error || `HTTP ${res.status}`);
+    err.status = res.status;
+    throw err;
+  }
+  applyWebsiteSession(payload);
+}
+
+const GOOGLE_REDIRECT_KEY = "uydosh_google_redirect";
+
+async function signInWebsiteWithGoogle() {
+  const { authMod, auth } = await loadWebsiteFirebaseAuth();
+  const provider = new authMod.GoogleAuthProvider();
+  provider.setCustomParameters({ prompt: "select_account" });
+  const preferRedirect = window.matchMedia("(max-width: 760px), (pointer: coarse)").matches;
+  if (preferRedirect) {
+    try { sessionStorage.setItem(GOOGLE_REDIRECT_KEY, "1"); } catch { /* ignore */ }
+    await authMod.signInWithRedirect(auth, provider);
     return;
   }
-  location.reload();
+  try {
+    const result = await authMod.signInWithPopup(auth, provider);
+    await completeWebsiteGoogleLogin(result.user);
+  } catch (error) {
+    if (error?.code === "auth/popup-blocked") {
+      try { sessionStorage.setItem(GOOGLE_REDIRECT_KEY, "1"); } catch { /* ignore */ }
+      await authMod.signInWithRedirect(auth, provider);
+      return;
+    }
+    throw error;
+  }
+}
+
+async function finishWebsiteGoogleRedirect() {
+  if (!websiteAuthNeeded()) return;
+  let pending = false;
+  try { pending = sessionStorage.getItem(GOOGLE_REDIRECT_KEY) === "1"; } catch { /* ignore */ }
+  if (!pending) return;
+  try { sessionStorage.removeItem(GOOGLE_REDIRECT_KEY); } catch { /* ignore */ }
+  try {
+    const { authMod, auth } = await loadWebsiteFirebaseAuth();
+    const result = await authMod.getRedirectResult(auth);
+    if (result?.user) await completeWebsiteGoogleLogin(result.user);
+  } catch (error) {
+    console.warn("Google redirect sign-in failed", error);
+  }
+}
+
+function googleSignInButtonHtml() {
+  return `<button type="button" class="web-google-signin" data-web-google-signin>
+    <svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.3 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 8 3.1l5.7-5.7C34.2 6.1 29.4 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.5-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 16 19 12 24 12c3.1 0 5.8 1.2 8 3.1l5.7-5.7C34.2 6.1 29.4 4 24 4 16.3 4 9.6 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 10-2 13.6-5.2l-6.3-5.3C29.2 35.1 26.7 36 24 36c-5.3 0-9.7-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-1.1 3.2-3.5 5.7-6.7 7.1l6.3 5.3C38.2 37.3 44 31.5 44 24c0-1.3-.1-2.5-.4-3.5z"/></svg>
+    <span>${UyDosh.escapeHtml(UyDosh.t("web.googleSignIn"))}</span>
+  </button>`;
+}
+
+function bindWebsiteGoogleSignIn(root) {
+  const button = root?.querySelector("[data-web-google-signin]");
+  if (!button || button.dataset.bound === "1") return;
+  button.dataset.bound = "1";
+  button.addEventListener("click", async () => {
+    const error = root.querySelector(".web-login-error");
+    button.disabled = true;
+    const label = button.querySelector("span");
+    if (label) label.textContent = UyDosh.t("web.googleSignInBusy");
+    try {
+      await signInWebsiteWithGoogle();
+    } catch (err) {
+      console.warn("Google sign-in failed", err);
+      const cancelled = err?.code === "auth/popup-closed-by-user" || err?.code === "auth/cancelled-popup-request";
+      if (error && !cancelled) {
+        error.hidden = false;
+        error.textContent = err?.code === "auth/unauthorized-domain"
+          ? UyDosh.t("web.googleSignInDomain")
+          : UyDosh.t("web.signInFailed");
+      }
+      button.disabled = false;
+      if (label) label.textContent = UyDosh.t("web.googleSignIn");
+    }
+  });
 }
 
 function mountWebsiteLoginWidget(host) {
@@ -3421,9 +3554,9 @@ function mountWebsiteLoginPanel(container) {
   const panel = document.createElement("div");
   panel.className = "web-login-panel";
   panel.dataset.webLoginPanel = "1";
-  panel.innerHTML = `<p>${UyDosh.escapeHtml(UyDosh.t("web.signInHint"))}</p><div class="web-login-widget" data-web-login-widget></div><p class="web-login-error" hidden></p>`;
+  panel.innerHTML = `<p>${UyDosh.escapeHtml(UyDosh.t("web.signInHint"))}</p>${googleSignInButtonHtml()}<p class="web-login-error" hidden></p>`;
   container.appendChild(panel);
-  mountWebsiteLoginWidget(panel.querySelector("[data-web-login-widget]"));
+  bindWebsiteGoogleSignIn(panel);
 }
 
 function openWebsiteLoginSheet() {
@@ -3434,14 +3567,14 @@ function openWebsiteLoginSheet() {
     <div class="web-login-card" role="dialog" aria-modal="true">
       <strong>${UyDosh.escapeHtml(UyDosh.t("web.signIn"))}</strong>
       <p>${UyDosh.escapeHtml(UyDosh.t("web.signInHint"))}</p>
-      <div class="web-login-widget" data-web-login-widget></div>
+      ${googleSignInButtonHtml()}
       <p class="web-login-error" hidden></p>
     </div>`;
   sheet.addEventListener("click", (event) => {
     if (event.target === sheet) sheet.remove();
   });
   document.body.appendChild(sheet);
-  mountWebsiteLoginWidget(sheet.querySelector("[data-web-login-widget]"));
+  bindWebsiteGoogleSignIn(sheet);
 }
 
 function mountWebsiteSignIn() {
@@ -3604,6 +3737,7 @@ function initTelegramMiniApp() {
   }
   syncWebsiteBrowserLayout();
   mountWebsiteSignIn();
+  void finishWebsiteGoogleRedirect();
   // Custom back links are hidden in Mini App — Telegram header BackButton handles navigation.
   // for (const el of document.querySelectorAll('[data-mini-app-back]')) {
   //   el.setAttribute('href', MINI_APP_FEED_PATH);
