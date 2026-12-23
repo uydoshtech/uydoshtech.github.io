@@ -878,12 +878,86 @@ const MINI_APP_APP_STORE_HREF =
 const MINI_APP_ANDROID_APK_HREF =
   "https://github.com/uydoshtech/uydoshtech.github.io/releases/latest/download/app-release.apk";
 
-/** Telegram profile photo of the current Mini App user, if Telegram exposed one. */
-function accountMenuAvatarUrl() {
+const SESSION_AVATAR_KEY = "uydosh_session_avatar";
+
+function storedWebsiteAvatarUrl() {
   try {
-    return window.Telegram?.WebApp?.initDataUnsafe?.user?.photo_url || "";
+    return sessionStorage.getItem(SESSION_AVATAR_KEY) || "";
   } catch {
     return "";
+  }
+}
+
+function setWebsiteAvatarUrl(url) {
+  const next = typeof url === "string" ? url.trim() : "";
+  try {
+    if (next) sessionStorage.setItem(SESSION_AVATAR_KEY, next);
+    else sessionStorage.removeItem(SESSION_AVATAR_KEY);
+  } catch {
+    /* ignore */
+  }
+  syncHeaderAvatar();
+}
+
+function resolvedAvatarUrl(url) {
+  const raw = typeof url === "string" ? url.trim() : "";
+  if (!raw) return "";
+  return typeof UyDosh.photoUrl === "function" ? UyDosh.photoUrl(raw) : raw;
+}
+
+/** Telegram profile photo, or the signed-in website profile photo. */
+function accountMenuAvatarUrl() {
+  try {
+    const telegramPhoto = window.Telegram?.WebApp?.initDataUnsafe?.user?.photo_url || "";
+    if (telegramPhoto) return telegramPhoto;
+  } catch {
+    /* ignore */
+  }
+  return resolvedAvatarUrl(storedWebsiteAvatarUrl());
+}
+
+function syncHeaderAvatar() {
+  const avatarUrl = accountMenuAvatarUrl();
+  for (const avatar of document.querySelectorAll(".account-menu-avatar, .nav-drawer-avatar")) {
+    const imgClass = avatar.classList.contains("nav-drawer-avatar")
+      ? "nav-drawer-avatar-img"
+      : "account-menu-avatar-img";
+    avatar.classList.toggle("has-avatar", Boolean(avatarUrl));
+    const current = avatar.querySelector("img");
+    if (!avatarUrl) {
+      current?.remove();
+      if (!avatar.querySelector("svg")) avatar.insertAdjacentHTML("afterbegin", UyDosh.iconChrome("person"));
+      continue;
+    }
+    if (current) {
+      if (current.getAttribute("src") !== avatarUrl) current.setAttribute("src", avatarUrl);
+      continue;
+    }
+    avatar.querySelector("svg")?.remove();
+    avatar.insertAdjacentHTML(
+      "afterbegin",
+      `<img class="${imgClass}" src="${escapeHtml(avatarUrl)}" alt="" referrerpolicy="no-referrer" onerror="this.parentElement.classList.remove('has-avatar');this.remove();" />`,
+    );
+  }
+}
+
+async function refreshWebsiteHeaderAvatar() {
+  if (isInsideTelegramHost()) return;
+  if (typeof getSessionToken !== "function" || !getSessionToken()) return;
+  try {
+    if (typeof ensureTelegramMiniAppSession === "function") await ensureTelegramMiniAppSession();
+    const userId = typeof getSessionUserId === "function" ? getSessionUserId() : null;
+    if (!userId || typeof fetchProfile !== "function") {
+      syncHeaderAvatar();
+      return;
+    }
+    const profile = await fetchProfile(userId);
+    const avatar = profile?.avatar_url || profile?.telegram_avatar_url || storedWebsiteAvatarUrl();
+    if (avatar) setWebsiteAvatarUrl(avatar);
+    else syncHeaderAvatar();
+  } catch (err) {
+    if (err?.status !== 404) console.warn("[UyDosh] header avatar skipped", err);
+    syncHeaderAvatar();
   }
 }
 
@@ -3431,6 +3505,7 @@ async function completeWebsiteGoogleLogin(firebaseUser) {
     err.status = res.status;
     throw err;
   }
+  setWebsiteAvatarUrl(payload?.profile?.avatar_url || firebaseUser.photoURL || "");
   applyWebsiteSession(payload);
 }
 
@@ -3726,6 +3801,7 @@ function initTelegramMiniApp() {
   // Fire-and-forget: reveals a green dot on the account menu's "Profile" item
   // once the profile fetch resolves, if the user hasn't filled anything in yet.
   afterFeedPaint(maybeShowProfileMenuBadge);
+  afterFeedPaint(refreshWebsiteHeaderAvatar);
   afterFeedPaint(maybeShowJoinRequestNavBadge);
   for (const el of document.querySelectorAll("[data-hide-in-mini-app]")) {
     if (

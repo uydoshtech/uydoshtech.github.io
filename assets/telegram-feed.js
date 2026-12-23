@@ -1,6 +1,11 @@
 UyDosh.initTelegramMiniApp();
 window.Telegram?.WebApp?.MainButton?.hide();
 
+/** Browser feed uses a roomier, ungrouped filter panel. Telegram keeps the compact cycling ribbon. */
+function browserFeedFilters() {
+  return !UyDosh.isInsideTelegramHost?.();
+}
+
 const PAGE_SIZE = 10;
 // LISTING_TYPE_*, GENDER_*, METRO_LINE_ANY are already global consts declared by
 // uydosh-icons.js (loaded before this file) — do not redeclare them here, classic
@@ -157,7 +162,7 @@ function handleFeedScrollForFilters() {
   filtersScrollRaf = requestAnimationFrame(() => {
     filtersScrollRaf = 0;
     updateScrollTopButton();
-    if (state.view !== 'list') return;
+    if (browserFeedFilters() || state.view !== 'list') return;
     const delta = window.scrollY - filtersScrollAnchorY;
     if (!state.filtersCollapsed) {
       if (delta >= FILTER_SCROLL_COLLAPSE_PX) collapseFiltersFromScroll();
@@ -183,6 +188,7 @@ function handleFeedScrollForFilters() {
 }
 
 function readFiltersCollapsed() {
+  if (browserFeedFilters()) return false;
   try {
     return localStorage.getItem(FILTER_COLLAPSED_KEY) === 'true';
   } catch {
@@ -334,6 +340,9 @@ function readStoredFilters() {
       priceSortOrder: PRICE_SORT_ORDER_VALUES.includes(parsed.priceSortOrder)
         ? parsed.priceSortOrder
         : null,
+      maxPrice: Number.isFinite(Number(parsed.maxPrice)) && Number(parsed.maxPrice) >= 0
+        ? Math.round(Number(parsed.maxPrice))
+        : null,
     };
   } catch {
     return null;
@@ -357,6 +366,7 @@ function persistFilters() {
         locationId: state.filters.locationId,
         createdWithinDays: state.filters.createdWithinDays,
         priceSortOrder: state.filters.priceSortOrder,
+        maxPrice: state.filters.maxPrice,
       }),
     );
   } catch {
@@ -430,7 +440,7 @@ const state = {
     locationId: discoverySearch?.locationId ?? launchPreset?.locationId ?? storedFilters?.locationId ?? DISTRICT_ANY,
     subwayStationId: discoverySearch?.subwayStationId ?? null,
     minPrice: discoverySearch?.minPrice ?? null,
-    maxPrice: discoverySearch?.maxPrice ?? null,
+    maxPrice: discoverySearch?.maxPrice ?? storedFilters?.maxPrice ?? null,
     createdWithinDays: discoverySearch?.createdWithinDays ?? storedFilters?.createdWithinDays ?? PERIOD_DEFAULT_DAYS,
     priceSortOrder: discoverySearch?.priceSortOrder ?? storedFilters?.priceSortOrder ?? null,
   },
@@ -868,9 +878,174 @@ function housingStatusChipHtml(lang) {
   return `<button type="button" class="chip chip-housing-status" data-haptic="selection" data-housing-status-cycle data-housing-status="${status}" aria-pressed="true" aria-label="${UyDosh.escapeHtml(label)}">${UyDosh.escapeHtml(label)}</button>`;
 }
 
+function parseMaxPriceInput(raw) {
+  const trimmed = String(raw ?? '').trim();
+  if (!trimmed) return null;
+  const value = Number(trimmed);
+  if (!Number.isFinite(value) || value < 0) return null;
+  return Math.round(value);
+}
+
+function browserTypeChipsHtml(typeOptions, lang) {
+  const selected = state.filters.listingTypeId;
+  const allChip = UyDosh.chipButtonHtml({
+    className: 'chip chip-type',
+    attrs: { 'data-listing-type': LISTING_TYPE_ALL },
+    pressed: selected === LISTING_TYPE_ALL,
+    label: UyDosh.t('filter.type.all', lang),
+    ariaLabel: UyDosh.t('filter.type.all', lang),
+  });
+  const typeChips = typeOptions.map((opt) => {
+    const housingStatus = opt.value === LISTING_TYPE_HOUSING_GROUPS ? activeHousingStatus() : undefined;
+    const iconId = opt.iconId || opt.value;
+    return UyDosh.chipButtonHtml({
+      className: 'chip chip-type',
+      attrs: { 'data-listing-type': opt.value },
+      pressed: selected === opt.value,
+      icon: `<span class="chip-icon" aria-hidden="true">${UyDosh.filterListingTypeIcon(iconId, { pressed: false, housingStatus })}</span>`,
+      label: opt.label,
+      ariaLabel: opt.label,
+    });
+  }).join('');
+  return `${allChip}${typeChips}`;
+}
+
+function browserHousingStatusHtml(lang) {
+  if (state.filters.listingTypeId !== LISTING_TYPE_HOUSING_GROUPS) return '';
+  return ['with_apartment', 'without_apartment'].map((status) => {
+    const label = UyDosh.t(
+      status === 'without_apartment'
+        ? 'filter.housing.withoutApartment'
+        : 'filter.housing.withApartment',
+      lang,
+    );
+    const pressed = activeHousingStatus() === status;
+    return `<button type="button" class="chip chip-housing-status" data-haptic="selection" data-housing-status="${status}" aria-pressed="${pressed ? 'true' : 'false'}" aria-label="${UyDosh.escapeHtml(label)}">${UyDosh.escapeHtml(label)}</button>`;
+  }).join('');
+}
+
+function browserRoomsHtml(lang) {
+  if (!roomsFilterApplies()) return '';
+  const selected = Number(state.filters.roomsNumber);
+  const chips = [1, 2, 3, 4, 5].map((n) => {
+    const label = n >= 5 ? UyDosh.t('filter.rooms.5plus', lang) : UyDosh.t(`filter.rooms.${n}`, lang);
+    return UyDosh.chipButtonHtml({
+      className: 'chip chip-rooms',
+      attrs: { 'data-rooms': n },
+      pressed: selected === n,
+      label,
+      ariaLabel: label,
+    });
+  }).join('');
+  return `
+    <div class="filter-row filter-row-rooms">
+      <span class="filter-label">${UyDosh.escapeHtml(UyDosh.t('filter.rooms.label', lang))}</span>
+      <div class="chips" role="group" aria-label="${UyDosh.escapeHtml(UyDosh.t('filter.rooms.aria', lang))}">
+        ${chips}
+      </div>
+    </div>
+  `;
+}
+
+function browserDistrictSelectHtml(lang) {
+  const selected = Number(state.filters.locationIds?.[0] || state.filters.locationId) || DISTRICT_ANY;
+  const options = [
+    `<option value="${DISTRICT_ANY}">${UyDosh.escapeHtml(UyDosh.t('filter.district.any', lang))}</option>`,
+    ...UyDosh.districtIdsAlphabetical(lang).map((id) => {
+      const label = UyDosh.districtLabel(id, lang);
+      return `<option value="${id}"${selected === id ? ' selected' : ''}>${UyDosh.escapeHtml(label)}</option>`;
+    }),
+  ];
+  return `
+    <label class="filter-field">
+      <span class="filter-label">${UyDosh.escapeHtml(UyDosh.t('filter.district.placeholder', lang))}</span>
+      <select class="filter-select" data-district-select aria-label="${UyDosh.escapeHtml(UyDosh.t('filter.district.aria', lang))}">
+        ${options.join('')}
+      </select>
+    </label>
+  `;
+}
+
+function browserPriceRowHtml(lang) {
+  const order = state.filters.priceSortOrder;
+  const maxPrice = state.filters.maxPrice;
+  return `
+    <div class="filter-row filter-row-price">
+      <span class="filter-label">${UyDosh.escapeHtml(UyDosh.t('filter.priceSort.chipLabel', lang))}</span>
+      <div class="chips" role="group" aria-label="${UyDosh.escapeHtml(UyDosh.t('filter.priceSort.aria', lang))}">
+        ${UyDosh.chipButtonHtml({
+          className: 'chip chip-price-sort',
+          attrs: { 'data-price-sort': 'asc' },
+          pressed: order === 'asc',
+          label: UyDosh.t('filter.priceSort.asc', lang),
+        })}
+        ${UyDosh.chipButtonHtml({
+          className: 'chip chip-price-sort',
+          attrs: { 'data-price-sort': 'desc' },
+          pressed: order === 'desc',
+          label: UyDosh.t('filter.priceSort.desc', lang),
+        })}
+      </div>
+      <label class="filter-field filter-field-price">
+        <span class="filter-label">${UyDosh.escapeHtml(UyDosh.t('filter.maxPrice.label', lang))}</span>
+        <input
+          class="filter-max-price"
+          data-max-price
+          type="number"
+          min="0"
+          step="10"
+          inputmode="numeric"
+          placeholder="${UyDosh.escapeHtml(UyDosh.t('filter.maxPrice.placeholder', lang))}"
+          aria-label="${UyDosh.escapeHtml(UyDosh.t('filter.maxPrice.aria', lang))}"
+          value="${maxPrice != null ? UyDosh.escapeHtml(String(maxPrice)) : ''}"
+        />
+      </label>
+    </div>
+  `;
+}
+
+function browserFiltersHtml({ lang, typeOptions, genderSwitch, genderApplies, filtersResetHtml }) {
+  const category = roomsFilterApplies()
+    ? browserRoomsHtml(lang)
+    : genderApplies
+      ? `<div class="filter-row filter-row-gender">
+          <span class="filter-label">${UyDosh.escapeHtml(UyDosh.t('filter.gender.label', lang))}</span>
+          ${genderSwitch}
+        </div>`
+      : '';
+  return `
+    <div class="filters-main filters-browser">
+      <div class="filter-row filter-row-type">
+        <span class="filter-label">${UyDosh.escapeHtml(UyDosh.t('filter.type.label', lang))}</span>
+        <div class="chips chips-type" role="group" aria-label="${UyDosh.escapeHtml(UyDosh.t('filter.type.aria', lang))}">
+          ${browserTypeChipsHtml(typeOptions, lang)}
+          ${browserHousingStatusHtml(lang)}
+        </div>
+        ${filtersResetHtml}
+      </div>
+      ${category}
+      <div class="filter-row filter-row-metro">
+        ${browserDistrictSelectHtml(lang)}
+        <div class="filter-field filter-field-metro">
+          <span class="filter-label">${UyDosh.escapeHtml(UyDosh.t('filter.line.placeholder', lang))}</span>
+          <div class="chips chips-metro" role="group" aria-label="${UyDosh.escapeHtml(UyDosh.t('filter.line.aria', lang))}">
+            ${UyDosh.metroLineChipsHtml(state.filters.subwayLineId, lang)}
+          </div>
+        </div>
+      </div>
+      ${browserPriceRowHtml(lang)}
+    </div>
+  `;
+}
+
 function renderFilters() {
   renderDiscoveryBanner();
   const lang = UyDosh.getLang();
+  if (browserFeedFilters()) {
+    state.filtersCollapsed = false;
+    filtersCollapsedByScroll = false;
+    filtersFolded = false;
+  }
   const typeOptions = [
     { value: LISTING_TYPE_APARTMENT_RENT, label: UyDosh.t('filter.type.apartmentRent', lang) },
     { value: LISTING_TYPE_HOUSING_GROUPS, label: UyDosh.t('filter.type.housingGroups', lang), iconId: LISTING_TYPE_GROUP_FORMING },
@@ -1081,7 +1256,10 @@ function renderFilters() {
   `;
 
   const categoryControls = roomsFilterApplies() ? roomsChipHtml(lang) : genderApplies ? genderSwitch : '';
-  filtersEl.innerHTML = `
+  filtersEl.classList.toggle('filters--browser', browserFeedFilters());
+  filtersEl.innerHTML = browserFeedFilters()
+    ? browserFiltersHtml({ lang, typeOptions, genderSwitch, genderApplies, filtersResetHtml })
+    : `
     <div class="filters-main">
       <div class="filters-slide filters-slide-expanded">
         <div class="filters-slide-inner">
@@ -1171,8 +1349,27 @@ function renderFilters() {
   filtersEl.querySelectorAll('[data-listing-type]:not([data-listing-type-cycle])').forEach((btn) => {
     btn.addEventListener('click', () => {
       const next = Number(btn.getAttribute('data-listing-type'));
-      const toggledOff = state.filters.listingTypeId === next;
-      state.filters.listingTypeId = toggledOff ? LISTING_TYPE_ALL : next;
+      const toggledOff = next !== LISTING_TYPE_ALL && state.filters.listingTypeId === next;
+      state.filters.listingTypeId = next === LISTING_TYPE_ALL || toggledOff ? LISTING_TYPE_ALL : next;
+      if (state.filters.listingTypeId === LISTING_TYPE_HOUSING_GROUPS) {
+        if (state.filters.housingStatus !== 'without_apartment') {
+          state.filters.housingStatus = 'with_apartment';
+        }
+      } else {
+        state.filters.housingStatus = null;
+      }
+      persistFilters();
+      logSearchEvent();
+      resetAndLoad();
+      if (state.view === 'map') withFeedMap((map) => map.loadFeedMap());
+    });
+  });
+
+  filtersEl.querySelectorAll('[data-housing-status]:not([data-housing-status-cycle])').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const next = btn.getAttribute('data-housing-status');
+      if (next !== 'with_apartment' && next !== 'without_apartment') return;
+      state.filters.housingStatus = next;
       persistFilters();
       logSearchEvent();
       resetAndLoad();
@@ -1284,6 +1481,52 @@ function renderFilters() {
     });
   });
 
+  filtersEl.querySelectorAll('[data-rooms]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      if (!roomsFilterApplies()) return;
+      const next = Number(btn.getAttribute('data-rooms'));
+      state.filters.roomsNumber = state.filters.roomsNumber === next ? null : next;
+      persistFilters();
+      logSearchEvent();
+      resetAndLoad();
+      if (state.view === 'map') withFeedMap((map) => map.loadFeedMap());
+    });
+  });
+
+  filtersEl.querySelectorAll('[data-subway-line]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const next = Number(btn.getAttribute('data-subway-line'));
+      state.filters.searchArea = null;
+      state.filters.locationIds = [];
+      state.filters.subwayStationIds = [];
+      state.filters.subwayStationId = null;
+      if (discoverySearch) discoverySearch.area = {};
+      state.filters.subwayLineId = state.filters.subwayLineId === next ? METRO_LINE_ANY : next;
+      if (state.filters.subwayLineId !== METRO_LINE_ANY) state.filters.locationId = DISTRICT_ANY;
+      persistFilters();
+      logSearchEvent();
+      resetAndLoad();
+      if (state.view === 'map') withFeedMap((map) => map.loadFeedMap());
+    });
+  });
+
+  filtersEl.querySelectorAll('[data-district-select]').forEach((select) => {
+    select.addEventListener('change', () => {
+      const next = Number(select.value) || DISTRICT_ANY;
+      state.filters.searchArea = null;
+      state.filters.locationIds = [];
+      state.filters.subwayStationIds = [];
+      state.filters.subwayStationId = null;
+      if (discoverySearch) discoverySearch.area = {};
+      state.filters.locationId = next;
+      if (state.filters.locationId !== DISTRICT_ANY) state.filters.subwayLineId = METRO_LINE_ANY;
+      persistFilters();
+      logSearchEvent();
+      resetAndLoad();
+      if (state.view === 'map') withFeedMap((map) => map.loadFeedMap());
+    });
+  });
+
   filtersEl.querySelectorAll('[data-gender]:not([data-gender-cycle])').forEach((btn) => {
     btn.addEventListener('click', () => {
       if (!genderFilterApplies()) return;
@@ -1355,6 +1598,34 @@ function renderFilters() {
       persistFilters();
       logSearchEvent();
       resetAndLoad();
+    });
+  });
+
+  filtersEl.querySelectorAll('[data-price-sort]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const next = btn.getAttribute('data-price-sort');
+      state.filters.priceSortOrder = state.filters.priceSortOrder === next ? null : next;
+      persistFilters();
+      logSearchEvent();
+      resetAndLoad();
+    });
+  });
+
+  filtersEl.querySelectorAll('[data-max-price]').forEach((input) => {
+    const applyMaxPrice = () => {
+      const next = parseMaxPriceInput(input.value);
+      if (state.filters.maxPrice === next) return;
+      state.filters.maxPrice = next;
+      persistFilters();
+      logSearchEvent();
+      resetAndLoad();
+    };
+    input.addEventListener('change', applyMaxPrice);
+    input.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter') {
+        event.preventDefault();
+        input.blur();
+      }
     });
   });
 
