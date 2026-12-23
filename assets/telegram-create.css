@@ -1047,6 +1047,7 @@ input[type="range"]::-moz-range-thumb {
   position: absolute;
   top: 4px;
   right: 4px;
+  z-index: 1;
   width: 24px;
   height: 24px;
   border: 0;
@@ -1101,6 +1102,42 @@ input[readonly] {
  * before the number for any code shorter than "+998" (e.g. "+1") — flex
  * sizes to whatever the flag+code actually take up, 1-digit or 3-digit.
  */
+.telegram-input-wrap {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  border: 1px solid var(--stroke);
+  background: rgba(127, 127, 127, 0.08);
+  border-radius: 12px;
+  padding: 0 12px;
+}
+.telegram-input-wrap input {
+  flex: 1;
+  min-width: 0;
+  width: auto;
+  border: 0;
+  background: none;
+  border-radius: 0;
+  padding: 11px 0;
+}
+.telegram-input-wrap input:focus {
+  outline: none;
+}
+.telegram-input-wrap:focus-within {
+  border-color: var(--brand2);
+}
+.telegram-at {
+  flex-shrink: 0;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.field.has-error .telegram-input-wrap {
+  border-color: #e5484d;
+}
 .phone-input-wrap-split {
   display: flex;
   align-items: center;

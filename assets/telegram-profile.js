@@ -44,6 +44,8 @@ const profileLangFlagEl = document.getElementById('profile-lang-flag');
 const profileLangNameEl = document.getElementById('profile-lang-name');
 const profileRoleSelectEl = document.getElementById('profile-role-select');
 const profileRoleNameEl = document.getElementById('profile-role-name');
+const profileCurrencySelectEl = document.getElementById('profile-currency-select');
+const profileCurrencyNameEl = document.getElementById('profile-currency-name');
 const regionSelectEl = document.getElementById('profile-region-select');
 const regionNameEl = document.getElementById('profile-region-name');
 const studentSwitch = document.getElementById('student-switch');
@@ -144,6 +146,20 @@ function renderZodiacRow() {
   ));
   zodiacSelect.value = state.zodiac;
   document.getElementById('profile-zodiac-name').textContent = zodiacSelect.selectedOptions[0].text;
+}
+
+function renderCurrencyRow() {
+  if (!profileCurrencySelectEl || !profileCurrencyNameEl) return;
+  const selected = UyDosh.getPriceDisplayCurrency?.() === 'national' ? 'national' : 'usd';
+  const options = [
+    { id: 'national', label: UyDosh.t('profile.priceCurrencyNational') },
+    { id: 'usd', label: UyDosh.t('profile.priceCurrencyUsd') },
+  ];
+  profileCurrencySelectEl.innerHTML = options.map((option) =>
+    `<option value="${option.id}">${UyDosh.escapeHtml(option.label)}</option>`
+  ).join('');
+  profileCurrencySelectEl.value = selected;
+  profileCurrencyNameEl.textContent = options.find((option) => option.id === selected)?.label || '';
 }
 
 function renderRoleRow() {
@@ -744,6 +760,7 @@ function render() {
   }
 
   renderLanguageRow();
+  renderCurrencyRow();
   renderRoleRow();
   renderTashkentStatus();
   renderZodiacRow();
@@ -976,6 +993,18 @@ function bindEvents() {
     renderRoleRow();
   });
 
+  profileCurrencySelectEl?.addEventListener('change', async () => {
+    const next = profileCurrencySelectEl.value === 'national' ? 'national' : 'usd';
+    UyDosh.setPriceDisplayCurrency?.(next);
+    showFormError('');
+    renderCurrencyRow();
+    try {
+      await UyDosh.saveMyPriceDisplayCurrency?.(next);
+    } catch {
+      showFormError(UyDosh.t('profile.errorSave'));
+    }
+  });
+
   studentSwitch.onchange = () => {
     state.isStudent = studentSwitch.checked;
     state.searchQuery = '';
@@ -1039,6 +1068,7 @@ async function saveSettings() {
       preferred_language: state.preferredLanguage,
       ...(!staff ? { role } : {}),
     });
+    await UyDosh.saveMyPriceDisplayCurrency?.(UyDosh.getPriceDisplayCurrency?.() || 'usd');
     if (!staff) {
       state.serverRole = role;
       UyDosh.setSessionUserRole?.(role);
@@ -1449,7 +1479,12 @@ async function boot() {
     }
   }
 
-  await Promise.all([loadProfile(), loadUniversities(), loadRegions()]);
+  await Promise.all([
+    loadProfile(),
+    loadUniversities(),
+    loadRegions(),
+    UyDosh.hydratePriceDisplayCurrency?.(),
+  ]);
 
   if (state.noProfile) {
     renderNoProfileState();

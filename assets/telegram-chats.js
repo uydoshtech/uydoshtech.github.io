@@ -368,6 +368,9 @@ async function boot() {
     if (conversations) showList(inboxHtml(conversations, UyDosh.getLang()));
     renderLandlordInvites();
   });
+  document.addEventListener('uydosh:currencychange', () => {
+    if (conversations) showList(inboxHtml(conversations, UyDosh.getLang()));
+  });
   bindToggles();
   const sessionReady = await UyDosh.ensureTelegramMiniAppSession();
   if (!sessionReady) {

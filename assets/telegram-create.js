@@ -273,6 +273,7 @@ const state = {
     description: '',
     photos: [],
     phone: '',
+    contactTelegram: '',
   },
 };
 
@@ -593,7 +594,23 @@ function hydrateFormFromListing(listing) {
   // fields or switches language while editing.
   state.form.title = listing.title || '';
   state.form.description = listing.description || '';
+  state.form.contactTelegram = UyDosh.normalizeTelegramUsername(listing.contact_telegram || '');
   state.existingPhotos = Array.isArray(listing.photos) ? listing.photos.slice() : [];
+}
+
+function currentTelegramUsername() {
+  const fromTelegram = window.Telegram?.WebApp?.initDataUnsafe?.user?.username;
+  const fromProfile = state.auth?.profile?.telegram;
+  const fromAuth = state.auth?.user?.telegram_username;
+  return telegramHandleFromInput(fromTelegram || fromProfile || fromAuth || '');
+}
+
+function telegramHandleFromInput(value) {
+  return UyDosh.normalizeTelegramUsername(value).replace(/[^a-zA-Z0-9_]/g, '');
+}
+
+function isValidTelegramHandle(handle) {
+  return /^[a-z][a-z0-9_]{3,31}$/i.test(handle) && Boolean(UyDosh.listingContactTelegram({ contact_telegram: handle }));
 }
 
 /**
@@ -984,6 +1001,14 @@ function fieldErrorAttrs(anchor) {
   return {
     className: active ? ' has-error' : '',
   };
+}
+
+function groupMembershipLimitMessage(err, lang = UyDosh.getLang()) {
+  const code = String(err?.payload?.error || err?.message || '');
+  if (code !== 'GROUP_MEMBERSHIP_LIMIT_REACHED') return '';
+  const limit = Number(err?.payload?.limit);
+  if (!Number.isFinite(limit) || limit <= 1) return UyDosh.t('account.groupLimitReached', lang);
+  return UyDosh.t('account.groupLimitReachedMany', lang).replace('{count}', String(limit));
 }
 
 function showFormError(message, anchor = '') {
@@ -2441,13 +2466,13 @@ function renderStep2(lang) {
   const existingPhotoSlots = state.existingPhotos.map((photo) => `
     <div class="photo-slot">
       <img src="${UyDosh.escapeHtml(UyDosh.photoUrl(photo))}" alt="" />
-      <button type="button" data-remove-existing-photo="${photo.id}" aria-label="Remove">×</button>
+      <button type="button" data-remove-existing-photo="${photo.id}" aria-label="${UyDosh.escapeHtml(UyDosh.t('create.removePhoto', lang))}">×</button>
     </div>
   `).join('');
   const photoSlots = state.form.photos.map((photo, index) => `
     <div class="photo-slot">
       <img src="${UyDosh.escapeHtml(photo.previewUrl)}" alt="" />
-      <button type="button" data-remove-photo="${index}" aria-label="Remove">×</button>
+      <button type="button" data-remove-photo="${index}" aria-label="${UyDosh.escapeHtml(UyDosh.t('create.removePhoto', lang))}">×</button>
     </div>
   `).join('');
   const totalPhotoCount = state.existingPhotos.length + state.form.photos.length;
@@ -2619,24 +2644,46 @@ function renderStep3(lang) {
             />
           </div>`;
 
-  const reviewPhotoUrls = [
-    ...state.existingPhotos.map((photo) => UyDosh.photoUrl(photo)),
-    ...state.form.photos.map((photo) => photo.previewUrl),
-  ];
-  const reviewPhotosBlock = reviewPhotoUrls.length > 0 ? `
+  const reviewExistingPhotos = state.existingPhotos.map((photo) => `
+          <div class="photo-slot">
+            <img src="${UyDosh.escapeHtml(UyDosh.photoUrl(photo))}" alt="" />
+            <button type="button" data-remove-existing-photo="${photo.id}" aria-label="${UyDosh.escapeHtml(UyDosh.t('create.removePhoto', lang))}">×</button>
+          </div>`).join('');
+  const reviewNewPhotos = state.form.photos.map((photo, index) => `
+          <div class="photo-slot">
+            <img src="${UyDosh.escapeHtml(photo.previewUrl)}" alt="" />
+            <button type="button" data-remove-photo="${index}" aria-label="${UyDosh.escapeHtml(UyDosh.t('create.removePhoto', lang))}">×</button>
+          </div>`).join('');
+  const reviewPhotosBlock = (reviewExistingPhotos || reviewNewPhotos) ? `
       <div class="field">
         <div class="field-label">${UyDosh.escapeHtml(UyDosh.t('create.photos', lang))}</div>
-        <div class="photo-grid">${reviewPhotoUrls.map((url) => `
-          <div class="photo-slot">
-            <img src="${UyDosh.escapeHtml(url)}" alt="" />
-          </div>
-        `).join('')}</div>
+        <div class="photo-grid">${reviewExistingPhotos}${reviewNewPhotos}</div>
       </div>` : '';
+
+  const telegramValue = state.form.contactTelegram || '';
+  const telegramField = fieldErrorAttrs('telegram');
 
   return `
     <section class="panel active" data-step="4">
       <div class="review-card">${reviewRows}</div>
       ${reviewPhotosBlock}
+      <div class="field${telegramField.className}" data-validation-anchor="telegram">
+        <div class="field-label">${UyDosh.escapeHtml(UyDosh.t('create.reviewTelegram', lang))}</div>
+        <div class="telegram-input-wrap">
+          <span class="telegram-at" aria-hidden="true">@</span>
+          <input
+            id="listing-telegram"
+            type="text"
+            inputmode="text"
+            autocomplete="username"
+            autocapitalize="off"
+            spellcheck="false"
+            maxlength="32"
+            placeholder="${UyDosh.escapeHtml(UyDosh.t('create.telegramPlaceholder', lang))}"
+            value="${UyDosh.escapeHtml(telegramValue)}"
+          />
+        </div>
+      </div>
       <div class="field">
         <div class="field-label">${UyDosh.escapeHtml(UyDosh.t('create.reviewPhone', lang))}</div>
         <div class="phone-share-row">
@@ -3878,6 +3925,34 @@ function bindStepEvents() {
     });
   });
 
+  stepPanelsEl.querySelectorAll('[data-remove-existing-photo]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const photoId = Number(btn.getAttribute('data-remove-existing-photo'));
+      if (!state.editingListingId || !Number.isFinite(photoId)) return;
+      btn.disabled = true;
+      try {
+        await UyDosh.deleteListingPhoto(state.editingListingId, photoId);
+        state.existingPhotos = state.existingPhotos.filter((photo) => Number(photo.id) !== photoId);
+        renderStep();
+      } catch (err) {
+        console.error('Photo delete failed', err);
+        showFormError(UyDosh.t('create.errorPhotoDelete', UyDosh.getLang()));
+        btn.disabled = false;
+      }
+    });
+  });
+
+  const telegramInput = stepPanelsEl.querySelector('#listing-telegram');
+  telegramInput?.addEventListener('input', () => {
+    const handle = telegramHandleFromInput(telegramInput.value);
+    state.form.contactTelegram = handle;
+    if (telegramInput.value !== handle) {
+      telegramInput.value = handle;
+      telegramInput.setSelectionRange(handle.length, handle.length);
+    }
+    if (state.validationAnchor === 'telegram') showFormError('');
+  });
+
   stepPanelsEl.querySelector('[data-share-phone]')?.addEventListener('click', async () => {
     UyDosh.logMiniAppEvent('create_share_phone_tap');
     const contactRaw = await UyDosh.requestTelegramContactShare();
@@ -4034,6 +4109,15 @@ function validateStep(step) {
       };
     }
   }
+  if (step >= STEP_COUNT - 1) {
+    const handle = telegramHandleFromInput(state.form.contactTelegram);
+    if (handle && !isValidTelegramHandle(handle)) {
+      return {
+        message: UyDosh.t('create.errorTelegramInvalid', lang),
+        anchor: 'telegram',
+      };
+    }
+  }
   return null;
 }
 
@@ -4089,6 +4173,7 @@ async function submitListing() {
       amenityIds: [...state.form.amenityIds],
       moveInDate: state.form.moveInDate || undefined,
       privateRoom: !isDemandSideType() ? state.form.privateRoom : undefined,
+      contactTelegram: telegramHandleFromInput(state.form.contactTelegram) || (isEdit ? '' : undefined),
       // Omitted entirely for room-needed listings (no address concept there).
       // For roommate-needed listings, sent even when empty so clearing the
       // field during an edit actually clears the saved address — the backend
@@ -4232,7 +4317,11 @@ async function submitListing() {
         ? UyDosh.t('create.errorAuth', UyDosh.getLang())
         : err.status === 403
           ? UyDosh.t('create.errorNotOwner', UyDosh.getLang())
-          : err.message || UyDosh.t('create.errorGeneric', UyDosh.getLang()),
+          : groupMembershipLimitMessage(err) || (
+            /^[A-Z0-9_]+$/.test(String(err.message || ''))
+              ? UyDosh.t('create.errorGeneric', UyDosh.getLang())
+              : (err.message || UyDosh.t('create.errorGeneric', UyDosh.getLang()))
+          ),
     );
   } finally {
     state.submitting = false;
@@ -4590,6 +4679,20 @@ async function boot() {
     if (typeof accountPhone === 'string' && accountPhone.trim()) {
       state.form.phone = accountPhone.trim();
     }
+    if (!state.form.contactTelegram) {
+      state.form.contactTelegram = currentTelegramUsername();
+      if (!state.form.contactTelegram) {
+        const userId = state.auth?.user?.id || UyDosh.getSessionUserId?.();
+        if (userId && typeof UyDosh.fetchProfile === 'function') {
+          try {
+            const profile = await UyDosh.fetchProfile(userId);
+            state.form.contactTelegram = telegramHandleFromInput(profile?.telegram || profile?.profile?.telegram || '');
+          } catch (err) {
+            console.warn('Could not load profile Telegram username', err);
+          }
+        }
+      }
+    }
     await loadReferenceData();
     loadGeminiListingUiVisibility();
     if (state.editingListingId) {
@@ -4602,7 +4705,9 @@ async function boot() {
           const limit = Number(membership?.limit);
           if (Number.isFinite(activeCount) && Number.isFinite(limit) && activeCount >= limit) {
             loadingEl.classList.add('error');
-            loadingEl.textContent = UyDosh.t('account.groupLimitReached', UyDosh.getLang());
+            loadingEl.textContent = limit <= 1
+              ? UyDosh.t('account.groupLimitReached', UyDosh.getLang())
+              : UyDosh.t('account.groupLimitReachedMany', UyDosh.getLang()).replace('{count}', String(limit));
             return;
           }
         } catch (err) {

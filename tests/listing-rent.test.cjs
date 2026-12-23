@@ -38,6 +38,18 @@ test('separate status, billing period, estimate and room/apartment budgets', () 
   }
 });
 
+test('national display converts USD-scale listing prices with the CBU rate', () => {
+  ctx.window = ctx;
+  vm.runInContext(fs.readFileSync('assets/i18n/ru.js', 'utf8'), ctx);
+  ctx.t = key => ctx.I18N.ru[key];
+  ctx.setUzsPerUsd(12000);
+  ctx.setPriceDisplayCurrency('national');
+  assert.equal(ctx.formatPrice({ price: 750 }, 'ru'), '9M сум');
+  assert.equal(ctx.formatPrice({ price: 125, min_price: 100, max_price: 125 }, 'ru'), '1,2M–1,5M сум');
+  ctx.setPriceDisplayCurrency('usd');
+  assert.equal(ctx.formatPrice({ price: 750 }, 'ru'), '$750');
+});
+
 test('occupancy rates and shared ceilings have distinct labels', () => {
   ctx.window = ctx;
   vm.runInContext(fs.readFileSync('assets/i18n/ru.js','utf8'), ctx);

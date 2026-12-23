@@ -3,8 +3,7 @@ if (UyDosh.isMiniApp()) {
   const webApp = window.Telegram?.WebApp;
   const goBack = () => {
     UyDosh.haptic?.light?.();
-    if (window.history.length > 1) window.history.back();
-    else location.href = "/telegram/hostels.html";
+    location.href = "/telegram/hostels.html";
   };
   webApp?.BackButton?.onClick(goBack);
   webApp?.BackButton?.show();

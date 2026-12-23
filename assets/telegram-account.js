@@ -1255,6 +1255,9 @@ async function boot() {
     UyDosh.applyI18n();
     renderActiveTab();
   });
+  document.addEventListener('uydosh:currencychange', () => {
+    renderActiveTab();
+  });
 
   // Deliberately no separate `getTelegramInitData()` pre-check here — see
   // the matching comment in telegram-profile.js's `boot()`. Gating both

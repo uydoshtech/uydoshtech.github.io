@@ -563,7 +563,11 @@ function renderDiscoveryBanner() {
   const labels = [];
   const area = discoverySearch.area[UyDosh.getLang()] || discoverySearch.area.uz;
   if (area && (state.filters.subwayStationId || state.filters.locationId || state.filters.locationIds.length || state.filters.subwayStationIds.length)) labels.push(area);
-  if (state.filters.minPrice != null || state.filters.maxPrice != null) labels.push(`$${state.filters.minPrice ?? 0}–$${state.filters.maxPrice ?? '…'}`);
+  if (state.filters.minPrice != null || state.filters.maxPrice != null) {
+    const minLabel = state.filters.minPrice != null ? UyDosh.formatStoredListingPrice(state.filters.minPrice) : UyDosh.formatStoredListingPrice(0);
+    const maxLabel = state.filters.maxPrice != null ? UyDosh.formatStoredListingPrice(state.filters.maxPrice) : '…';
+    labels.push(`${minLabel}–${maxLabel}`);
+  }
   const groupLink = discoverySearch.group
     ? `<a href="/listing.html?id=${discoverySearch.group}&mini=1#group-shortlist">${escape(UyDosh.t('discovery.shortlist'))}</a>` : '';
   banner.innerHTML = `<strong>${escape(UyDosh.t(discoverySearch.mode === 'group' ? 'discovery.findHousing' : 'discovery.similar'))}</strong>
@@ -885,7 +889,17 @@ function parseMaxPriceInput(raw) {
   if (!trimmed) return null;
   const value = Number(trimmed);
   if (!Number.isFinite(value) || value < 0) return null;
-  return Math.round(value);
+  return UyDosh.storedUsdFromDisplayPrice?.(value) ?? Math.round(value);
+}
+
+function maxPriceInputValue(storedUsd) {
+  if (storedUsd == null) return '';
+  return UyDosh.displayPriceFromStoredUsd?.(storedUsd) ?? String(storedUsd);
+}
+
+function maxPricePlaceholder(lang) {
+  const national = UyDosh.getPriceDisplayCurrency?.() === 'national';
+  return UyDosh.t(national ? 'filter.maxPrice.placeholderUzs' : 'filter.maxPrice.placeholder', lang);
 }
 
 function browserTypeChipsHtml(typeOptions, lang) {
@@ -999,9 +1013,9 @@ function browserPriceRowHtml(lang) {
           min="0"
           step="10"
           inputmode="numeric"
-          placeholder="${UyDosh.escapeHtml(UyDosh.t('filter.maxPrice.placeholder', lang))}"
+          placeholder="${UyDosh.escapeHtml(maxPricePlaceholder(lang))}"
           aria-label="${UyDosh.escapeHtml(UyDosh.t('filter.maxPrice.aria', lang))}"
-          value="${maxPrice != null ? UyDosh.escapeHtml(String(maxPrice)) : ''}"
+          value="${maxPrice != null ? UyDosh.escapeHtml(maxPriceInputValue(maxPrice)) : ''}"
         />
       </label>
     </div>
@@ -1189,7 +1203,7 @@ function renderFilters() {
     attrs: { 'data-price-sort-cycle': true },
     pressed: priceSortOrder != null || state.filters.maxPrice != null,
     icon: UyDosh.filterPriceSortIcon(priceSortOrder),
-    label: state.filters.maxPrice != null ? `≤ $${state.filters.maxPrice}` : UyDosh.t('filter.priceSort.chipLabel', lang),
+    label: state.filters.maxPrice != null ? `≤ ${UyDosh.formatStoredListingPrice(state.filters.maxPrice, lang)}` : UyDosh.t('filter.priceSort.chipLabel', lang),
     iconAfterLabel: true,
     ariaLabel: priceSortAriaLabel,
   });
@@ -1206,7 +1220,7 @@ function renderFilters() {
     attrs: { 'data-price-sort-cycle': true },
     pressed: priceSortOrder != null || state.filters.maxPrice != null,
     icon: UyDosh.filterPriceSortIcon(priceSortOrder),
-    label: '$',
+    label: UyDosh.getPriceDisplayCurrency?.() === 'national' ? UyDosh.t('card.currencyUzs', lang) : '$',
     iconAfterLabel: true,
     ariaLabel: priceSortAriaLabel,
   });
@@ -2317,6 +2331,16 @@ for (const tab of viewTabs) {
 }
 
 UyDosh.initLangSwitcher();
+function refreshFeedPrices() {
+  renderFilters();
+  updateCardsLanguage();
+  if (state.view === 'map') {
+    withFeedMap((map) => map.onLangChange());
+  } else if (feedMapController && state.selectedMapPins.length > 0) {
+    feedMapController.renderMapPinTooltip();
+  }
+}
+
 document.addEventListener('uydosh:langchange', () => {
   UyDosh.applyI18n();
   renderFilters();
@@ -2330,6 +2354,7 @@ document.addEventListener('uydosh:langchange', () => {
   }
   UyDosh.logMiniAppEvent('lang_changed', { language: UyDosh.getLang() });
 });
+document.addEventListener('uydosh:currencychange', refreshFeedPrices);
 
 gridEl.addEventListener('click', (event) => {
   const card = event.target.closest('a.card');

@@ -740,6 +740,10 @@ document.addEventListener('uydosh:langchange', () => {
   renderReplyBar();
   renderThread();
 });
+document.addEventListener('uydosh:currencychange', () => {
+  updateHeader(state.conversation, state.members);
+  renderThread();
+});
 
 boot();
 

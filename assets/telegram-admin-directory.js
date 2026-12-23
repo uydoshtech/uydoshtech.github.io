@@ -793,8 +793,7 @@
       window.__uydoshAdminBackBound = true;
       back.onClick(() => {
         UyDosh.haptic?.light?.();
-        if (window.history.length > 1) window.history.back();
-        else location.href = fallback;
+        location.href = fallback;
       });
     }
     back.show();

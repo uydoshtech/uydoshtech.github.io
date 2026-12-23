@@ -529,6 +529,104 @@ function formatAmount(value, lang = getLang()) {
   return negative ? `-${grouped}` : grouped;
 }
 
+/** Listing amounts below this are USD-scale; larger values are already full UZS. */
+const LISTING_PRICE_FULL_UZS_THRESHOLD = 50000;
+const PRICE_DISPLAY_STORAGE_KEY = 'uydosh_price_display_currency';
+let priceDisplayCurrency = readStoredPriceDisplayCurrency();
+let uzsPerUsdRate = 0;
+
+function readStoredPriceDisplayCurrency() {
+  try {
+    const raw = localStorage.getItem(PRICE_DISPLAY_STORAGE_KEY);
+    if (raw === 'national' || raw === 'usd') return raw;
+  } catch { /* ignore */ }
+  return 'usd';
+}
+
+function getPriceDisplayCurrency() {
+  return priceDisplayCurrency === 'national' ? 'national' : 'usd';
+}
+
+function dispatchCurrencyChange() {
+  if (typeof document === 'undefined') return;
+  document.dispatchEvent(new CustomEvent('uydosh:currencychange', {
+    detail: { currency: getPriceDisplayCurrency() },
+  }));
+}
+
+function setPriceDisplayCurrency(next) {
+  const value = next === 'national' ? 'national' : 'usd';
+  const changed = priceDisplayCurrency !== value;
+  priceDisplayCurrency = value;
+  try { localStorage.setItem(PRICE_DISPLAY_STORAGE_KEY, value); } catch { /* ignore */ }
+  if (changed) dispatchCurrencyChange();
+}
+
+function setUzsPerUsd(rate) {
+  const n = Number(rate);
+  if (!Number.isFinite(n) || n <= 0 || uzsPerUsdRate === n) return;
+  uzsPerUsdRate = n;
+  dispatchCurrencyChange();
+}
+
+function showingNationalPrices() {
+  return getPriceDisplayCurrency() === 'national' && uzsPerUsdRate > 0;
+}
+
+function listingAmountForDisplay(stored) {
+  const n = Math.round(Number(stored));
+  const fullUzs = n >= LISTING_PRICE_FULL_UZS_THRESHOLD;
+  if (showingNationalPrices()) {
+    return { amount: fullUzs ? n : Math.round(n * uzsPerUsdRate), currency: 'national' };
+  }
+  if (fullUzs && uzsPerUsdRate > 0) {
+    return { amount: Math.round(n / uzsPerUsdRate), currency: 'usd' };
+  }
+  return { amount: n, currency: 'usd' };
+}
+
+/** Snap to the nearest 10.000 UZS and render with K/M, matching the mobile app. */
+function formatUzsCompact(uzs) {
+  const snapped = Math.floor((Math.round(Number(uzs)) + 5000) / 10000) * 10000;
+  if (snapped >= 1000000) {
+    const whole = Math.floor(snapped / 1000000);
+    const tenths = Math.floor((snapped % 1000000) / 100000);
+    return tenths === 0 ? `${whole}M` : `${whole},${tenths}M`;
+  }
+  return `${Math.floor(snapped / 1000)}K`;
+}
+
+function formatStoredListingPrice(stored, lang = getLang()) {
+  const view = listingAmountForDisplay(stored);
+  if (view.currency === 'usd') return '$' + formatAmount(view.amount, lang);
+  const unit = typeof t === 'function' ? t('card.currencyUzs', lang) : 'сум';
+  return `${formatUzsCompact(view.amount)} ${unit}`;
+}
+
+function formatStoredListingRange(low, high, lang = getLang()) {
+  const lowView = listingAmountForDisplay(low);
+  const highView = listingAmountForDisplay(high);
+  if (lowView.currency === 'usd') {
+    return `$${formatAmount(lowView.amount, lang)}–$${formatAmount(highView.amount, lang)}`;
+  }
+  const unit = typeof t === 'function' ? t('card.currencyUzs', lang) : 'сум';
+  return `${formatUzsCompact(lowView.amount)}–${formatUzsCompact(highView.amount)} ${unit}`;
+}
+
+function displayPriceFromStoredUsd(usd) {
+  const n = Math.round(Number(usd));
+  if (!Number.isFinite(n)) return '';
+  if (showingNationalPrices()) return String(Math.round(n * uzsPerUsdRate));
+  return String(n);
+}
+
+function storedUsdFromDisplayPrice(display) {
+  const n = Math.round(Number(display));
+  if (!Number.isFinite(n) || n < 0) return null;
+  if (showingNationalPrices()) return Math.round(n / uzsPerUsdRate);
+  return n;
+}
+
 function isTotalBudget(listing) {
   return listing?.price_basis === 'total' && [1, 3].includes(Number(listing.listing_type_id));
 }
@@ -576,22 +674,22 @@ function formatPrice(listing, lang) {
   const n = Number(listing?.price);
   if (!Number.isFinite(n) || n <= 0) return '';
   if (isTotalBudget(listing) && !listing.min_price && Number(listing.max_price) === n) {
-    const amount = '$' + formatAmount(n, lang);
+    const amount = formatStoredListingPrice(n, lang);
     return lang === 'uz' ? amount + ' ' + t('card.upTo', lang) : t('card.upTo', lang) + ' ' + amount;
   }
   const low = Number(listing.min_price);
   const high = Number(listing.max_price);
   if (low > 0 && low < high && n >= low && n <= high) {
-    return `${prefix}$${formatAmount(low, lang)}–$${formatAmount(high, lang)}`;
+    return `${prefix}${formatStoredListingRange(low, high, lang)}`;
   }
-  return `${prefix}$${formatAmount(n, lang)}`;
+  return `${prefix}${formatStoredListingPrice(n, lang)}`;
 }
 
 function firstMonthAmount(listing, lang) {
   const first = Number(listing?.first_month_price);
   const regular = Number(listing?.price);
   if (!Number.isFinite(first) || first <= 0 || first === regular) return '';
-  return `$${formatAmount(first, lang)}`;
+  return formatStoredListingPrice(first, lang);
 }
 
 /**
@@ -657,8 +755,8 @@ function resolveMapPinDisplayPriceBounds(pin) {
 function formatMapPinPrice(pin, lang = getLang()) {
   const { min, max } = resolveMapPinDisplayPriceBounds(pin);
   if (!Number.isFinite(min) || !Number.isFinite(max) || min <= 0) return '';
-  if (min === max) return `$${formatAmount(min, lang)}`;
-  return `$${formatAmount(min, lang)}–$${formatAmount(max, lang)}`;
+  if (min === max) return formatStoredListingPrice(min, lang);
+  return formatStoredListingRange(min, max, lang);
 }
 
 /** Strip locale-specific year suffixes (e.g. Russian « г. »). */
@@ -1253,6 +1351,12 @@ Object.assign(window.UyDosh, {
   hostelPlaceholderImageUrl,
   cardPhotoDotsHtml,
   formatAmount,
+  getPriceDisplayCurrency,
+  setPriceDisplayCurrency,
+  setUzsPerUsd,
+  formatStoredListingPrice,
+  displayPriceFromStoredUsd,
+  storedUsdFromDisplayPrice,
   formatPrice,
   isTotalBudget,
   priceSuffixText,
@@ -1284,3 +1388,11 @@ Object.assign(window.UyDosh, {
   applyStoredManualTheme,
   currentUiTheme,
 });
+
+(function loadCbuUsdRate() {
+  if (typeof fetch !== 'function' || typeof API_BASE !== 'string') return;
+  fetch(`${API_BASE}/app/fx/cbu-usd`, { headers: { Accept: 'application/json' } })
+    .then((res) => (res.ok ? res.json() : null))
+    .then((data) => { if (data?.uzsPerUsd) setUzsPerUsd(data.uzsPerUsd); })
+    .catch(() => {});
+})();

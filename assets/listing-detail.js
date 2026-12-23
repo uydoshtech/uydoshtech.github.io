@@ -767,6 +767,9 @@
           hideDetailContactBar();
         }
       });
+      document.addEventListener('uydosh:currencychange', () => {
+        if (state.listing) render();
+      });
 
       load();
 

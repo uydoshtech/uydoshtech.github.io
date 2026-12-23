@@ -452,6 +452,7 @@ function setSessionToken(token) {
   } catch {
     /* ignore */
   }
+  if (token) UyDosh.hydratePriceDisplayCurrency?.();
 }
 
 const SESSION_USER_ID_KEY = "uydosh_session_user_id";
@@ -2602,3 +2603,32 @@ UyDosh.communityEventPublic = (id) => fetchJson(`/community-events/${encodeURICo
   language: typeof getLang === "function" ? getLang() : "ru",
 });
 UyDosh.communityEvent = (path, options) => fetchJsonAuth(`/community-events${path}`, options);
+
+async function fetchMyPriceDisplayCurrency() {
+  const data = await fetchJsonAuth("/users/me/price-display-currency");
+  const raw = data?.price_display_currency;
+  return raw === "national" || raw === "usd" ? raw : null;
+}
+
+async function saveMyPriceDisplayCurrency(currency) {
+  const value = currency === "national" || currency === "usd" ? currency : null;
+  return fetchJsonAuth("/users/me/price-display-currency", {
+    method: "PATCH",
+    body: { price_display_currency: value },
+  });
+}
+
+async function hydratePriceDisplayCurrency() {
+  if (!getSessionToken() || typeof UyDosh.setPriceDisplayCurrency !== "function") return;
+  try {
+    const slug = await fetchMyPriceDisplayCurrency();
+    if (slug) UyDosh.setPriceDisplayCurrency(slug);
+  } catch {
+    /* Keep the local preference when the account value cannot be loaded. */
+  }
+}
+
+UyDosh.fetchMyPriceDisplayCurrency = fetchMyPriceDisplayCurrency;
+UyDosh.saveMyPriceDisplayCurrency = saveMyPriceDisplayCurrency;
+UyDosh.hydratePriceDisplayCurrency = hydratePriceDisplayCurrency;
+hydratePriceDisplayCurrency();

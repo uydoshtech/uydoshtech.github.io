@@ -1655,11 +1655,46 @@ function isMiniAppRootRoute() {
 /**
  * Telegram keeps the header BackButton in whatever state the previous page
  * left it. A fresh load hides it in `initTelegramMiniApp`, then nested pages
- * show it. An edge-swipe calls `history.back()`, and iOS restores the
- * previous screen from the back-forward cache without running that startup
- * again, so the button stays on a root tab. Re-apply the right visibility
- * whenever a screen is shown, including that cached restore.
+ * show it. Re-apply the right visibility whenever a screen is shown again,
+ * including a back-forward cache restore.
  */
+let miniAppBackButtonHandler = null;
+
+function captureMiniAppBackButtonHandler() {
+  const back = window.Telegram?.WebApp?.BackButton;
+  if (!back || back.__uydoshBackCapture || typeof back.onClick !== "function") return;
+  const originalOnClick = back.onClick.bind(back);
+  const originalOffClick = typeof back.offClick === "function" ? back.offClick.bind(back) : null;
+  back.onClick = (handler) => {
+    if (typeof handler === "function") miniAppBackButtonHandler = handler;
+    return originalOnClick(handler);
+  };
+  if (originalOffClick) {
+    back.offClick = (handler) => {
+      if (typeof handler !== "function" || miniAppBackButtonHandler === handler) {
+        miniAppBackButtonHandler = null;
+      }
+      return originalOffClick(handler);
+    };
+  }
+  back.__uydoshBackCapture = true;
+}
+
+function navigateMiniAppBackFromSwipe() {
+  const before = location.href;
+  if (typeof miniAppBackButtonHandler === "function") {
+    miniAppBackButtonHandler();
+  } else {
+    fireMiniAppHapticProfile("light");
+    location.href = miniAppBackTargetFromUrl();
+  }
+  // Overlay closes and wizard steps stay on this page. Put the screen back
+  // if the back action did not navigate away.
+  window.setTimeout(() => {
+    if (location.href === before) resetMiniAppBackSwipe();
+  }, 400);
+}
+
 function syncMiniAppBackButton() {
   const tg = window.Telegram?.WebApp;
   if (!tg?.BackButton || !isMiniApp()) return;
@@ -1686,11 +1721,16 @@ function syncMiniAppBackButton() {
 function bindMiniAppBackButtonSync() {
   if (window.__uydoshBackButtonSyncBound) return;
   window.__uydoshBackButtonSyncBound = true;
-  window.addEventListener("pageshow", () => {
+  const resync = () => {
     syncMiniAppBackButton();
     // Some Telegram WebViews reapply header chrome just after the page is
     // shown (same delay hostel pages use to reassert BackButton.show).
     setTimeout(syncMiniAppBackButton, 200);
+    setTimeout(syncMiniAppBackButton, 600);
+  };
+  window.addEventListener("pageshow", resync);
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") resync();
   });
 }
 
@@ -1750,9 +1790,10 @@ function bindMiniAppBackSwipe() {
     const go = () => {
       if (left) return;
       left = true;
-      fireMiniAppHapticProfile("light");
-      if (window.history.length > 1) window.history.back();
-      else location.href = MINI_APP_FEED_PATH;
+      // Match the Telegram Back button. `history.back()` restores the previous
+      // screen from the back-forward cache, which leaves Back visible on home
+      // and desynchronizes the header button from the in-app back targets.
+      navigateMiniAppBackFromSwipe();
     };
     layer.addEventListener("transitionend", go, { once: true });
     setTimeout(go, 280);
@@ -3811,6 +3852,7 @@ function mountWebsiteSignIn() {
 
 /** Call on mini-app pages after telegram-web-app.js is loaded. */
 function initTelegramMiniApp() {
+  captureMiniAppBackButtonHandler();
   if (PROFILE_ONBOARDING_PREVIEW && isMiniApp()) {
     void showProfileOnboarding(null, {}).catch(() => console.warn("Profile preview unavailable"));
   }

@@ -32,7 +32,9 @@
         }
         if (/already full/i.test(code)) return UyDosh.t('detail.group.full');
         if (code === 'GROUP_MEMBERSHIP_LIMIT_REACHED' || /membership/i.test(code)) {
-          return UyDosh.t('detail.group.error');
+          const limit = Number(err?.payload?.limit);
+          if (!Number.isFinite(limit) || limit <= 1) return UyDosh.t('account.groupLimitReached');
+          return UyDosh.t('account.groupLimitReachedMany').replace('{count}', String(limit));
         }
         return UyDosh.t('detail.group.error');
       }
