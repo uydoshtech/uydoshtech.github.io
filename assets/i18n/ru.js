@@ -820,7 +820,7 @@ I18N.ru = {
     'profile.group.status.relocated': 'Релокант',
     'profile.group.status.planning': 'Планирую переезд',
     'profile.tashkent.question': 'Ты давно в Ташкенте?',
-    'profile.tashkent.local': '😎 Я тут свой',
+    'profile.tashkent.local': '😎 Местный',
     'profile.tashkent.other_region': '🚆 Приехал из другого региона',
     'profile.tashkent.relocated': '✈️ Я релокант',
     'profile.tashkent.planning': '🧳 Планирую переезд',
