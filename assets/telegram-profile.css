@@ -241,6 +241,8 @@ textarea:focus {
   right: 0;
   z-index: 20;
   max-height: 260px;
+  box-sizing: border-box;
+  overscroll-behavior: contain;
   overflow: auto;
   border: 1px solid var(--stroke, rgba(127, 127, 127, 0.35));
   border-radius: 14px;
@@ -503,8 +505,7 @@ html.profile-embedded { height: 100%; overflow-y: auto; overscroll-behavior: con
 .profession-option { display: flex; align-items: center; gap: 10px; }
 .profession-option > span { display: inline-flex; flex-shrink: 0; color: var(--brand2); }
 .profession-option svg { width: 20px; height: 20px; }
-#profession-options { box-sizing: border-box; overscroll-behavior: contain; }
-#profession-options.opens-up { top: auto; bottom: calc(100% + 6px); }
+.station-list.opens-up { top: auto; bottom: calc(100% + 6px); }
 #profession-options[hidden] { display: none; }
 
 .profession-dropdown {

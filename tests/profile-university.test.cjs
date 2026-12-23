@@ -8,12 +8,13 @@ function setup() {
   const classes = new Set();
   const state = {universities:[{id:7,name:'Test University',short_name:'TU'},{id:8,name:'Other University',short_name:'OU'}], selectedUniversityId:null, searchQuery:'', universitySearchEmptyHapticFired:false};
   const input = {value:'',closest:()=>({classList:{add:v=>classes.add(v),remove:v=>classes.delete(v)}}),blur:()=>{blurred=true;}};
-  const list = {hidden:true,innerHTML:''};
-  const context = vm.createContext({state,universitySearchEl:input,universityListEl:list,
+  input.getBoundingClientRect = () => ({top:600,bottom:640});
+  const list = {hidden:true,innerHTML:'',style:{},classList:{toggle:(key,on)=>{list[key]=on;}}};
+  const context = vm.createContext({state,window:{innerHeight:800},footerEl:{getBoundingClientRect:()=>({top:720})},universitySearchEl:input,universityListEl:list,
     showFormError(){},render(){},UyDosh:{localized:u=>u.name,localizedShort:u=>u.short_name,
       titleCaseWords:s=>s,escapeHtml:s=>s,t:k=>k,getLang:()=> 'en',haptic:{notFound:()=>haptics++}}});
   vm.runInContext(source.slice(source.indexOf('function filteredUniversities('),source.indexOf('// Regions are a short static list')),context);
-  vm.runInContext(source.slice(source.indexOf('function renderUniversityList('),source.indexOf('function scaleValueLabel(')),context);
+  vm.runInContext(source.slice(source.indexOf('function positionProfileDropdown('),source.indexOf('function scaleValueLabel(')),context);
   return {state,input,list,context,classes,haptics:()=>haptics,blurred:()=>blurred};
 }
 test('selection commits the full name and removes any empty-state panel even when input retained focus',()=>{
@@ -48,4 +49,16 @@ test('transport university is found by its Russian name and stays selected after
   assert.equal(ui.state.selectedUniversityId,17);
   assert.equal(ui.input.value,'ТРАНСПОРТНЫЙ УНИВЕРСИТЕТ');
   assert.equal(ui.list.hidden,true);assert.equal(ui.list.innerHTML,'');
+});
+
+test('university dropdown opens above the save bar and adapts to viewport changes',()=>{
+  const {context,input,list}=setup();
+  context.renderUniversityList();
+  assert.equal(list['opens-up'],true);
+  assert.equal(list.style.maxHeight,'260px');
+  input.getBoundingClientRect=()=>({top:100,bottom:140});
+  context.window.visualViewport={offsetTop:0,height:350};
+  context.positionProfileDropdown(list,input);
+  assert.equal(list['opens-up'],false);
+  assert.equal(list.style.maxHeight,'196px');
 });

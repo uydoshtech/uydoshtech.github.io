@@ -534,7 +534,23 @@ function renderRegionList() {
   }
 }
 
+function positionProfileDropdown(list, input) {
+  if (!list || list.hidden || !input) return;
+  const trigger = input.getBoundingClientRect();
+  const viewport = window.visualViewport;
+  const top = viewport?.offsetTop ?? 0;
+  const bottom = Math.min(footerEl.getBoundingClientRect().top, top + (viewport?.height ?? window.innerHeight));
+  const above = trigger.top - top - 14;
+  const below = bottom - trigger.bottom - 14;
+  const openUp = below < 260 && above > below;
+  list.classList.toggle('opens-up', openUp);
+  list.style.maxHeight = Math.max(0, Math.min(260, openUp ? above : below)) + 'px';
+}
+
 function renderUniversityList() {
+  universityListEl.hidden = false;
+  universitySearchEl.setAttribute?.('aria-expanded', 'true');
+  positionProfileDropdown(universityListEl, universitySearchEl);
   if (state.universitiesError) {
     universityListEl.innerHTML = `<div class="station-list-empty">${UyDosh.escapeHtml(UyDosh.t('profile.errorLoad'))}</div>`;
     return;
@@ -600,7 +616,6 @@ function handleUniversitySearchInput() {
   state.searchQuery = value;
   universitySearchEl.closest('.university-search-wrap')?.classList.remove('is-picked');
   if (state.searchQuery.trim()) {
-    universityListEl.hidden = false;
     renderUniversityList();
   } else {
     closeUniversitySuggestions();
@@ -716,7 +731,6 @@ function render() {
       wrap?.classList.remove('is-picked');
     }
     if (state.searchQuery.trim()) {
-      universityListEl.hidden = false;
       renderUniversityList();
     } else {
       closeUniversitySuggestions();
@@ -781,22 +795,14 @@ function bindEvents() {
     });
   }
 
-  const positionProfessions = () => {
-    const list = document.getElementById('profession-options');
-    if (!list || list.hidden) return;
-    const trigger = document.getElementById('profile-profession').getBoundingClientRect();
-    const viewport = window.visualViewport;
-    const top = viewport?.offsetTop ?? 0;
-    const bottom = Math.min(footerEl.getBoundingClientRect().top, top + (viewport?.height ?? window.innerHeight));
-    const above = trigger.top - top - 14;
-    const below = bottom - trigger.bottom - 14;
-    const openUp = below < 260 && above > below;
-    list.classList.toggle('opens-up', openUp);
-    list.style.maxHeight = Math.max(0, Math.min(260, openUp ? above : below)) + 'px';
+  const positionDropdowns = () => {
+    positionProfileDropdown(universityListEl, universitySearchEl);
+    positionProfileDropdown(document.getElementById('profession-options'), document.getElementById('profile-profession'));
   };
-  window.addEventListener('resize', positionProfessions);
-  window.addEventListener('scroll', positionProfessions, { passive: true });
-  window.visualViewport?.addEventListener('resize', positionProfessions);
+  window.addEventListener('resize', positionDropdowns);
+  window.addEventListener('scroll', positionDropdowns, { passive: true });
+  window.visualViewport?.addEventListener('resize', positionDropdowns);
+  window.visualViewport?.addEventListener('scroll', positionDropdowns);
 
   const showProfessions = () => {
     const list = document.getElementById('profession-options');
@@ -806,7 +812,7 @@ function bindEvents() {
     const options = field.options.filter((opt) => opt.value);
     list.innerHTML = options.map((opt) => `<button type="button" class="station-item profession-option" data-profession="${opt.value}" aria-pressed="${state.lifestyle.profession === opt.value}"><span aria-hidden="true">${UyDosh.iconChrome(opt.icon)}</span>${UyDosh.escapeHtml(UyDosh.t(opt.labelKey))}</button>`).join('');
     list.hidden = !options.length;
-    positionProfessions();
+    positionProfileDropdown(list, input);
     input.setAttribute('aria-expanded', String(!list.hidden));
   };
   const closeProfessions = () => {
@@ -980,8 +986,6 @@ function bindEvents() {
   const openUniversities = () => {
     state.searchQuery = '';
     renderUniversityList();
-    universityListEl.hidden = false;
-    universitySearchEl.setAttribute('aria-expanded', 'true');
   };
   universitySearchEl.addEventListener('click', () => {
     if (universityListEl.hidden) openUniversities();
