@@ -1630,6 +1630,9 @@ html.web-browser .filters--browser {
   gap: 14px;
   padding: 14px 16px;
 }
+html.web-browser .filters--browser .filters-browser {
+  gap: 14px;
+}
 html.web-browser .filters--browser .filters-toggle,
 html.web-browser .filters--browser .filters-slide-compact {
   display: none;

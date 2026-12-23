@@ -897,6 +897,7 @@ function setWebsiteAvatarUrl(url) {
     /* ignore */
   }
   syncHeaderAvatar();
+  persistWebsiteSession();
 }
 
 function resolvedAvatarUrl(url) {
@@ -946,7 +947,15 @@ async function refreshWebsiteHeaderAvatar() {
   if (typeof getSessionToken !== "function" || !getSessionToken()) return;
   try {
     if (typeof ensureTelegramMiniAppSession === "function") await ensureTelegramMiniAppSession();
-    const userId = typeof getSessionUserId === "function" ? getSessionUserId() : null;
+    let userId = typeof getSessionUserId === "function" ? getSessionUserId() : null;
+    if (!userId && typeof fetchJsonAuth === "function") {
+      const me = await fetchJsonAuth("/users/me");
+      if (me?.id != null) {
+        if (typeof setSessionUserId === "function") setSessionUserId(me.id);
+        userId = me.id;
+        persistWebsiteSession();
+      }
+    }
     if (!userId || typeof fetchProfile !== "function") {
       syncHeaderAvatar();
       return;
@@ -956,6 +965,11 @@ async function refreshWebsiteHeaderAvatar() {
     if (avatar) setWebsiteAvatarUrl(avatar);
     else syncHeaderAvatar();
   } catch (err) {
+    if (err?.status === 401 && !isInsideTelegramHost()) {
+      clearWebsiteSession();
+      mountWebsiteSignIn();
+      return;
+    }
     if (err?.status !== 404) console.warn("[UyDosh] header avatar skipped", err);
     syncHeaderAvatar();
   }
@@ -3432,8 +3446,113 @@ function syncWebsiteBrowserLayout() {
   }
 }
 
+const WEBSITE_SESSION_TOKEN_KEY = "uydosh_session_token";
+const WEBSITE_SESSION_USER_KEY = "uydosh_session_user_id";
+const WEBSITE_SESSION_ROLE_KEY = "uydosh_session_user_role";
+
+function websiteLiveSessionToken() {
+  try {
+    if (typeof getSessionToken === "function") {
+      const token = getSessionToken();
+      if (token) return token;
+    }
+  } catch {
+    /* ignore */
+  }
+  try {
+    if (typeof UyDosh?.getSessionToken === "function") {
+      const token = UyDosh.getSessionToken();
+      if (token) return token;
+    }
+  } catch {
+    /* ignore */
+  }
+  try {
+    return sessionStorage.getItem(WEBSITE_SESSION_TOKEN_KEY) || "";
+  } catch {
+    return "";
+  }
+}
+
+function persistWebsiteSession() {
+  if (isInsideTelegramHost()) return;
+  const token = websiteLiveSessionToken();
+  try {
+    if (!token) {
+      localStorage.removeItem(WEBSITE_SESSION_TOKEN_KEY);
+      localStorage.removeItem(WEBSITE_SESSION_USER_KEY);
+      localStorage.removeItem(WEBSITE_SESSION_ROLE_KEY);
+      localStorage.removeItem(SESSION_AVATAR_KEY);
+      return;
+    }
+    localStorage.setItem(WEBSITE_SESSION_TOKEN_KEY, token);
+    const userId = typeof getSessionUserId === "function"
+      ? getSessionUserId()
+      : (typeof UyDosh?.getSessionUserId === "function" ? UyDosh.getSessionUserId() : null);
+    if (userId != null) localStorage.setItem(WEBSITE_SESSION_USER_KEY, String(userId));
+    else localStorage.removeItem(WEBSITE_SESSION_USER_KEY);
+    const role = typeof getSessionUserRole === "function" ? getSessionUserRole() : null;
+    if (role) localStorage.setItem(WEBSITE_SESSION_ROLE_KEY, role);
+    else localStorage.removeItem(WEBSITE_SESSION_ROLE_KEY);
+    const avatar = storedWebsiteAvatarUrl();
+    if (avatar) localStorage.setItem(SESSION_AVATAR_KEY, avatar);
+    else localStorage.removeItem(SESSION_AVATAR_KEY);
+  } catch {
+    /* ignore */
+  }
+}
+
+function restoreWebsiteSession() {
+  if (isInsideTelegramHost()) return;
+  if (websiteLiveSessionToken()) {
+    persistWebsiteSession();
+    return;
+  }
+  let token = "";
+  let userId = "";
+  let role = "";
+  let avatar = "";
+  try {
+    token = localStorage.getItem(WEBSITE_SESSION_TOKEN_KEY) || "";
+    userId = localStorage.getItem(WEBSITE_SESSION_USER_KEY) || "";
+    role = localStorage.getItem(WEBSITE_SESSION_ROLE_KEY) || "";
+    avatar = localStorage.getItem(SESSION_AVATAR_KEY) || "";
+  } catch {
+    return;
+  }
+  if (!token) return;
+  if (typeof setSessionToken === "function") setSessionToken(token);
+  else if (typeof UyDosh?.setSessionToken === "function") UyDosh.setSessionToken(token);
+  if (userId) {
+    const id = Number(userId);
+    if (typeof setSessionUserId === "function") setSessionUserId(id);
+    else if (typeof UyDosh?.setSessionUserId === "function") UyDosh.setSessionUserId(id);
+  }
+  if (role && typeof setSessionUserRole === "function") setSessionUserRole(role);
+  if (avatar) {
+    try { sessionStorage.setItem(SESSION_AVATAR_KEY, avatar); } catch { /* ignore */ }
+  }
+}
+
+function clearWebsiteSession() {
+  if (typeof setSessionToken === "function") setSessionToken("");
+  else if (typeof UyDosh?.setSessionToken === "function") UyDosh.setSessionToken("");
+  if (typeof setSessionUserId === "function") setSessionUserId(null);
+  else if (typeof UyDosh?.setSessionUserId === "function") UyDosh.setSessionUserId(null);
+  if (typeof setSessionUserRole === "function") setSessionUserRole(null);
+  setWebsiteAvatarUrl("");
+  try {
+    localStorage.removeItem(WEBSITE_SESSION_TOKEN_KEY);
+    localStorage.removeItem(WEBSITE_SESSION_USER_KEY);
+    localStorage.removeItem(WEBSITE_SESSION_ROLE_KEY);
+    localStorage.removeItem(SESSION_AVATAR_KEY);
+  } catch {
+    /* ignore */
+  }
+}
+
 function websiteAuthNeeded() {
-  return !isInsideTelegramHost() && !(typeof getSessionToken === "function" && getSessionToken());
+  return !isInsideTelegramHost() && !websiteLiveSessionToken();
 }
 
 function websiteAuthMessage() {
@@ -3449,6 +3568,7 @@ function applyWebsiteSession(payload) {
     else if (typeof setSessionUserId === "function") setSessionUserId(payload.user.id);
   }
   if (typeof setSessionUserRole === "function") setSessionUserRole(payload?.user?.role ?? null);
+  persistWebsiteSession();
   if (payload?.requiresProfileCreation || payload?.showProfileOnboarding) {
     location.href = MINI_APP_PROFILE_PATH;
     return;
@@ -3507,6 +3627,20 @@ async function completeWebsiteGoogleLogin(firebaseUser) {
   }
   setWebsiteAvatarUrl(payload?.profile?.avatar_url || firebaseUser.photoURL || "");
   applyWebsiteSession(payload);
+}
+
+async function restoreWebsiteGoogleSession() {
+  if (isInsideTelegramHost() || websiteLiveSessionToken()) return;
+  let pendingRedirect = false;
+  try { pendingRedirect = sessionStorage.getItem(GOOGLE_REDIRECT_KEY) === "1"; } catch { /* ignore */ }
+  if (pendingRedirect) return;
+  try {
+    const { auth } = await loadWebsiteFirebaseAuth();
+    if (typeof auth.authStateReady === "function") await auth.authStateReady();
+    if (auth.currentUser) await completeWebsiteGoogleLogin(auth.currentUser);
+  } catch (error) {
+    console.warn("Website Google session restore failed", error);
+  }
 }
 
 const GOOGLE_REDIRECT_KEY = "uydosh_google_redirect";
@@ -3658,9 +3792,14 @@ function openWebsiteLoginSheet() {
 
 function mountWebsiteSignIn() {
   syncWebsiteBrowserLayout();
-  if (!websiteAuthNeeded()) return;
+  restoreWebsiteSession();
+  const existing = document.querySelector("[data-web-signin]");
+  if (!websiteAuthNeeded()) {
+    existing?.remove();
+    return;
+  }
   const actions = document.querySelector(".header-actions");
-  if (!actions || actions.querySelector("[data-web-signin]")) return;
+  if (!actions || existing) return;
   const button = document.createElement("button");
   button.type = "button";
   button.className = "web-signin";
@@ -3785,6 +3924,7 @@ function initTelegramMiniApp() {
     }, 150);
   }
   if (!isMiniApp()) return false;
+  restoreWebsiteSession();
   document.documentElement.classList.add("mini-app");
   // Prevent double-tap zoom throughout the Mini App. This must run globally:
   // a double tap on any free area should never scale the page.
@@ -3818,6 +3958,14 @@ function initTelegramMiniApp() {
   syncWebsiteBrowserLayout();
   mountWebsiteSignIn();
   void finishWebsiteGoogleRedirect();
+  void restoreWebsiteGoogleSession();
+  if (!window.__uydoshWebsiteSignInBound) {
+    window.__uydoshWebsiteSignInBound = true;
+    window.addEventListener("pageshow", () => {
+      restoreWebsiteSession();
+      mountWebsiteSignIn();
+    });
+  }
   // Custom back links are hidden in Mini App — Telegram header BackButton handles navigation.
   // for (const el of document.querySelectorAll('[data-mini-app-back]')) {
   //   el.setAttribute('href', MINI_APP_FEED_PATH);
