@@ -614,12 +614,18 @@
             ${members.map((m) => {
               const percent = percentsByUserId.get(Number(m.user_id));
               const avatarClass = percent == null ? '' : ` ${compatPercentClass(percent)}`;
-              const profileHref = typeof UyDosh.profilePageUrl === 'function'
-                ? UyDosh.profilePageUrl(m.user_id, { backTo })
-                : `/telegram/profile.html?user=${encodeURIComponent(m.user_id)}&back=${encodeURIComponent(backTo)}`;
+              const profileId = Number(m.profile_user_id ?? m.user_id);
+              const profileHref = Number.isFinite(profileId) && profileId > 0
+                ? (typeof UyDosh.profilePageUrl === 'function'
+                  ? UyDosh.profilePageUrl(profileId, { backTo })
+                  : `/telegram/profile.html?user=${encodeURIComponent(profileId)}&back=${encodeURIComponent(backTo)}`)
+                : '';
+              const avatar = `<span class="compat-matrix-user-avatar${avatarClass}" data-matrix-avatar="${m.user_id}"></span>`;
               return `
               <div class="compat-matrix-user">
-                <a class="compat-matrix-user-avatar${avatarClass}" data-matrix-avatar="${m.user_id}" href="${UyDosh.escapeHtml(profileHref)}" aria-label="Открыть профиль ${UyDosh.escapeHtml(firstName(m.name))}"></a>
+                ${profileHref
+                  ? `<a class="compat-matrix-user-avatar${avatarClass}" data-matrix-avatar="${m.user_id}" href="${UyDosh.escapeHtml(profileHref)}" aria-label="Открыть профиль ${UyDosh.escapeHtml(firstName(m.name))}"></a>`
+                  : avatar}
                 <span class="compat-matrix-user-name">${UyDosh.escapeHtml(firstName(m.name))}</span>
                 ${matrixMemberPercentHtml(percent)}
               </div>
@@ -723,12 +729,17 @@
           }
 
           const profiles = await Promise.all(members.map(async (member) => {
-            const profile = await fetchProfileOrEmpty(member.user_id);
+            const shown = typeof publicGroupMember === 'function'
+              ? publicGroupMember(listing, member)
+              : member;
+            const delegated = shown !== member;
+            const profile = delegated ? {} : await fetchProfileOrEmpty(member.user_id);
             return {
               ...profile,
               user_id: member.user_id,
-              avatar_url: profile.avatar_url || member.avatar_url,
-              name: profile.name || member.name,
+              profile_user_id: delegated ? (shown.profile_user_id || null) : member.user_id,
+              avatar_url: delegated ? shown.avatar_url : (profile.avatar_url || member.avatar_url),
+              name: delegated ? shown.name : (profile.name || member.name),
             };
           }));
 

@@ -80,7 +80,46 @@
         return `<a class="btn primary" href="${UyDosh.escapeHtml(cta.href)}" data-group-open-chat>${UyDosh.escapeHtml(cta.label)}</a>`;
       }
 
+      function listingPostedForSomeoneElse(listing) {
+        const contact = typeof UyDosh.listingContactTelegram === 'function'
+          ? UyDosh.listingContactTelegram(listing)
+          : '';
+        const owner = UyDosh.normalizeTelegramUsername(listing?.user?.telegram_username || '');
+        return Boolean(contact && (!owner || contact.toLowerCase() !== owner.toLowerCase()));
+      }
+
+      function listingAuthorProfileUserId(listing) {
+        const authorUserId = Number(listing?.author_user_id);
+        const ownerId = Number(listing?.user_id ?? listing?.user?.id);
+        if (
+          listingPostedForSomeoneElse(listing)
+          && Number.isFinite(authorUserId)
+          && authorUserId === ownerId
+        ) {
+          return null;
+        }
+        return Number.isFinite(authorUserId) && authorUserId > 0 ? authorUserId : null;
+      }
+
+      function publicGroupMember(listing, member) {
+        if (!member || !listingPostedForSomeoneElse(listing)) return member;
+        const ownerId = Number(listing?.user_id ?? listing?.user?.id);
+        if (Number(member.user_id) !== ownerId) return member;
+        const contact = UyDosh.listingContactTelegram(listing);
+        const profileUserId = listingAuthorProfileUserId(listing);
+        return {
+          ...member,
+          name: contact,
+          avatar_url: UyDosh.telegramAvatarUrl(contact) || null,
+          profile_user_id: profileUserId,
+        };
+      }
+
       function groupOrganizerHandle(listing) {
+        const contact = typeof UyDosh.listingContactTelegram === 'function'
+          ? UyDosh.listingContactTelegram(listing)
+          : '';
+        if (contact) return contact;
         const raw = listingGroupContext(listing)?.organizer_telegram || '';
         return String(raw).trim().replace(/^@+/, '');
       }
@@ -408,7 +447,7 @@
         try {
           const members = await UyDosh.fetchListingGroupMembers(listingId);
           const ownerId = Number(state.listing?.user_id ?? state.listing?.user?.id);
-          const rows = Array.isArray(members) ? [...members] : [];
+          const rows = Array.isArray(members) ? members.map((member) => publicGroupMember(state.listing, member)) : [];
           rows.sort((a, b) => {
             if (Number(a.user_id) === ownerId) return -1;
             if (Number(b.user_id) === ownerId) return 1;

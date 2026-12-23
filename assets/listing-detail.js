@@ -106,7 +106,6 @@
         const contactHandle = UyDosh.listingContactTelegram(listing);
         const viewerHandle = UyDosh.normalizeTelegramUsername(
           window.Telegram?.WebApp?.initDataUnsafe?.user?.username
-            || listing?.group_context?.organizer_telegram
             || listing?.user?.telegram_username
             || '',
         );
@@ -493,8 +492,9 @@
         const authorAvatarUrl = authorHandle ? UyDosh.telegramAvatarUrl(authorHandle) : '';
         // `author_user_id` is the account behind the shown @handle. Listing
         // `user_id` is the UyDosh import account for scraped posts, so it must
-        // not be used as the profile link.
-        const authorUserId = Number(l.author_user_id);
+        // not be used as the profile link. A poster who typed someone else's
+        // contact must not be opened from that handle either.
+        const authorUserId = listingAuthorProfileUserId(l);
         const authorProfileHref = isMiniApp && Number.isFinite(authorUserId) && authorUserId > 0
           ? UyDosh.profilePageUrl(authorUserId, { backTo: `${location.pathname}${location.search}` })
           : '';
