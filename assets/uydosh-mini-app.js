@@ -3554,7 +3554,7 @@ function mountWebsiteLoginPanel(container) {
   const panel = document.createElement("div");
   panel.className = "web-login-panel";
   panel.dataset.webLoginPanel = "1";
-  panel.innerHTML = `<p>${UyDosh.escapeHtml(UyDosh.t("web.signInHint"))}</p>${googleSignInButtonHtml()}<p class="web-login-error" hidden></p>`;
+  panel.innerHTML = `${googleSignInButtonHtml()}<p class="web-login-error" hidden></p>`;
   container.appendChild(panel);
   bindWebsiteGoogleSignIn(panel);
 }
@@ -3566,7 +3566,6 @@ function openWebsiteLoginSheet() {
   sheet.innerHTML = `
     <div class="web-login-card" role="dialog" aria-modal="true">
       <strong>${UyDosh.escapeHtml(UyDosh.t("web.signIn"))}</strong>
-      <p>${UyDosh.escapeHtml(UyDosh.t("web.signInHint"))}</p>
       ${googleSignInButtonHtml()}
       <p class="web-login-error" hidden></p>
     </div>`;
