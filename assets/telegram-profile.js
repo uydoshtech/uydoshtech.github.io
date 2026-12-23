@@ -229,10 +229,6 @@ const LIFESTYLE_FIELDS = [
   {
     key: 'cleanliness',
     labelKey: 'profile.lifestyle.cleanliness',
-    // 1-5 scales render as a slider (see renderLifestyleFields) instead of
-    // chips — the option list is still used to look up the current value's
-    // label text shown above the track.
-    type: 'scale',
     icon: 'sparkles',
     options: [
       { value: null, labelKey: 'profile.lifestyle.notSpecified' },
@@ -246,7 +242,6 @@ const LIFESTYLE_FIELDS = [
   {
     key: 'noise_level',
     labelKey: 'profile.lifestyle.noiseLevel',
-    type: 'scale',
     icon: 'volume',
     options: [
       { value: null, labelKey: 'profile.lifestyle.notSpecified' },
@@ -260,7 +255,6 @@ const LIFESTYLE_FIELDS = [
   {
     key: 'sociability',
     labelKey: 'profile.lifestyle.sociability',
-    type: 'scale',
     icon: 'chatBubble',
     options: [
       { value: null, labelKey: 'profile.lifestyle.notSpecified' },
@@ -273,6 +267,8 @@ const LIFESTYLE_FIELDS = [
   },
   {
     key: 'guests_allowed',
+    shortLabel: 'profile.group.guests',
+    icon: 'users',
     labelKey: 'profile.lifestyle.guestsAllowed',
     options: [
       { value: true, labelKey: 'profile.lifestyle.guestsYes', icon: 'users' },
@@ -281,6 +277,7 @@ const LIFESTYLE_FIELDS = [
   },
   {
     key: 'smoking_preference',
+    icon: 'cigarette',
     labelKey: 'profile.lifestyle.smokingPreference',
     options: [
       { value: 'non-smoker', labelKey: 'profile.lifestyle.nonSmoker', icon: 'smokeFree' },
@@ -290,6 +287,7 @@ const LIFESTYLE_FIELDS = [
   },
   {
     key: 'alcohol_preference',
+    icon: 'wineGlass',
     labelKey: 'profile.lifestyle.alcoholPreference',
     options: [
       { value: 'non-drinker', labelKey: 'profile.lifestyle.nonDrinker', icon: 'noDrink' },
@@ -299,6 +297,7 @@ const LIFESTYLE_FIELDS = [
   },
   {
     key: 'cooking_habits',
+    icon: 'cookingPot',
     labelKey: 'profile.lifestyle.cookingHabits',
     options: [
       { value: true, labelKey: 'profile.lifestyle.cook', icon: 'cookingPot' },
@@ -307,6 +306,8 @@ const LIFESTYLE_FIELDS = [
   },
   {
     key: 'pets_preference',
+    shortLabel: 'profile.group.pets',
+    icon: 'cat',
     labelKey: 'profile.lifestyle.petsPreference',
     options: [
       { value: 'dont_like_pets', labelKey: 'profile.lifestyle.dontLikePets', icon: 'xCircle' },
@@ -606,29 +607,20 @@ function handleUniversitySearchInput() {
   }
 }
 
-function sliderFill(value, min, max) {
-  return ((value - min) / (max - min)) * 100 + '%';
-}
-
 function scaleValueLabel(field, value) {
   const opt = field.options.find((o) => o.value === value);
   return UyDosh.t(opt ? opt.labelKey : 'profile.lifestyle.notSpecified');
 }
 
-/**
- * Renders the lifestyle fields (chips or, for 1-5 scales, sliders) into
- * `#lifestyle-fields` from scratch. Called once on boot (the field/option
- * set never changes) and again after any chip is clicked, so `aria-pressed`
- * reflects the new value. Slider drags update in place instead (see
- * `bindEvents`) to avoid rebuilding the DOM node mid-drag.
- */
+const lifestyleGroups = [
+  ['routine', ['wakeup_time', 'sleep_time']],
+  ['household', ['cleanliness', 'noise_level', 'sociability', 'guests_allowed', 'pets_preference']],
+  ['habits', ['cooking_habits', 'smoking_preference', 'alcohol_preference']],
+];
+
 function fieldLabelHtml(field) {
   const icon = field.icon ? `<span class="field-label-icon" aria-hidden="true">${UyDosh.iconChrome(field.icon)}</span>` : '';
   return `${icon}${UyDosh.escapeHtml(UyDosh.t(field.labelKey))}`;
-}
-
-function chipIconHtml(icon) {
-  return icon ? `<span class="chip-icon" aria-hidden="true">${UyDosh.iconChrome(icon)}</span>` : '';
 }
 
 function renderLifestyleFields() {
@@ -648,54 +640,32 @@ function renderLifestyleFields() {
         </div></div>`;
     }
 
-    if (field.type === 'scale') {
-      const scaleOptions = field.options.filter((opt) => opt.value !== null);
-      const min = scaleOptions[0].value;
-      const max = scaleOptions[scaleOptions.length - 1].value;
-      // The track always shows a real position (defaults to the minimum) —
-      // "not specified" is only true until the user actually drags it, at
-      // which point it becomes a real answer (matches the Flutter slider).
-      const sliderValue = current ?? min;
-      const ticks = scaleOptions.map(() => '<span class="lifestyle-slider-tick"></span>').join('');
-      return `
-        <div class="field">
-          <div class="lifestyle-slider-header">
-            <label class="field-label" for="scale-${field.key}">${fieldLabelHtml(field)}</label>
-            <span class="lifestyle-slider-value" data-lifestyle-value-for="${field.key}">${UyDosh.escapeHtml(scaleValueLabel(field, current))}</span>
-          </div>
-          <div class="lifestyle-slider-wrap">
-            <input
-              type="range"
-              class="lifestyle-slider"
-              id="scale-${field.key}"
-              style="--fill: ${sliderFill(sliderValue, min, max)}"
-              aria-valuetext="${UyDosh.escapeHtml(scaleValueLabel(field, current))}"
-              min="${min}"
-              max="${max}"
-              step="1"
-              value="${sliderValue}"
-              data-lifestyle-slider="${field.key}"
-            />
-            <div class="lifestyle-slider-ticks" aria-hidden="true">${ticks}</div>
-          </div>
-        </div>`;
+    const options = field.options.map((opt, index) =>
+      `<option value="${index}"${current === opt.value ? ' selected' : ''}>${UyDosh.escapeHtml(UyDosh.t(opt.labelKey))}</option>`
+    );
+    if (!field.options.some(opt => opt.value === null)) {
+      options.unshift(`<option value="" disabled${current == null ? ' selected' : ''}>${UyDosh.escapeHtml(UyDosh.t('profile.lifestyle.notSpecified'))}</option>`);
     }
-
-    const chips = field.options.map((opt, i) => UyDosh.chipButtonHtml({
-      attrs: { 'data-lifestyle-key': field.key, 'data-option-index': i },
-      pressed: current === opt.value,
-      icon: chipIconHtml(opt.icon),
-      label: UyDosh.t(opt.labelKey),
-      labelWrap: false,
-    })).join('');
-    return `
-      <div class="field${field.key === 'employed' ? ' field-inline' : ''}">
-        <div class="field-label">${fieldLabelHtml(field)}</div>
-        <div class="chips">${chips}</div>
-      </div>`;
+    const label = UyDosh.escapeHtml(UyDosh.t(field.shortLabel || field.labelKey));
+    return `<div class="profile-lang-wrap">
+      <div class="profile-lang-row" aria-hidden="true">
+        <span class="icon" data-icon="${field.icon}">${UyDosh.iconChrome(field.icon)}</span>
+        <span>${label}</span>
+        <span class="profile-lang-value">${UyDosh.escapeHtml(scaleValueLabel(field, current))}</span>
+        <span class="icon profile-lang-chevron">${UyDosh.iconChrome('chevronRight')}</span>
+      </div>
+      <label class="profile-lang-select-label">
+        <span class="visually-hidden">${label}</span>
+        <select class="profile-lang-select" data-lifestyle-key="${field.key}">${options.join('')}</select>
+      </label>
+    </div>`;
   };
   employmentFieldsEl.innerHTML = LIFESTYLE_FIELDS.filter(field => field.key === 'profession').map(renderField).join('');
-  lifestyleFieldsEl.innerHTML = LIFESTYLE_FIELDS.filter((field) => !isEmploymentField(field)).map(renderField).join('');
+  lifestyleFieldsEl.innerHTML = lifestyleGroups.map(([group, keys]) => `
+    <section class="profile-section">
+      <h2>${UyDosh.escapeHtml(UyDosh.t('profile.group.' + group))}</h2>
+      <div class="profile-card">${keys.map(key => renderField(LIFESTYLE_FIELDS.find(f => f.key === key))).join('')}</div>
+    </section>`).join('');
 }
 
 function setActiveTab(tab) {
@@ -870,37 +840,14 @@ function bindEvents() {
     if (!e.target.closest('.profession-search-wrap')) closeProfessions();
   });
 
-  const handleFieldClick = (e) => {
-    const btn = e.target.closest('[data-lifestyle-key]');
-    if (!btn) return;
-    const field = LIFESTYLE_FIELDS.find((f) => f.key === btn.getAttribute('data-lifestyle-key'));
-    const option = field?.options[Number(btn.getAttribute('data-option-index'))];
-    if (!field || !option) return;
+  lifestyleFieldsEl.addEventListener('change', (e) => {
+    const select = e.target.closest('select[data-lifestyle-key]');
+    if (!select || select.value === '') return;
+    const field = LIFESTYLE_FIELDS.find(f => f.key === select.dataset.lifestyleKey);
+    const option = field.options[Number(select.value)];
     state.lifestyle[field.key] = option.value;
-    showFormError('');
-    render();
-  };
-  lifestyleFieldsEl.addEventListener('click', handleFieldClick);
-  employmentFieldsEl.addEventListener('click', handleFieldClick);
-
-  // Sliders update the value text in place instead of calling render() on
-  // every 'input' tick — replacing the <input type="range"> DOM node
-  // mid-drag would kill the browser's native pointer-capture, making the
-  // handle jump around while dragging (see the same pattern in create.html).
-  lifestyleFieldsEl.addEventListener('input', (e) => {
-    const slider = e.target.closest('[data-lifestyle-slider]');
-    if (!slider) return;
-    const field = LIFESTYLE_FIELDS.find((f) => f.key === slider.getAttribute('data-lifestyle-slider'));
-    if (!field) return;
-    const value = Number(slider.value);
-    if (value === state.lifestyle[field.key]) return;
+    select.closest('.profile-lang-wrap').querySelector('.profile-lang-value').textContent = UyDosh.t(option.labelKey);
     UyDosh.haptic.selection();
-    slider.style.setProperty('--fill', sliderFill(value, slider.min, slider.max));
-    const label = scaleValueLabel(field, value);
-    slider.setAttribute('aria-valuetext', label);
-    state.lifestyle[field.key] = value;
-    const valueEl = lifestyleFieldsEl.querySelector(`[data-lifestyle-value-for="${field.key}"]`);
-    if (valueEl) valueEl.textContent = label;
     showFormError('');
   });
 
@@ -1134,6 +1081,7 @@ async function onSave() {
     || (budgetMax != null && (budgetMax < 0 || budgetMax > 100000000))
     || (budgetMin != null && budgetMax != null && budgetMin > budgetMax);
   if (lookingInvalid) {
+    document.getElementById('looking-for').open = true;
     setActiveTab(TAB_LIFESTYLE);
     showFormError(UyDosh.t('profile.errorLookingNumbers'));
     render();
