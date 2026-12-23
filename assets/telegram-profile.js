@@ -781,6 +781,23 @@ function bindEvents() {
     });
   }
 
+  const positionProfessions = () => {
+    const list = document.getElementById('profession-options');
+    if (!list || list.hidden) return;
+    const trigger = document.getElementById('profile-profession').getBoundingClientRect();
+    const viewport = window.visualViewport;
+    const top = viewport?.offsetTop ?? 0;
+    const bottom = Math.min(footerEl.getBoundingClientRect().top, top + (viewport?.height ?? window.innerHeight));
+    const above = trigger.top - top - 14;
+    const below = bottom - trigger.bottom - 14;
+    const openUp = below < 260 && above > below;
+    list.classList.toggle('opens-up', openUp);
+    list.style.maxHeight = Math.max(0, Math.min(260, openUp ? above : below)) + 'px';
+  };
+  window.addEventListener('resize', positionProfessions);
+  window.addEventListener('scroll', positionProfessions, { passive: true });
+  window.visualViewport?.addEventListener('resize', positionProfessions);
+
   const showProfessions = () => {
     const list = document.getElementById('profession-options');
     const input = document.getElementById('profile-profession');
@@ -789,6 +806,7 @@ function bindEvents() {
     const options = field.options.filter((opt) => opt.value);
     list.innerHTML = options.map((opt) => `<button type="button" class="station-item profession-option" data-profession="${opt.value}" aria-pressed="${state.lifestyle.profession === opt.value}"><span aria-hidden="true">${UyDosh.iconChrome(opt.icon)}</span>${UyDosh.escapeHtml(UyDosh.t(opt.labelKey))}</button>`).join('');
     list.hidden = !options.length;
+    positionProfessions();
     input.setAttribute('aria-expanded', String(!list.hidden));
   };
   const closeProfessions = () => {
