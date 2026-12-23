@@ -340,9 +340,11 @@ function readStoredFilters() {
       priceSortOrder: PRICE_SORT_ORDER_VALUES.includes(parsed.priceSortOrder)
         ? parsed.priceSortOrder
         : null,
-      maxPrice: Number.isFinite(Number(parsed.maxPrice)) && Number(parsed.maxPrice) >= 0
-        ? Math.round(Number(parsed.maxPrice))
-        : null,
+      maxPrice: parsed.maxPrice == null || parsed.maxPrice === ''
+        ? null
+        : (Number.isFinite(Number(parsed.maxPrice)) && Number(parsed.maxPrice) >= 0
+          ? Math.round(Number(parsed.maxPrice))
+          : null),
     };
   } catch {
     return null;
@@ -1633,6 +1635,7 @@ function renderFilters() {
     btn.addEventListener('click', () => {
       if (!hasActiveFilters()) return;
       state.filters.listingTypeId = LISTING_TYPE_ALL;
+      state.filters.housingStatus = null;
       state.filters.gender = GENDER_ANY;
       state.filters.roomsNumber = null;
       state.filters.withPhoto = DEFAULT_WITH_PHOTO;

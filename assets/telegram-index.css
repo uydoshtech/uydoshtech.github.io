@@ -1624,3 +1624,87 @@ body.view-map .scroll-top-btn {
   .filters-expanded, .filters-expanded .filter-row { gap: 5px; }
   .filter-controls .chip-price-sort { gap: 3px; font-size: 11px; }
 }
+
+/* Browser feed: roomier ungrouped filters. Telegram keeps the compact ribbon. */
+html.web-browser .filters--browser {
+  gap: 14px;
+  padding: 14px 16px;
+}
+html.web-browser .filters--browser .filters-toggle,
+html.web-browser .filters--browser .filters-slide-compact {
+  display: none;
+}
+html.web-browser .filters--browser .filter-row {
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 12px;
+}
+html.web-browser .filters--browser .filter-row-type {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start;
+}
+html.web-browser .filters--browser .chips {
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  overflow: visible;
+  padding-bottom: 0;
+}
+html.web-browser .filters--browser .chip {
+  font-size: 13px;
+  padding: 9px 14px;
+  min-height: 40px;
+}
+html.web-browser .filters--browser .filter-label {
+  flex: 0 0 auto;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+}
+html.web-browser .filters--browser .filter-field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+html.web-browser .filters--browser .filter-field-metro {
+  flex: 1 1 280px;
+}
+html.web-browser .filters--browser .filter-select,
+html.web-browser .filters--browser .filter-max-price {
+  min-height: 40px;
+  border: 1px solid var(--stroke);
+  border-radius: 12px;
+  background: rgba(127, 127, 127, 0.08);
+  color: var(--fg);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 8px 12px;
+}
+html.web-browser .filters--browser .filter-select {
+  min-width: 180px;
+}
+html.web-browser .filters--browser .filter-max-price {
+  width: 7.5rem;
+}
+html.web-browser .filters--browser .chip-line .chip-label-collapse {
+  grid-template-columns: 1fr;
+  margin-left: 6px;
+}
+html.web-browser .filters--browser .chip-line .chip-label-collapse > .chip-label {
+  opacity: 1;
+  transform: none;
+}
+html.web-browser .filters--map-view .filter-row-price {
+  display: none;
+}
+@media (max-width: 759px) {
+  html.web-browser .feed-sticky {
+    position: static;
+  }
+  html.web-browser .filters--browser .filter-select {
+    min-width: 0;
+    width: min(100%, 240px);
+  }
+}
