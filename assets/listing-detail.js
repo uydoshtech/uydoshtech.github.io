@@ -103,7 +103,19 @@
         }
         const groupChat = typeof listingGroupChatCta === 'function' ? listingGroupChatCta(listing) : null;
         const inGroup = isOwner || isMember;
-        if (inGroup && groupChat) {
+        const contactHandle = UyDosh.listingContactTelegram(listing);
+        const viewerHandle = UyDosh.normalizeTelegramUsername(
+          window.Telegram?.WebApp?.initDataUnsafe?.user?.username
+            || listing?.group_context?.organizer_telegram
+            || listing?.user?.telegram_username
+            || '',
+        );
+        const ownerContactIsSomeoneElse = Boolean(
+          isOwner
+          && contactHandle
+          && (!viewerHandle || contactHandle.toLowerCase() !== viewerHandle.toLowerCase()),
+        );
+        if (inGroup && groupChat && !ownerContactIsSomeoneElse) {
           const housingSearch = rootEl.querySelector('[data-group-housing-search]')
             || detailContactBarEl.querySelector('[data-group-housing-search]');
           detailContactBarEl.innerHTML = `
@@ -120,11 +132,11 @@
           document.documentElement.classList.add('has-detail-contact');
           return;
         }
-        if (inGroup) {
+        if (inGroup && !ownerContactIsSomeoneElse) {
           hideDetailContactBar();
           return;
         }
-        const handle = UyDosh.listingContactTelegram(listing);
+        const handle = contactHandle;
         const postUrl = /^https:\/\/t\.me\/houserentalmeandb\/[1-9]\d*$/.test(listing?.telegram_post_url)
           ? listing.telegram_post_url : '';
         const phone = UyDosh.listingContactPhone(listing);
