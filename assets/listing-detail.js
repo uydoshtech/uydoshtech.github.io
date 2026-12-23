@@ -370,64 +370,83 @@
         const metro = UyDosh.localized(l.subway_station, lang);
         const rooms = Number(l.rooms_number);
 
-        // Row 1: type, room count, then price pinned to the right.
-        // Row 2: private room, when the listing has one.
-        const primaryBadges = [];
-        if (UyDosh.isFeatured(l)) {
-          primaryBadges.push(`<span class="badge featured">${UyDosh.escapeHtml(UyDosh.t('card.featured'))}</span>`);
-        }
+        // Price is the headline. The housing status stays the one chip.
+        // Gender, rooms and private room read as one quiet line, so the
+        // facts don't stack into a pile of equal pills.
+        const featuredHtml = UyDosh.isFeatured(l)
+          ? `<span class="badge featured">${UyDosh.escapeHtml(UyDosh.t('card.featured'))}</span>`
+          : '';
+        let typeBadgeHtml = '';
         if (typeName) {
           const typeStyle = typeColor ? ` style="--badge-type-color:${typeColor}"` : '';
           const typeIcon = UyDosh.listingTypeBadgeIcon(l, { pressed: false });
-          primaryBadges.push(`<span class="badge badge-type"${typeStyle}>${typeIcon}${UyDosh.escapeHtml(typeName)}</span>`);
-        }
-        const genderBadge = UyDosh.genderBadgeHtml(l, lang);
-        if (genderBadge) primaryBadges.push(genderBadge);
-        if (Number.isFinite(rooms) && rooms > 0) {
-          primaryBadges.push(`<span class="badge">${rooms >= 5 ? '5+' : rooms} ${UyDosh.escapeHtml(UyDosh.t('card.rooms'))}</span>`);
-        }
-        if (price) {
-          primaryBadges.push(`<span class="price">${price}<small>${UyDosh.escapeHtml(UyDosh.priceSuffixText(l, lang))}</small></span>`);
+          typeBadgeHtml = `<span class="badge badge-type"${typeStyle}>${typeIcon}${UyDosh.escapeHtml(typeName)}</span>`;
         }
 
-        const secondaryBadges = [];
-        for (const label of UyDosh.budgetLabels(l, lang)) {
-          secondaryBadges.push(`<span class="badge">${UyDosh.escapeHtml(label)}</span>`);
-        }
-        if (l.allows_bargaining && l.price_status === 'priced') {
-          secondaryBadges.push(`<span class="badge">${UyDosh.escapeHtml(UyDosh.t('card.rate.bargaining', lang))}</span>`);
-        }
-        if (UyDosh.isTotalBudget(l)) {
-          secondaryBadges.push(`<span class="badge">${UyDosh.escapeHtml(UyDosh.t('card.rate.groupTotal', lang))}</span>`);
-          const target = Number(l.group_context?.group_size_target ?? l.group_size_target);
-          const sizes = Array.from({length: Math.min(20, Math.max(0, target - 1))}, (_, i) => i + 2);
-          for (const size of sizes) {
-            if (Number(l.listing_type_id) !== 3) continue;
-            const amount = UyDosh.formatPrice({ price: Math.floor(Number(l.max_price || l.price) / size), listing_type_id: 3, price_basis: 'total',
-              min_price: Number(l.min_price) / size, max_price: Math.floor(Number(l.max_price) / size) }, lang);
-            const label = UyDosh.t('card.rate.split', lang).replace('{n}', String(size));
-            secondaryBadges.push(`<span class="badge">${UyDosh.escapeHtml(label)} · ${amount} ${UyDosh.escapeHtml(UyDosh.t('card.perPerson', lang))}</span>`);
-          }
-        } else if (Number(l.listing_type_id) === 1 && !l.budget_options) {
-          secondaryBadges.push(`<span class="badge">${UyDosh.escapeHtml(UyDosh.t('card.budgetLabel', lang))}</span>`);
-        }
+        let basisText = '';
         if (price && l.price_status !== 'free' && l.housing_status === 'with_apartment') {
           const basisLabel = {
             per_person: 'card.perPerson', estimated_per_person: 'card.estimatedShare',
             per_room: 'card.perRoom', total: 'card.wholeRent',
           }[l.price_basis];
-          if (basisLabel) secondaryBadges.push(`<span class="badge">${UyDosh.escapeHtml(UyDosh.t(basisLabel, lang))}</span>`);
+          if (basisLabel) basisText = UyDosh.t(basisLabel, lang);
+        } else if (UyDosh.isTotalBudget(l)) {
+          basisText = UyDosh.t('card.rate.groupTotal', lang);
+        } else if (Number(l.listing_type_id) === 1 && !l.budget_options) {
+          basisText = UyDosh.t('card.budgetLabel', lang);
         }
-        if (l.price_is_estimate) {
-          secondaryBadges.push(`<span class="price-estimate-note">${UyDosh.escapeHtml(UyDosh.t('card.estimateNote', lang))}</span>`);
+        const priceHtml = price
+          ? `<div class="price-block"><span class="price">${price}<small>${UyDosh.escapeHtml(UyDosh.priceSuffixText(l, lang))}</small></span>${basisText ? `<span class="price-basis">${UyDosh.escapeHtml(basisText)}</span>` : ''}</div>`
+          : (basisText ? `<div class="price-block"><span class="price-basis">${UyDosh.escapeHtml(basisText)}</span></div>` : '');
+
+        const factBits = [];
+        const genderBadge = UyDosh.genderBadgeHtml(l, lang);
+        if (genderBadge) factBits.push(genderBadge);
+        if (Number.isFinite(rooms) && rooms > 0) {
+          factBits.push(`<span class="fact">${rooms >= 5 ? '5+' : rooms} ${UyDosh.escapeHtml(UyDosh.t('card.rooms'))}</span>`);
+        }
+        if (l.private_room) {
+          factBits.push(`<span class="fact">${UyDosh.iconLock()}${UyDosh.escapeHtml(UyDosh.t('card.privateRoom'))}</span>`);
+        }
+        if (l.allows_bargaining && l.price_status === 'priced') {
+          factBits.push(`<span class="fact">${UyDosh.escapeHtml(UyDosh.t('card.rate.bargaining', lang))}</span>`);
+        }
+        const factsHtml = factBits.length
+          ? `<div class="fact-line">${factBits.map((bit) => `<span class="fact-chunk">${bit}</span>`).join('')}</div>`
+          : '';
+
+        const notes = [];
+        for (const label of UyDosh.budgetLabels(l, lang)) {
+          notes.push(UyDosh.escapeHtml(label));
+        }
+        if (UyDosh.isTotalBudget(l) && Number(l.listing_type_id) === 3) {
+          const target = Number(l.group_context?.group_size_target ?? l.group_size_target);
+          const sizes = Array.from({length: Math.min(20, Math.max(0, target - 1))}, (_, i) => i + 2);
+          for (const size of sizes) {
+            const amount = UyDosh.formatPrice({ price: Math.floor(Number(l.max_price || l.price) / size), listing_type_id: 3, price_basis: 'total',
+              min_price: Number(l.min_price) / size, max_price: Math.floor(Number(l.max_price) / size) }, lang);
+            const label = UyDosh.t('card.rate.split', lang).replace('{n}', String(size));
+            notes.push(`${UyDosh.escapeHtml(label)} · ${amount} ${UyDosh.escapeHtml(UyDosh.t('card.perPerson', lang))}`);
+          }
         }
         const first = UyDosh.firstMonthAmount(l, lang);
         if (first) {
-          secondaryBadges.push(`<span class="badge">${UyDosh.escapeHtml(UyDosh.t('card.firstMonth', lang))} ${first}</span>`);
+          notes.push(`${UyDosh.escapeHtml(UyDosh.t('card.firstMonth', lang))} ${first}`);
         }
-        if (l.private_room) {
-          secondaryBadges.push(`<span class="badge">${UyDosh.iconLock()}${UyDosh.escapeHtml(UyDosh.t('card.privateRoom'))}</span>`);
+        if (l.price_is_estimate) {
+          notes.push(`<span class="price-estimate-note">${UyDosh.escapeHtml(UyDosh.t('card.estimateNote', lang))}</span>`);
         }
+        const notesHtml = notes.length
+          ? `<div class="fact-notes">${notes.map((note) => `<div>${note}</div>`).join('')}</div>`
+          : '';
+        const factsBlockHtml = (featuredHtml || priceHtml || typeBadgeHtml || factsHtml || notesHtml)
+          ? `<div class="listing-facts">
+              ${featuredHtml}
+              ${(priceHtml || typeBadgeHtml) ? `<div class="listing-facts-head">${priceHtml}${typeBadgeHtml}</div>` : ''}
+              ${factsHtml}
+              ${notesHtml}
+            </div>`
+          : '';
 
         const amenities = Array.isArray(l.amenities) ? l.amenities : [];
         const addressText = typeof l.address_text === 'string' ? l.address_text.trim() : '';
@@ -563,12 +582,7 @@
               ${buildGalleryHtml()}
             </div>`}
             <div class="details">
-              ${(primaryBadges.length || secondaryBadges.length) ? `
-                <div class="badges-group">
-                  ${primaryBadges.length ? `<div class="badges">${primaryBadges.join('')}</div>` : ''}
-                  ${secondaryBadges.length ? `<div class="badges">${secondaryBadges.join('')}</div>` : ''}
-                </div>
-              ` : ''}
+              ${factsBlockHtml}
               ${isGroupPage ? '' : titleHtml}
               ${isOwner ? '' : claimBannerHtml()}
               ${contentHtml}
