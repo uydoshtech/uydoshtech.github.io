@@ -728,12 +728,33 @@
         return ensureRoomScanModules.promise;
       }
 
+      async function acceptDelegatedListingIfNeeded(listing) {
+        if (!listing || !UyDosh.isMiniApp()) return listing;
+        if (listing.is_imported || listing.telegram_message_id) return listing;
+        const viewerId = UyDosh.getSessionUserId?.();
+        const ownerId = Number(listing.user_id ?? listing.user?.id);
+        if (viewerId == null || (Number.isFinite(ownerId) && ownerId === Number(viewerId))) return listing;
+        if (typeof UyDosh.checkListingClaimEligibility !== 'function' || typeof UyDosh.claimListing !== 'function') {
+          return listing;
+        }
+        try {
+          const status = await UyDosh.checkListingClaimEligibility(listing.id);
+          if (!status?.eligible) return listing;
+          const result = await UyDosh.claimListing(listing.id);
+          return result?.listing || await UyDosh.fetchListing(listing.id);
+        } catch (err) {
+          console.error('Failed to assign delegated listing', err);
+          return listing;
+        }
+      }
+
       async function load() {
         if (!listingId) { renderNotFound(); return; }
         hideDetailContactBar();
         try {
           await ensureViewerIdentity();
-          const data = await UyDosh.fetchListing(listingId);
+          let data = await UyDosh.fetchListing(listingId);
+          data = await acceptDelegatedListingIfNeeded(data);
           state.listing = data;
           state.photos = sortedPhotos(data);
           state.photoIdx = 0;
