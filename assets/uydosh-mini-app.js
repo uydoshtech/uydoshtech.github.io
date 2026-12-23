@@ -3363,12 +3363,17 @@ function websiteAuthNeeded() {
 }
 
 function websiteAuthMessage() {
-  return websiteAuthNeeded() ? UyDosh.t("web.authNeeded") : UyDosh.t("create.errorAuth");
+  if (websiteAuthNeeded()) return UyDosh.t("web.authNeeded");
+  if (!isInsideTelegramHost()) return UyDosh.t("web.signInFailed");
+  return UyDosh.t("create.errorAuth");
 }
 
 function applyWebsiteSession(payload) {
   UyDosh.setSessionToken(payload.sessionToken);
-  if (payload?.user?.id != null) UyDosh.setSessionUserId(payload.user.id);
+  if (payload?.user?.id != null) {
+    if (typeof UyDosh.setSessionUserId === "function") UyDosh.setSessionUserId(payload.user.id);
+    else if (typeof setSessionUserId === "function") setSessionUserId(payload.user.id);
+  }
   if (typeof setSessionUserRole === "function") setSessionUserRole(payload?.user?.role ?? null);
   if (payload?.requiresProfileCreation || payload?.showProfileOnboarding) {
     location.href = MINI_APP_PROFILE_PATH;

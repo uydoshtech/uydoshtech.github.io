@@ -1427,7 +1427,11 @@ async function boot() {
       state.authError = true;
       loadingEl.classList.add('error');
       loadingEl.textContent = UyDosh.websiteAuthMessage ? UyDosh.websiteAuthMessage() : UyDosh.t('profile.errorAuth');
-      UyDosh.mountWebsiteLoginPanel?.(loadingEl);
+      if (typeof UyDosh.isInsideTelegramHost === 'function' && !UyDosh.isInsideTelegramHost()) {
+        UyDosh.openWebsiteLoginSheet?.();
+      } else {
+        UyDosh.mountWebsiteLoginPanel?.(loadingEl);
+      }
       return;
     }
   } else {

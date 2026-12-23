@@ -621,8 +621,17 @@ async function doAuthenticateTelegramMiniApp() {
  */
 async function ensureTelegramMiniAppSession() {
   if (getSessionToken()) {
+    if (!getSessionUserId()) {
+      try {
+        const me = await fetchJsonAuth("/users/me");
+        if (me?.id != null) setSessionUserId(me.id);
+        if (me?.role) setSessionUserRole(me.role);
+      } catch (err) {
+        console.warn("[UyDosh] Could not restore session user", err);
+      }
+    }
     void syncFriendLocationBroadcast();
-    return true;
+    return Boolean(getSessionToken());
   }
   if (!getTelegramInitData()) return false;
   try {
@@ -2541,6 +2550,7 @@ Object.assign(window.UyDosh, {
   getSessionToken,
   setSessionToken,
   getSessionUserId,
+  setSessionUserId,
   getSessionUserRole,
   isAdmin,
   fetchAdminUsers,
