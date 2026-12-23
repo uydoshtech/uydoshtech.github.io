@@ -59,9 +59,8 @@ function showMiniAppToast(message, tone = "success", { duration = 3500 } = {}) {
   miniAppToastTimer = window.setTimeout(hideMiniAppToast, duration);
 }
 
-/** True inside Telegram Mini App or on `?mini=1` / /telegram/. */
-function isMiniApp() {
-  if (isMiniAppPage()) return true;
+/** True when this page is running inside Telegram, not merely in a browser. */
+function isInsideTelegramHost() {
   try {
     const tg = window.Telegram?.WebApp;
     if (tg?.initData && String(tg.initData).length > 0) return true;
@@ -70,6 +69,29 @@ function isMiniApp() {
     /* ignore */
   }
   return false;
+}
+
+function isTelegramRoute() {
+  try {
+    const path = location.pathname || "";
+    if (/\/telegram\.html$/i.test(path)) return true;
+    if (/\/telegram(?:\/|$)/i.test(path)) return true;
+  } catch {
+    /* ignore */
+  }
+  return false;
+}
+
+/** Feed URL for the current surface: Mini App stays on /telegram/, the website uses the homepage. */
+function appFeedPath() {
+  if (isInsideTelegramHost() || isTelegramRoute()) return MINI_APP_FEED_PATH;
+  return "/index.html";
+}
+
+/** True inside Telegram Mini App, on the website app shell, or on `?mini=1` / /telegram/. */
+function isMiniApp() {
+  if (isMiniAppPage()) return true;
+  return isInsideTelegramHost();
 }
 
 /**
@@ -92,6 +114,7 @@ function listingPageUrl(id, options = {}) {
   const rate = String(options.rate ?? "").trim();
   if (isMiniApp()) {
     const params = new URLSearchParams({ id: lid, mini: "1" });
+    if (!isInsideTelegramHost() && !isTelegramRoute()) params.set("from", "web");
     if (options.backTo) params.set("back", options.backTo);
     if (options.view) params.set("view", options.view);
     if (options.group) params.set("group", options.group);
@@ -116,11 +139,11 @@ function miniAppBackTargetFromUrl() {
   }
   return back.startsWith("/") && !back.startsWith("//")
     ? back
-    : MINI_APP_FEED_PATH;
+    : appFeedPath();
 }
 
 function feedPageUrl() {
-  return isMiniApp() ? MINI_APP_FEED_PATH : "listings.html";
+  return isMiniApp() ? appFeedPath() : "listings.html";
 }
 
 function createPageUrl() {
@@ -1168,7 +1191,7 @@ function miniAppHeaderHtml(options = {}) {
     `<img src="${escapeHtml(iconSrc)}" width="44" height="44" alt="UyDosh" />` +
     `<div><strong><span class="brand-uy">Uy</span><span class="brand-dosh">Dosh</span></strong><span class="brand-tagline" data-i18n="${escapeHtml(subtitleKey)}"></span></div>`;
   const brand = brandLink
-    ? `<a class="brand" href="${MINI_APP_FEED_PATH}" data-mini-app-home>${brandContent}</a>`
+    ? `<a class="brand" href="${appFeedPath()}" data-mini-app-home>${brandContent}</a>`
     : `<div class="brand">${brandContent}</div>`;
   return `${navMenuHtml()}${brand}<div class="header-actions">${accountMenuHtml()}</div>`;
 }
@@ -1207,6 +1230,7 @@ function shouldMountMiniAppTabbar() {
   if (/profile\.html/i.test(path)) return false;
   if (/concierge\.html/i.test(path)) return false;
   if (/delete-account/i.test(path)) return false;
+  if (path === "/" || /\/index\.html$/i.test(path)) return true;
   return /\/telegram(\/|$)/i.test(path) || /telegram\.html$/i.test(path);
 }
 
@@ -1219,6 +1243,7 @@ function miniAppTabbarActiveId() {
   if (/\/events\.html/i.test(path)) return "events";
   if (/\/telegram\/?$/i.test(path) || /\/telegram\/index\.html$/i.test(path))
     return "housing";
+  if (path === "/" || /\/index\.html$/i.test(path)) return "housing";
   return "";
 }
 
@@ -1311,7 +1336,7 @@ function miniAppTabbarHtml(activeId) {
   return `
     <nav class="mini-app-tabbar" aria-label="Main" data-i18n-aria-label="mini.MainNavigation">
       <div class="mini-app-tabbar-items">
-        ${item("housing", MINI_APP_HOUSING_PATH, "house", "tabbar.housing")}
+        ${item("housing", `${appFeedPath()}?listingTypeId=0`, "house", "tabbar.housing")}
         ${item("events", "/telegram/events.html", "sparkles", "tabbar.events")}
         ${item("community", MINI_APP_COMMUNITY_PATH, "users", "tabbar.community")}
         ${item("messages", MINI_APP_CHATS_PATH, "chatBubbles", "tabbar.messages")}
@@ -1776,9 +1801,13 @@ function ensureMiniAppSafeAreaStyles() {
          of going through this variable). */
       --content-gutter-offset: calc(var(--feed-content-gutter, 25px) - var(--feed-wrap-gutter, max(5px, env(safe-area-inset-left, 0px))));
     }
-    html.mini-app .grid {
-      grid-template-columns: 1fr;
+    html.mini-app:not(.web-browser) .grid,
+    html.mini-app.web-browser .grid {
       gap: 20px;
+    }
+    html.mini-app:not(.web-browser) .grid,
+    html.mini-app.web-browser:not(.web-wide) .grid {
+      grid-template-columns: 1fr;
     }
     html.mini-app body {
       background: var(--bg);
@@ -3210,6 +3239,225 @@ function showMiniAppSessionRevokedScreen(_reason, details = {}) {
     });
 }
 
+const WEB_BROWSER_LAYOUT_STYLE_ID = "uydosh-web-browser-layout";
+
+function syncWebsiteBrowserLayout() {
+  const root = document.documentElement;
+  const browser = !isInsideTelegramHost();
+  root.classList.toggle("web-browser", browser);
+  const wide = browser && window.matchMedia("(min-width: 760px)").matches;
+  root.classList.toggle("web-wide", wide);
+  if (!browser || document.getElementById(WEB_BROWSER_LAYOUT_STYLE_ID)) return;
+  const style = document.createElement("style");
+  style.id = WEB_BROWSER_LAYOUT_STYLE_ID;
+  style.textContent = `
+    html.web-browser, html.web-browser body {
+      min-height: 100dvh;
+    }
+    html.web-browser body {
+      display: flex;
+      flex-direction: column;
+    }
+    html.web-browser .wrap {
+      flex: 1 1 auto;
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      min-width: 0;
+      margin-inline: auto;
+    }
+    html.web-browser main {
+      flex: 1 1 auto;
+      min-width: 0;
+      min-height: 0;
+    }
+    html.web-browser .mini-app-tabbar-items {
+      width: min(1120px, 100%);
+      margin-inline: auto;
+    }
+    html.web-browser.web-wide .wrap {
+      max-width: 1120px;
+    }
+    html.web-browser.web-wide .grid {
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    }
+    html.mini-app.web-browser .back,
+    html.mini-app.web-browser [data-mini-app-back] {
+      display: inline-flex !important;
+    }
+    html.mini-app.web-browser body .wrap {
+      padding-top: 12px;
+    }
+    html.web-browser .web-signin {
+      appearance: none;
+      border: 1px solid var(--stroke, rgba(255,255,255,.16));
+      background: rgba(255,255,255,.08);
+      color: inherit;
+      border-radius: 999px;
+      padding: 8px 12px;
+      font: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .web-login-sheet {
+      position: fixed;
+      inset: 0;
+      z-index: 80;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      background: rgba(2, 6, 13, .55);
+      padding: 16px;
+    }
+    .web-login-card {
+      width: min(420px, 100%);
+      border-radius: 18px;
+      padding: 18px 16px 20px;
+      background: var(--bg, #061525);
+      color: var(--fg, #fff);
+      border: 1px solid var(--stroke, rgba(255,255,255,.14));
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .web-login-card p { margin: 0; color: var(--muted, rgba(255,255,255,.72)); line-height: 1.45; }
+    .web-login-widget { min-height: 44px; display: flex; justify-content: center; }
+    .web-login-error { color: #fca5a5; font-size: 13px; }
+    .web-login-fallback { margin: 0; font-size: 14px; }
+    .web-login-fallback a { color: #60a5fa; }
+    .web-login-panel { display: flex; flex-direction: column; align-items: center; gap: 10px; margin-top: 12px; }
+  `;
+  document.head.appendChild(style);
+  if (!window.__uydoshWebLayoutBound) {
+    window.__uydoshWebLayoutBound = true;
+    window.addEventListener("resize", () => {
+      const nextWide = !isInsideTelegramHost() && window.matchMedia("(min-width: 760px)").matches;
+      document.documentElement.classList.toggle("web-wide", nextWide);
+    });
+  }
+}
+
+function websiteAuthNeeded() {
+  return !isInsideTelegramHost() && !(typeof getSessionToken === "function" && getSessionToken());
+}
+
+function websiteAuthMessage() {
+  return websiteAuthNeeded() ? UyDosh.t("web.authNeeded") : UyDosh.t("create.errorAuth");
+}
+
+async function completeWebsiteTelegramLogin(user) {
+  const res = await fetch(`${typeof API_BASE === "string" ? API_BASE : "https://api.uydosh.com"}/users/telegram-auth`, {
+    method: "POST",
+    headers: { Accept: "application/json", "Content-Type": "application/json" },
+    body: JSON.stringify(user || {}),
+  });
+  let payload = null;
+  try { payload = await res.json(); } catch { /* ignore */ }
+  if (!res.ok || !payload?.sessionToken) {
+    const err = new Error(payload?.error || `HTTP ${res.status}`);
+    err.status = res.status;
+    throw err;
+  }
+  UyDosh.setSessionToken(payload.sessionToken);
+  if (payload?.user?.id != null) UyDosh.setSessionUserId(payload.user.id);
+  if (typeof setSessionUserRole === "function") setSessionUserRole(payload?.user?.role ?? null);
+  if (payload?.requiresProfileCreation || payload?.showProfileOnboarding) {
+    location.href = MINI_APP_PROFILE_PATH;
+    return;
+  }
+  location.reload();
+}
+
+function mountWebsiteLoginWidget(host) {
+  if (!host || host.dataset.widgetMounted === "1") return;
+  host.dataset.widgetMounted = "1";
+  const localHost = /^(localhost|127\.0\.0\.1)$/i.test(location.hostname);
+  if (localHost) {
+    const error = document.createElement("p");
+    error.className = "web-login-error";
+    error.textContent = UyDosh.t("web.signInDomain");
+    host.appendChild(error);
+  } else {
+  window.uydoshOnTelegramWebsiteAuth = (user) => {
+    completeWebsiteTelegramLogin(user).catch(() => {
+      const error = host.parentElement?.querySelector(".web-login-error");
+      if (error) {
+        error.hidden = false;
+        error.textContent = UyDosh.t("web.signInFailed");
+      }
+    });
+  };
+  const script = document.createElement("script");
+  script.async = true;
+  script.src = "https://telegram.org/js/telegram-widget.js?22";
+  script.setAttribute("data-telegram-login", "uydosh_bot");
+  script.setAttribute("data-size", "large");
+  script.setAttribute("data-radius", "12");
+  script.setAttribute("data-onauth", "uydoshOnTelegramWebsiteAuth(user)");
+  script.setAttribute("data-request-access", "write");
+  host.appendChild(script);
+  }
+  const fallback = document.createElement("p");
+  fallback.className = "web-login-fallback";
+  fallback.innerHTML = `<a href="https://t.me/uydosh_bot" target="_blank" rel="noopener noreferrer">${UyDosh.escapeHtml(UyDosh.t("web.openTelegram"))}</a>`;
+  host.parentElement?.appendChild(fallback);
+  window.setTimeout(() => {
+    const frame = host.querySelector("iframe");
+    const text = host.textContent || "";
+    if (!frame || /domain invalid/i.test(text)) {
+      const error = host.parentElement?.querySelector(".web-login-error");
+      if (error) {
+        error.hidden = false;
+        error.textContent = UyDosh.t("web.signInDomain");
+      }
+    }
+  }, 1800);
+}
+
+function mountWebsiteLoginPanel(container) {
+  if (!websiteAuthNeeded() || !container) return;
+  if (container.querySelector("[data-web-login-panel]")) return;
+  const panel = document.createElement("div");
+  panel.className = "web-login-panel";
+  panel.dataset.webLoginPanel = "1";
+  panel.innerHTML = `<p>${UyDosh.escapeHtml(UyDosh.t("web.signInHint"))}</p><div class="web-login-widget" data-web-login-widget></div><p class="web-login-error" hidden></p>`;
+  container.appendChild(panel);
+  mountWebsiteLoginWidget(panel.querySelector("[data-web-login-widget]"));
+}
+
+function openWebsiteLoginSheet() {
+  if (document.querySelector(".web-login-sheet")) return;
+  const sheet = document.createElement("div");
+  sheet.className = "web-login-sheet";
+  sheet.innerHTML = `
+    <div class="web-login-card" role="dialog" aria-modal="true">
+      <strong>${UyDosh.escapeHtml(UyDosh.t("web.signIn"))}</strong>
+      <p>${UyDosh.escapeHtml(UyDosh.t("web.signInHint"))}</p>
+      <div class="web-login-widget" data-web-login-widget></div>
+      <p class="web-login-error" hidden></p>
+    </div>`;
+  sheet.addEventListener("click", (event) => {
+    if (event.target === sheet) sheet.remove();
+  });
+  document.body.appendChild(sheet);
+  mountWebsiteLoginWidget(sheet.querySelector("[data-web-login-widget]"));
+}
+
+function mountWebsiteSignIn() {
+  syncWebsiteBrowserLayout();
+  if (!websiteAuthNeeded()) return;
+  const actions = document.querySelector(".header-actions");
+  if (!actions || actions.querySelector("[data-web-signin]")) return;
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "web-signin";
+  button.dataset.webSignin = "1";
+  button.textContent = UyDosh.t("web.signIn");
+  button.addEventListener("click", openWebsiteLoginSheet);
+  actions.prepend(button);
+}
+
 /** Call on mini-app pages after telegram-web-app.js is loaded. */
 function initTelegramMiniApp() {
   if (PROFILE_ONBOARDING_PREVIEW && isMiniApp()) {
@@ -3343,11 +3591,19 @@ function initTelegramMiniApp() {
   afterFeedPaint(maybeShowProfileMenuBadge);
   afterFeedPaint(maybeShowJoinRequestNavBadge);
   for (const el of document.querySelectorAll("[data-hide-in-mini-app]")) {
+    if (
+      document.documentElement.classList.contains("web-browser") &&
+      el.matches("[data-mini-app-back], .back")
+    ) {
+      continue;
+    }
     el.setAttribute("hidden", "");
   }
   for (const el of document.querySelectorAll("[data-mini-app-home]")) {
-    el.setAttribute("href", MINI_APP_FEED_PATH);
+    el.setAttribute("href", appFeedPath());
   }
+  syncWebsiteBrowserLayout();
+  mountWebsiteSignIn();
   // Custom back links are hidden in Mini App — Telegram header BackButton handles navigation.
   // for (const el of document.querySelectorAll('[data-mini-app-back]')) {
   //   el.setAttribute('href', MINI_APP_FEED_PATH);
@@ -3374,6 +3630,10 @@ function initTelegramMiniApp() {
 
 Object.assign(window.UyDosh, {
   isMiniApp,
+  isInsideTelegramHost,
+  websiteAuthMessage,
+  mountWebsiteLoginPanel,
+  openWebsiteLoginSheet,
   isTelegramMobile,
   isTelegramDesktop,
   listingPageUrl,

@@ -1418,14 +1418,16 @@ async function boot() {
     if (!sessionReady) {
       state.authError = true;
       loadingEl.classList.add('error');
-      loadingEl.textContent = UyDosh.t('profile.errorAuth');
+      loadingEl.textContent = UyDosh.websiteAuthMessage ? UyDosh.websiteAuthMessage() : UyDosh.t('profile.errorAuth');
+      UyDosh.mountWebsiteLoginPanel?.(loadingEl);
       return;
     }
     state.userId = UyDosh.getSessionUserId();
     if (!state.userId) {
       state.authError = true;
       loadingEl.classList.add('error');
-      loadingEl.textContent = UyDosh.t('profile.errorAuth');
+      loadingEl.textContent = UyDosh.websiteAuthMessage ? UyDosh.websiteAuthMessage() : UyDosh.t('profile.errorAuth');
+      UyDosh.mountWebsiteLoginPanel?.(loadingEl);
       return;
     }
   } else {

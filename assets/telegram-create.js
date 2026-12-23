@@ -4570,9 +4570,11 @@ async function boot() {
   });
 
   const initData = UyDosh.getTelegramInitData();
-  if (!initData) {
+  const sessionReady = initData ? true : await UyDosh.ensureTelegramMiniAppSession();
+  if (!initData && !sessionReady) {
     loadingEl.classList.add('error');
-    loadingEl.textContent = UyDosh.t('create.errorAuth', UyDosh.getLang());
+    loadingEl.textContent = UyDosh.websiteAuthMessage ? UyDosh.websiteAuthMessage() : UyDosh.t('create.errorAuth', UyDosh.getLang());
+    UyDosh.mountWebsiteLoginPanel?.(loadingEl);
     return;
   }
 
@@ -4581,7 +4583,9 @@ async function boot() {
   if (Number.isFinite(editId) && editId > 0) state.editingListingId = editId;
 
   try {
-    state.auth = await UyDosh.authenticateTelegramMiniApp();
+    state.auth = initData
+      ? await UyDosh.authenticateTelegramMiniApp()
+      : { user: { id: UyDosh.getSessionUserId() } };
     const accountPhone = state.auth?.user?.phone_number;
     if (typeof accountPhone === 'string' && accountPhone.trim()) {
       state.form.phone = accountPhone.trim();

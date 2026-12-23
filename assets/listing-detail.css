@@ -1741,6 +1741,40 @@
 
 .discovery-section { padding: 16px; }
 .discovery-section h2 { margin: 0 0 12px; font-size: 16px; }
+.discovery-group-id {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 14px;
+  padding: 0 0 12px;
+  border-bottom: 1px solid var(--stroke);
+  color: inherit;
+  text-decoration: none;
+}
+.discovery-group-id:active { opacity: 0.82; }
+.discovery-group-id .group-avatar-stack { margin: 0; min-height: 0; }
+.discovery-group-avatars .group-avatar-stack-item {
+  width: 32px;
+  height: 32px;
+  margin-left: -10px;
+  border-color: color-mix(in srgb, var(--card) 55%, var(--bg));
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--fg);
+}
+.discovery-group-avatars .group-avatar-stack-item svg { width: 16px; height: 16px; }
+.discovery-group-id-text { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 2px; }
+.discovery-group-id-title {
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.3;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.discovery-group-id-meta { color: var(--muted); font-size: 12px; line-height: 1.35; }
+.discovery-group-id-go { flex: 0 0 auto; color: var(--muted); display: inline-flex; }
+.discovery-group-id-go svg { width: 18px; height: 18px; display: block; }
 .discovery-section .btn { white-space: normal; text-align: center; }
 .discovery-vote-prompt { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 4px 0 12px; padding: 10px 12px; border-radius: 12px; background: color-mix(in srgb, var(--fg) 5%, transparent); }
 .discovery-vote-prompt > span { font-size: 13px; font-weight: 700; color: var(--fg); }

@@ -126,6 +126,7 @@
     if (!isSaveableHousing(listing)) return '';
     const group = D.positiveId(new URLSearchParams(location.search).get('group'));
     return `<section class="map-section map-section-static discovery-section" data-group-save${group ? ` data-explicit-group="${group}"` : ''}>
+      <div data-group-save-identity></div>
       <h2 data-group-save-title hidden></h2><div data-group-save-body role="status">${UyDosh.loadingMarkup(t('loading'))}</div>
     </section>`;
   }
@@ -143,6 +144,73 @@
       : 'savedBy';
     const label = t(verbKey, { name: '' }).trim();
     return `<small class="discovery-saved-by">${avatar}<span class="discovery-saver-person"><span>${e(label)}</span><span class="discovery-saver-name">${e(user.name)}</span></span></small>`;
+  }
+  function groupSavePeople(group, members) {
+    const landlordId = Number(group?.group_context?.group_progress?.active_landlord_user_id);
+    const ownerId = Number(group?.user_id ?? group?.user?.id);
+    const rows = (Array.isArray(members) ? members : []).filter(member =>
+      member && member.role !== 'landlord_guest' && !(landlordId > 0 && Number(member.user_id) === landlordId));
+    rows.sort((a, b) => {
+      if (Number(a.user_id) === ownerId) return -1;
+      if (Number(b.user_id) === ownerId) return 1;
+      return 0;
+    });
+    return rows;
+  }
+  function groupSaveAvatarHtml(person, index, total) {
+    const name = String(person?.name || '').trim();
+    const initial = Array.from(name)[0] || '';
+    const url = person?.avatar_url ? UyDosh.photoUrl(person.avatar_url) : '';
+    const inner = url
+      ? `<img src="${e(url)}" alt="" referrerpolicy="no-referrer" onerror="this.remove();" />`
+      : (initial ? e(initial.toUpperCase()) : (UyDosh.iconChrome?.('person') || ''));
+    return `<span class="group-avatar-stack-item" style="z-index:${total - index}" title="${e(name)}" aria-hidden="true">${inner}</span>`;
+  }
+  function groupSaveAvatarStackHtml(people) {
+    const rows = Array.isArray(people) ? people : [];
+    if (!rows.length) {
+      const icon = UyDosh.iconChrome?.('users') || '';
+      return icon ? `<span class="group-avatar-stack discovery-group-avatars" aria-hidden="true"><span class="group-avatar-stack-item">${icon}</span></span>` : '';
+    }
+    const maxShown = rows.length > 4 ? 3 : rows.length;
+    const shown = rows.slice(0, maxShown);
+    const extra = rows.length - shown.length;
+    const total = shown.length + (extra > 0 ? 1 : 0);
+    return `<span class="group-avatar-stack discovery-group-avatars" aria-hidden="true">${shown.map((person, index) => groupSaveAvatarHtml(person, index, total)).join('')}${extra > 0 ? `<span class="group-avatar-stack-item group-avatar-stack-more" style="z-index:0">+${extra}</span>` : ''}</span>`;
+  }
+  function groupSaveHref(groupId, housingListing) {
+    const back = typeof UyDosh.listingPageUrl === 'function'
+      ? UyDosh.listingPageUrl(housingListing.id)
+      : detailUrl(housingListing.id);
+    return typeof UyDosh.listingPageUrl === 'function'
+      ? UyDosh.listingPageUrl(groupId, { backTo: back })
+      : detailUrl(groupId, null, back);
+  }
+  function groupIdentityHtml(group, people, housingListing) {
+    if (!group?.id) return '';
+    const lang = UyDosh.getLang();
+    const title = String(group.title || '').trim() || UyDosh.t('detail.group.title');
+    const count = people.length || Number(group.group_context?.group_member_count) || 0;
+    const target = Number(group.group_context?.group_size_target ?? group.group_size_target) || 0;
+    const spots = target > 0 && count > 0
+      ? UyDosh.t('detail.group.spots').replace('{count}', String(count)).replace('{target}', String(target))
+      : (count > 0 ? `${UyDosh.t('account.participants')} · ${count}` : '');
+    const location = typeof UyDosh.listingLocationLabel === 'function'
+      ? String(UyDosh.listingLocationLabel(group, lang) || '').trim()
+      : '';
+    const price = UyDosh.formatPrice(group, lang);
+    const suffix = price ? UyDosh.priceSuffixText(group, lang, 'card.perPerson') : '';
+    const meta = [spots, location, price ? `${price}${suffix ? ` ${suffix}` : ''}` : ''].filter(Boolean).join(' · ');
+    const href = groupSaveHref(group.id, housingListing);
+    const chevron = UyDosh.iconChrome?.('chevronRight') || '';
+    return `<a class="discovery-group-id" href="${e(href)}" aria-label="${e(t('openGroup', { title }))}">
+      ${groupSaveAvatarStackHtml(people)}
+      <span class="discovery-group-id-text">
+        <strong class="discovery-group-id-title">${e(title)}</strong>
+        ${meta ? `<span class="discovery-group-id-meta">${e(meta)}</span>` : ''}
+      </span>
+      ${chevron ? `<span class="discovery-group-id-go" aria-hidden="true">${chevron}</span>` : ''}
+    </a>`;
   }
   async function bindSave(listing, section) {
     const body = section.querySelector('[data-group-save-body]');
@@ -164,7 +232,7 @@
       section.remove();
       return;
     }
-    let busy = false, group, saved, ratingItem = null;
+    let busy = false, group, saved, ratingItem = null, members = [];
     async function loadRatingItem({ fresh = false } = {}) {
       ratingItem = null;
       if (!saved) return;
@@ -184,6 +252,8 @@
     }
     function paint(message = '') {
       if (!section.isConnected) return;
+      const identity = section.querySelector('[data-group-save-identity]');
+      if (identity) identity.innerHTML = groupIdentityHtml(group, members, listing);
       const heading = section.querySelector('[data-group-save-title]');
       if (heading) {
         const title = message || (saved ? t('saved') : '');
@@ -228,8 +298,13 @@
     }
     try {
       if (!await UyDosh.ensureTelegramMiniAppSession()) throw { status: 401 };
-      group = await UyDosh.fetchListing(groupId);
+      const [fetchedGroup, memberRows] = await Promise.all([
+        UyDosh.fetchListing(groupId),
+        UyDosh.fetchListingGroupMembers(groupId).catch(() => []),
+      ]);
+      group = fetchedGroup;
       if (!D.canShortlist(group)) throw { status: 403 };
+      members = groupSavePeople(group, memberRows);
       const result = await UyDosh.checkGroupShortlist(groupId, listing.id);
       saved = result.isShortlisted === true;
       try { await loadRatingItem(); } catch { ratingItem = null; }

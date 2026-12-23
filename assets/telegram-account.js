@@ -664,7 +664,8 @@ function nonGroupListings() {
 function renderMine() {
   const lang = UyDosh.getLang();
   if (state.authError) {
-    showEmpty(UyDosh.t('create.errorAuth', lang));
+    showEmpty(UyDosh.websiteAuthMessage ? UyDosh.websiteAuthMessage() : UyDosh.t('create.errorAuth', lang));
+    UyDosh.mountWebsiteLoginPanel?.(emptyEl);
     return;
   }
   if (state.myListingsError) {
@@ -685,7 +686,8 @@ function renderMine() {
 function renderGroups() {
   const lang = UyDosh.getLang();
   if (state.authError) {
-    showEmpty(UyDosh.t('create.errorAuth', lang));
+    showEmpty(UyDosh.websiteAuthMessage ? UyDosh.websiteAuthMessage() : UyDosh.t('create.errorAuth', lang));
+    UyDosh.mountWebsiteLoginPanel?.(emptyEl);
     return;
   }
   if (state.myListingsError && state.groupChatsError) {
@@ -724,7 +726,8 @@ function renderGroups() {
 function renderFavorites() {
   const lang = UyDosh.getLang();
   if (state.authError || state.favoritesUnavailable) {
-    showEmpty(UyDosh.t('create.errorAuth', lang));
+    showEmpty(UyDosh.websiteAuthMessage ? UyDosh.websiteAuthMessage() : UyDosh.t('create.errorAuth', lang));
+    UyDosh.mountWebsiteLoginPanel?.(emptyEl);
     return;
   }
   if (state.favoritesError) {
@@ -1032,7 +1035,8 @@ function followRowHtml(user, lang) {
 function renderFollows() {
   const lang = UyDosh.getLang();
   if (state.followsUnavailable || state.authError) {
-    showEmpty(UyDosh.t('create.errorAuth', lang));
+    showEmpty(UyDosh.websiteAuthMessage ? UyDosh.websiteAuthMessage() : UyDosh.t('create.errorAuth', lang));
+    UyDosh.mountWebsiteLoginPanel?.(emptyEl);
     return;
   }
   if (state.followsError) {

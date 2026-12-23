@@ -1035,6 +1035,9 @@ function _handleMiniAppApiErrorPayload(res, payload) {
 /** Create a listing from the Telegram Mini App (verify initData on submit). */
 async function createListingFromTelegramMiniApp(listing) {
   const initData = getTelegramInitData();
+  if (!initData && getSessionToken()) {
+    return createListing(listing);
+  }
   if (!initData) {
     const err = new Error("Telegram initData missing");
     err.status = 401;
@@ -1265,6 +1268,17 @@ async function reassignListingOwnerFromTelegramMiniApp(
 /** List the current Telegram Mini App user's own listings (verified initData). */
 async function fetchMyTelegramMiniAppListings() {
   const initData = getTelegramInitData();
+  if (!initData && getSessionToken()) {
+    const userId = getSessionUserId();
+    if (!userId) {
+      const err = new Error("Session user missing");
+      err.status = 401;
+      throw err;
+    }
+    const payload = await fetchJson(`/listings/user/${encodeURIComponent(userId)}`);
+    const listings = Array.isArray(payload) ? payload : payload?.listings;
+    return { listings: Array.isArray(listings) ? listings : [] };
+  }
   if (!initData) {
     const err = new Error("Telegram initData missing");
     err.status = 401;
@@ -1342,6 +1356,11 @@ async function toggleListingActiveFromTelegramMiniApp(listingId) {
  */
 async function renewListingFromTelegramMiniApp(listingId) {
   const initData = getTelegramInitData();
+  if (!initData && getSessionToken()) {
+    return fetchJsonAuth(`/listings/${encodeURIComponent(listingId)}/renew`, {
+      method: "PATCH",
+    });
+  }
   if (!initData) {
     const err = new Error("Telegram initData missing");
     err.status = 401;

@@ -372,8 +372,9 @@ async function boot() {
   const sessionReady = await UyDosh.ensureTelegramMiniAppSession();
   if (!sessionReady) {
     showEmpty();
-    emptyTextEl.dataset.i18n = 'create.errorAuth';
-    emptyTextEl.textContent = UyDosh.t('create.errorAuth');
+    emptyTextEl.dataset.i18n = UyDosh.websiteAuthMessage ? 'web.authNeeded' : 'create.errorAuth';
+    emptyTextEl.textContent = UyDosh.websiteAuthMessage ? UyDosh.websiteAuthMessage() : UyDosh.t('create.errorAuth');
+    UyDosh.mountWebsiteLoginPanel?.(emptyEl);
     return;
   }
   invitesReady = true;

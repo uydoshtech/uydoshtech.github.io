@@ -167,13 +167,15 @@ function languageLabelWithFlag(code) {
 }
 const LANG_SWITCHER_STYLE_ID = 'uydosh-lang-switcher-styles';
 
-/** True on every Telegram Mini App route or a `?mini=1` embedded listing page. */
+/** True on the website app shell, every Telegram Mini App route, or a `?mini=1` listing page. */
 function isMiniAppPage() {
   try {
     if (new URLSearchParams(location.search).get('mini') === '1') return true;
   } catch { /* ignore */ }
   try {
     const path = location.pathname || '';
+    if (path === '/' || /\/index\.html$/i.test(path) || /\/listings\.html$/i.test(path)) return true;
+    if (/\/listing\.html$/i.test(path)) return true;
     if (/\/telegram\.html$/i.test(path)) return true;
     if (/\/telegram(?:\/|$)/i.test(path)) return true;
   } catch { /* ignore */ }
