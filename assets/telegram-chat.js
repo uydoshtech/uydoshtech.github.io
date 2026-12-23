@@ -227,11 +227,15 @@ function listingCardHtml(share) {
   const place = placeName
     ? `<span class="chat-listing-card-place">${typeof UyDosh.iconPin === 'function' ? UyDosh.iconPin() : ''}<span>${UyDosh.escapeHtml(placeName)}</span></span>`
     : '';
+  const chevron = typeof UyDosh.iconChrome === 'function' ? UyDosh.iconChrome('chevronRight') : '';
   return `
     <a class="chat-listing-card" href="${href}">
-      <div class="chat-listing-card-kicker">${UyDosh.escapeHtml(UyDosh.t('chat.listingCard'))}</div>
-      <div class="chat-listing-card-title">${UyDosh.escapeHtml(share.title)}</div>
-      ${price || place ? `<div class="chat-listing-card-meta">${price}${place}</div>` : ''}
+      <span class="chat-listing-card-body">
+        <div class="chat-listing-card-kicker">${UyDosh.escapeHtml(UyDosh.t('chat.listingCard'))}</div>
+        <div class="chat-listing-card-title">${UyDosh.escapeHtml(share.title)}</div>
+        ${price || place ? `<div class="chat-listing-card-meta">${price}${place}</div>` : ''}
+      </span>
+      ${chevron ? `<span class="chat-listing-card-go" aria-hidden="true">${chevron}</span>` : ''}
     </a>
   `;
 }
@@ -768,9 +772,9 @@ threadEl.addEventListener('click', event => {
     return;
   }
   const button = event.target.closest('[data-chat-rate]');
-  const card = event.target.closest('.chat-listing-card, .chat-listing-rating');
-  if (!button && !card) return;
-  const row = (button || card).closest('[data-message-id]');
+  const rating = event.target.closest('.chat-listing-rating');
+  if (!button && !rating) return;
+  const row = (button || rating).closest('[data-message-id]');
   const messageId = Number(button?.dataset.chatRate || row?.dataset.messageId);
   const message = state.messages.find(m => Number(m.id) === messageId);
   if (!message) return;
