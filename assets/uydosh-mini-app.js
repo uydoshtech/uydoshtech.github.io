@@ -298,7 +298,17 @@ function needsOriginRegion(profile) {
 const PROFILE_ONBOARDING_PREVIEW = false;
 let welcomePreviewShown = false;
 
-async function showProfileOnboarding(userId, initial) {
+async function checkRequestedOnboarding() {
+  if (PROFILE_ONBOARDING_PREVIEW || !await ensureTelegramMiniAppSession()) return;
+  const userId = getSessionUserId();
+  if (!userId || document.querySelector(".profile-welcome[open]")) return;
+  const { request } = await fetchJsonAuth("/users/me/claim-profile-onboarding", { method: "POST" });
+  if (request && Number(request.user_id) === userId) {
+    await showProfileOnboarding(userId, request, true);
+  }
+}
+
+async function showProfileOnboarding(userId, initial, replay = false) {
   const preview = PROFILE_ONBOARDING_PREVIEW && isMiniApp();
   if (preview) {
     if (welcomePreviewShown) return;
@@ -306,7 +316,7 @@ async function showProfileOnboarding(userId, initial) {
     initial = {};
   }
   if (!initial || (!preview && userId !== getSessionUserId()) || document.querySelector(".profile-welcome[open]")) return;
-  const fields = missingWelcomeFields(initial);
+  const fields = missingWelcomeFields(replay ? {} : initial);
   if (!fields.length) return;
   const dialog = document.createElement("dialog");
   dialog.className = "profile-welcome";
@@ -352,7 +362,7 @@ async function showProfileOnboarding(userId, initial) {
       }
       index++;
       // Telegram birth sync runs asynchronously on login.
-      if (!preview && fields[index] === "birth_year") {
+      if (!preview && !replay && fields[index] === "birth_year") {
         const fresh = await fetchProfile(userId, { fresh: true }).catch(() => null);
         if (fresh?.birth_year != null) index++;
       }
@@ -388,7 +398,7 @@ async function showProfileOnboarding(userId, initial) {
     };
     dialog.querySelector(".welcome-skip").onclick = () => advance();
     if (key === "birth_year") {
-      const readYear = mountBirthYearWheel(options, "welcome-title", null, () => saving);
+      const readYear = mountBirthYearWheel(options, "welcome-title", initial.birth_year ?? null, () => saving);
       button(t("welcome.next"), () => advance(readYear()), "chevronRight");
     } else if (key === "gender") {
       for (const [value, label, symbol] of [
@@ -3259,7 +3269,11 @@ function initTelegramMiniApp() {
     if (typeof onMiniAppSessionRevoked === "function") {
       onMiniAppSessionRevoked(showMiniAppSessionRevokedScreen);
     }
-    if (typeof startTelegramMiniAppSession === "function") startTelegramMiniAppSession();
+    if (typeof startTelegramMiniAppSession === "function") {
+      void startTelegramMiniAppSession()
+        .then(ready => ready && checkRequestedOnboarding())
+        .catch(() => console.warn("Could not check for requested onboarding"));
+    }
     // Fire-and-forget: inits the LocationManager and requests the user's location right away.
     // On a user's very first Mini App visit ever, this is what triggers Telegram's native
     // location permission prompt; on every visit after that (granted or denied), it silently

@@ -44,3 +44,22 @@ test('only a new profile opens the wizard, after the session is established', as
   await ctx.doAuthenticateTelegramMiniApp();
   assert.deepEqual(opened,[{id:12, profile:payload.profile,user:12,token:'sample'}]);
 });
+
+test('a requested replay is scoped to the current user and consumed once', async () => {
+  const opened = [];
+  const requests = [null, {user_id: 13}, {user_id: 12, birth_year: 1998}, null];
+  const ctx = vm.createContext({
+    ensureTelegramMiniAppSession: async () => true,
+    getSessionUserId: () => 12,
+    document: {querySelector: () => null},
+    fetchJsonAuth: async (path, opts) => {
+      assert.equal(path, '/users/me/claim-profile-onboarding');
+      assert.equal(opts.method, 'POST');
+      return {request: requests.shift()};
+    },
+    showProfileOnboarding: (...args) => opened.push(args),
+  });
+  vm.runInContext(mini.slice(mini.indexOf('const PROFILE_ONBOARDING_PREVIEW'), mini.indexOf('async function showProfileOnboarding')), ctx);
+  while (requests.length) await ctx.checkRequestedOnboarding();
+  assert.deepEqual(opened, [[12, {user_id: 12, birth_year: 1998}, true]]);
+});
