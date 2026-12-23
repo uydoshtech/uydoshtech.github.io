@@ -1644,6 +1644,10 @@ html.web-browser .filters--browser .filter-row-type {
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: start;
 }
+html.web-browser .filters--browser .filters-reset {
+  width: 40px;
+  height: 40px;
+}
 html.web-browser .filters--browser .chips {
   flex: 1 1 auto;
   flex-wrap: wrap;
@@ -1657,18 +1661,30 @@ html.web-browser .filters--browser .chip {
 }
 html.web-browser .filters--browser .filter-label {
   flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
   color: var(--muted);
   font-size: 12px;
   font-weight: 700;
+  line-height: 1;
+}
+html.web-browser .filters--browser .filter-row-type > .filter-label,
+html.web-browser .filters--browser .filter-row-rooms > .filter-label,
+html.web-browser .filters--browser .filter-row-gender > .filter-label,
+html.web-browser .filters--browser .filter-row-price > .filter-label,
+html.web-browser .filters--browser .filter-row-metro > .filter-field:first-child > .filter-label {
+  min-width: 5.5rem;
 }
 html.web-browser .filters--browser .filter-field {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 12px;
   min-width: 0;
 }
 html.web-browser .filters--browser .filter-field-metro {
   flex: 1 1 280px;
+  align-items: flex-start;
 }
 html.web-browser .filters--browser .filter-select,
 html.web-browser .filters--browser .filter-max-price {
@@ -1702,6 +1718,21 @@ html.web-browser .filters--map-view .filter-row-price {
 @media (max-width: 759px) {
   html.web-browser .feed-sticky {
     position: static;
+  }
+  html.web-browser .filters--browser .filter-row-type > .filter-label,
+  html.web-browser .filters--browser .filter-row-rooms > .filter-label,
+  html.web-browser .filters--browser .filter-row-gender > .filter-label,
+  html.web-browser .filters--browser .filter-row-price > .filter-label,
+  html.web-browser .filters--browser .filter-row-metro > .filter-field:first-child > .filter-label {
+    min-width: 0;
+  }
+  html.web-browser .filters--browser .filter-row-price {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: start;
+  }
+  html.web-browser .filters--browser .filter-row-price .filter-field-price {
+    grid-column: 2;
   }
   html.web-browser .filters--browser .filter-select {
     min-width: 0;

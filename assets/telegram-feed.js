@@ -968,25 +968,32 @@ function browserDistrictSelectHtml(lang) {
   `;
 }
 
-function browserPriceRowHtml(lang) {
+function browserPriceSortChipHtml(lang) {
   const order = state.filters.priceSortOrder;
+  const label = order === 'desc'
+    ? UyDosh.t('filter.priceSort.desc', lang)
+    : UyDosh.t('filter.priceSort.asc', lang);
+  const ariaLabel = order
+    ? UyDosh.t(order === 'asc' ? 'filter.priceSort.asc' : 'filter.priceSort.desc', lang)
+    : UyDosh.t('filter.priceSort.aria', lang);
+  return UyDosh.chipButtonHtml({
+    className: 'chip chip-price-sort',
+    attrs: { 'data-price-sort-cycle': true },
+    pressed: order != null,
+    icon: UyDosh.filterPriceSortIcon(order),
+    label,
+    iconAfterLabel: true,
+    ariaLabel,
+  });
+}
+
+function browserPriceRowHtml(lang) {
   const maxPrice = state.filters.maxPrice;
   return `
     <div class="filter-row filter-row-price">
       <span class="filter-label">${UyDosh.escapeHtml(UyDosh.t('filter.priceSort.chipLabel', lang))}</span>
       <div class="chips" role="group" aria-label="${UyDosh.escapeHtml(UyDosh.t('filter.priceSort.aria', lang))}">
-        ${UyDosh.chipButtonHtml({
-          className: 'chip chip-price-sort',
-          attrs: { 'data-price-sort': 'asc' },
-          pressed: order === 'asc',
-          label: UyDosh.t('filter.priceSort.asc', lang),
-        })}
-        ${UyDosh.chipButtonHtml({
-          className: 'chip chip-price-sort',
-          attrs: { 'data-price-sort': 'desc' },
-          pressed: order === 'desc',
-          label: UyDosh.t('filter.priceSort.desc', lang),
-        })}
+        ${browserPriceSortChipHtml(lang)}
       </div>
       <label class="filter-field filter-field-price">
         <span class="filter-label">${UyDosh.escapeHtml(UyDosh.t('filter.maxPrice.label', lang))}</span>
@@ -1597,16 +1604,6 @@ function renderFilters() {
       const currentIndex = PRICE_SORT_ORDER_VALUES.indexOf(state.filters.priceSortOrder);
       const nextIndex = (currentIndex + 1) % PRICE_SORT_ORDER_VALUES.length;
       state.filters.priceSortOrder = PRICE_SORT_ORDER_VALUES[nextIndex];
-      persistFilters();
-      logSearchEvent();
-      resetAndLoad();
-    });
-  });
-
-  filtersEl.querySelectorAll('[data-price-sort]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const next = btn.getAttribute('data-price-sort');
-      state.filters.priceSortOrder = state.filters.priceSortOrder === next ? null : next;
       persistFilters();
       logSearchEvent();
       resetAndLoad();
