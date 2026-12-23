@@ -671,7 +671,10 @@ function telPhoneUrl(phone) {
  * host immediately knows which listing the guest means.
  */
 function openTelegramContact(handle, prefillText) {
-  const url = telegramUserUrl(handle, prefillText);
+  return openTelegramUrl(telegramUserUrl(handle, prefillText));
+}
+
+function openTelegramUrl(url) {
   if (!url) return false;
   const tg = window.Telegram?.WebApp;
   if (isMiniApp() && typeof tg?.openTelegramLink === 'function') {
@@ -922,10 +925,10 @@ function detailContactChatIcon() {
   return `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round" aria-hidden="true" focusable="false" style="flex-shrink:0"><path d="M4 5h16v11H9l-4 3.5V16H4V5Z"></path></svg>`;
 }
 
-function detailContactBarHtml(username, phone, { chat = false } = {}) {
+function detailContactBarHtml(username, phone, { chat = false, postUrl } = {}) {
   const cleanHandle = normalizeTelegramUsername(username);
   const cleanPhone = normalizePhoneNumber(phone);
-  if (!cleanHandle && !cleanPhone && !chat) return '';
+  if (!postUrl && !cleanHandle && !cleanPhone && !chat) return '';
 
   const chatBtn = chat
     ? `
@@ -935,7 +938,7 @@ function detailContactBarHtml(username, phone, { chat = false } = {}) {
       </button>
     `
     : '';
-  const telegramBtn = cleanHandle
+  const telegramBtn = postUrl || cleanHandle
     ? `
       <button type="button" class="detail-contact-btn" data-detail-contact-telegram data-telegram-username="${escapeHtml(cleanHandle)}">
         ${iconTelegram('#fff')}
@@ -952,7 +955,7 @@ function detailContactBarHtml(username, phone, { chat = false } = {}) {
     `
     : '';
 
-  const rowClass = [chat, cleanHandle, cleanPhone].filter(Boolean).length > 1 ? ' detail-contact-bar-inner-row' : '';
+  const rowClass = [chat, postUrl || cleanHandle, cleanPhone].filter(Boolean).length > 1 ? ' detail-contact-bar-inner-row' : '';
   return `
     <div class="detail-contact-bar-inner${rowClass}">
       ${chatBtn}
@@ -962,7 +965,7 @@ function detailContactBarHtml(username, phone, { chat = false } = {}) {
   `;
 }
 
-function bindDetailContactBar(container, { listingId, prefillText, onOpen, onCall, onChat } = {}) {
+function bindDetailContactBar(container, { listingId, postUrl, prefillText, onOpen, onCall, onChat } = {}) {
   const chatBtn = container?.querySelector('[data-detail-contact-chat]');
   chatBtn?.addEventListener('click', () => {
     if (chatBtn.disabled || typeof onChat !== 'function') return;
@@ -989,7 +992,8 @@ function bindDetailContactBar(container, { listingId, prefillText, onOpen, onCal
         }).catch(() => {});
       } catch { /* Analytics must never prevent opening the chat. */ }
     }
-    if (!openTelegramContact(handle, prefillText)) return;
+    const opened = postUrl ? openTelegramUrl(postUrl) : openTelegramContact(handle, prefillText);
+    if (!opened) return;
     if (typeof onOpen === 'function') onOpen(handle);
     else if (listingId != null) {
       logMiniAppEvent('telegram_contact_tapped', {

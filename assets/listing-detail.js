@@ -124,20 +124,23 @@
           return;
         }
         const handle = UyDosh.listingContactTelegram(listing);
+        const postUrl = /^https:\/\/t\.me\/houserentalmeandb\/[1-9]\d*$/.test(listing?.telegram_post_url)
+          ? listing.telegram_post_url : '';
         const phone = UyDosh.listingContactPhone(listing);
         const ownerId = Number(listing?.user_id ?? listing?.user?.id);
         const canChat = SHOW_OWNER_DIRECT_CHAT && !isOwner && Number.isFinite(ownerId) && ownerId > 0;
-        if (!handle && !phone && !canChat) {
+        if (!handle && !postUrl && !phone && !canChat) {
           hideDetailContactBar();
           return;
         }
-        detailContactBarEl.innerHTML = UyDosh.detailContactBarHtml(handle, phone, { chat: canChat });
+        detailContactBarEl.innerHTML = UyDosh.detailContactBarHtml(handle, phone, { chat: canChat, postUrl });
         detailContactBarEl.hidden = false;
         detailContactBarEl.setAttribute('aria-hidden', 'false');
         document.documentElement.classList.add('has-detail-contact');
-        const prefillText = handle ? buildListingContactMessage(listing, UyDosh.getLang()) : '';
+        const prefillText = handle && !postUrl ? buildListingContactMessage(listing, UyDosh.getLang()) : '';
         UyDosh.bindDetailContactBar(detailContactBarEl, {
           listingId: listing?.id,
+          postUrl,
           prefillText,
           onChat: () => openOwnerChat(listing, ownerId),
         });
