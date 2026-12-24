@@ -551,15 +551,39 @@ function createUserLocationPinIcon() {
   return userLocationPinIconCache;
 }
 
+function locationRequestTimeout(promise, ms, code) {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error(code)), ms);
+    promise.then(
+      (value) => {
+        clearTimeout(timer);
+        resolve(value);
+      },
+      (err) => {
+        clearTimeout(timer);
+        reject(err);
+      },
+    );
+  });
+}
+
+let telegramLocationInitPromise = null;
+
 function initTelegramLocationManager() {
   const loc = window.Telegram?.WebApp?.LocationManager;
   if (!loc || typeof loc.init !== 'function') {
     return Promise.resolve(null);
   }
   if (loc.isInited) return Promise.resolve(loc);
-  return new Promise((resolve) => {
-    loc.init(() => resolve(loc));
-  });
+  if (!telegramLocationInitPromise) {
+    telegramLocationInitPromise = locationRequestTimeout(new Promise((resolve) => {
+      loc.init(() => resolve(loc));
+    }), 3000, 'telegram_location_init_timeout').catch((err) => {
+      telegramLocationInitPromise = null;
+      throw err;
+    });
+  }
+  return telegramLocationInitPromise;
 }
 
 function requestUserLocationFromBrowser() {
@@ -586,7 +610,7 @@ function requestUserLocationFromBrowser() {
 
 /** Wraps `LocationManager.getLocation` in a promise resolving to `{ latitude, longitude }`. */
 function getTelegramLocationData(loc) {
-  return new Promise((resolve, reject) => {
+  return locationRequestTimeout(new Promise((resolve, reject) => {
     loc.getLocation((data) => {
       const latitude = Number(data?.latitude);
       const longitude = Number(data?.longitude);
@@ -596,15 +620,19 @@ function getTelegramLocationData(loc) {
       }
       reject(new Error('telegram_location_denied'));
     });
-  });
+  }), 30000, 'telegram_location_timeout');
 }
 
 /** Telegram LocationManager first (Mini App), then browser Geolocation API. */
 async function requestUserLocation() {
   if (isMiniApp()) {
-    const loc = await initTelegramLocationManager();
-    if (loc?.isLocationAvailable) {
-      return getTelegramLocationData(loc);
+    try {
+      const loc = await initTelegramLocationManager();
+      if (loc?.isLocationAvailable) {
+        return await getTelegramLocationData(loc);
+      }
+    } catch (err) {
+      console.warn('[UyDoshMap] Telegram location unavailable, falling back to browser geolocation', err);
     }
   }
   return requestUserLocationFromBrowser();

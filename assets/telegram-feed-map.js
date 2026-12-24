@@ -269,11 +269,18 @@
       feedMapLocateBannerEl.hidden = true;
     }
 
+    function handleUserLocationResolved() {
+      hideLocateBanner();
+    }
+
     feedMapLocateBannerEl?.addEventListener('click', () => {
       hideLocateBanner();
       UyDosh.logMiniAppEvent('map_locate_banner_tap');
       state.mapModule?.locateUserFromTap(feedMapEl).then((position) => {
         if (position) handleUserLocationResolved(position);
+        else showLocateBanner();
+      }).catch(() => {
+        showLocateBanner();
       });
     });
 
@@ -584,6 +591,7 @@
               hideMapPinTooltip();
             },
             onLocationUnavailable: showLocateBanner,
+            onLocationResolved: handleUserLocationResolved,
             // The authoritative staleness check (see the matching `isStale` comment on
             // `renderPinsMap` in yandex-map.js): an older call can still *arrive* at
             // renderPinsMap after a newer one (e.g. this filter's own listings fetch just

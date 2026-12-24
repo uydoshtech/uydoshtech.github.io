@@ -1640,9 +1640,12 @@
     };
   }
 
+  let lastUserLocation = null;
+
   function setUserLocationPlacemark(instance, ymaps, latitude, longitude) {
     if (!instance?.map || !ymaps?.Placemark) return;
     const coords = [latitude, longitude];
+    lastUserLocation = { latitude, longitude };
     if (instance.userLocationPlacemark) {
       instance.userLocationPlacemark.geometry.setCoordinates(coords);
       return;
@@ -1653,6 +1656,16 @@
       userLocationPlacemarkOptions(),
     );
     instance.map.geoObjects.add(instance.userLocationPlacemark);
+  }
+
+  function restoreUserLocationPlacemark(instance, ymaps) {
+    if (!lastUserLocation) return;
+    setUserLocationPlacemark(
+      instance,
+      ymaps,
+      lastUserLocation.latitude,
+      lastUserLocation.longitude,
+    );
   }
 
   /** Returns the resolved position on success (so callers can report it), or null on failure. */
@@ -3232,6 +3245,7 @@
       setMetroLayerMode(container, mapInstance.metroLayer.mode);
     }
     attachUserLocationControl(ymaps, map, mapInstance);
+    restoreUserLocationPlacemark(mapInstance, ymaps);
     autoRequestUserLocation(container, ymaps, mapInstance, {
       onUnavailable: onLocationUnavailable,
       onResolved: onLocationResolved,
