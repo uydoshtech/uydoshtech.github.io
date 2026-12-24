@@ -139,7 +139,13 @@
           ? listing.telegram_post_url : '';
         const phone = UyDosh.listingContactPhone(listing);
         const ownerId = Number(listing?.user_id ?? listing?.user?.id);
-        const canChat = SHOW_OWNER_DIRECT_CHAT && !isOwner && Number.isFinite(ownerId) && ownerId > 0;
+        const chatUserId = typeof listingAuthorProfileUserId === 'function'
+          ? listingAuthorProfileUserId(listing)
+          : ownerId;
+        const canChat = SHOW_OWNER_DIRECT_CHAT
+          && !isOwner
+          && Number.isFinite(chatUserId)
+          && chatUserId > 0;
         if (!handle && !postUrl && !phone && !canChat) {
           hideDetailContactBar();
           return;
@@ -153,7 +159,7 @@
           listingId: listing?.id,
           postUrl,
           prefillText,
-          onChat: () => openOwnerChat(listing, ownerId),
+          onChat: () => openOwnerChat(listing, chatUserId),
         });
         UyDosh.applyI18n(detailContactBarEl);
       }

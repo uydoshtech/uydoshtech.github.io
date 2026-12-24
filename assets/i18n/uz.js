@@ -728,7 +728,7 @@ I18N.uz = {
     'create.adminReassignOwnerButton': 'Egalikni o‘tkazish',
     'create.adminSaveContact': 'Kontaktni saqlash',
     'create.adminInvalidContact': 'Telegram nomini kiriting. Telefon raqami egalikni o‘tkazish uchun ishlatiladi.',
-    'create.adminContactSaved': 'Kontakt saqlandi. Egasi o‘zgarmadi.',
+    'create.adminContactSaved': 'Kontakt saqlandi. Bu odamda hali akkaunt bo‘lmasa, e’lon sizdan olindi.',
     'create.adminContactChanged': 'Kontakt o‘zgargan. E’lonni qayta oching.',
     'create.adminContactFailed': 'Kontakt saqlanmadi.',
     'create.adminOwnerNotFound': 'Bu kontakt bo‘yicha akkaunt topilmadi. Muallifdan Telegram orqali UyDosh’ni ochishini so‘rang yoki uning akkauntiga bog‘langan boshqa kontaktni kiriting.',

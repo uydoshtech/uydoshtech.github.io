@@ -729,7 +729,7 @@ I18N.ru = {
     'create.adminReassignOwnerButton': 'Передать права',
     'create.adminSaveContact': 'Сохранить контакт',
     'create.adminInvalidContact': 'Укажите Telegram-ник автора. Телефон можно использовать для передачи прав.',
-    'create.adminContactSaved': 'Контакт сохранён. Владелец не изменился.',
+    'create.adminContactSaved': 'Контакт сохранён. Если у этого человека ещё нет аккаунта, объявление снято с вас.',
     'create.adminContactChanged': 'Контакт уже изменён. Откройте объявление заново.',
     'create.adminContactFailed': 'Не удалось сохранить контакт.',
     'create.adminOwnerNotFound': 'Аккаунт по этому контакту не найден. Попросите автора открыть UyDosh в Telegram или укажите другой контакт его аккаунта.',

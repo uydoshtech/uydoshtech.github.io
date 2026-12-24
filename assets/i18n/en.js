@@ -727,7 +727,7 @@ I18N.en = {
     'create.adminReassignOwnerButton': 'Transfer ownership',
     'create.adminSaveContact': 'Save contact',
     'create.adminInvalidContact': 'Enter a Telegram username. Phone numbers are for ownership transfers.',
-    'create.adminContactSaved': 'Contact saved. Ownership is unchanged.',
+    'create.adminContactSaved': 'Contact saved. If this person has no account yet, the listing is no longer yours.',
     'create.adminContactChanged': 'The contact changed. Reopen the listing.',
     'create.adminContactFailed': 'Could not save the contact.',
     'create.adminOwnerNotFound': 'No account matches this contact. Ask the author to open UyDosh in Telegram or enter another contact linked to their account.',
