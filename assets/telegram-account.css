@@ -1151,15 +1151,29 @@ header {
   text-align: left;
 }
 .gp-reason[aria-pressed="true"] { border-color: var(--brand2); }
-.gp-reason .icon svg { width: 18px; height: 18px; display: block; }
+.gp-reason .icon svg { width: 18px; height: 18px; display: block; stroke: currentColor; }
 .gp-confirm-actions {
   display: flex;
   justify-content: flex-end;
   gap: 16px;
   margin-top: 16px;
 }
+.gp-reason-other {
+  display: block;
+  width: 100%;
+  margin-top: 8px;
+  padding: 8px 12px;
+  border: 1px solid var(--stroke);
+  border-radius: 12px;
+  background: transparent;
+  color: var(--fg);
+  font: inherit;
+  font-size: 13px;
+}
+.gp-reason-other[hidden] { display: none !important; }
 .gp-confirm-cancel,
-.gp-confirm-remove {
+.gp-confirm-remove,
+.gp-confirm-leave {
   appearance: none;
   border: 0;
   background: transparent;
@@ -1169,7 +1183,8 @@ header {
   cursor: pointer;
 }
 .gp-confirm-cancel { color: var(--fg); }
-.gp-confirm-remove { color: #f87171; }
+.gp-confirm-remove,
+.gp-confirm-leave { color: #f87171; }
 
 #create-group-action { margin: 12px 0; }
 #create-group-action[hidden] { display: none; }

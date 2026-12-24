@@ -1282,6 +1282,7 @@ async function boot() {
 if (isAccountPage) boot();
 
 const REMOVE_REASON_KEYS = ['inactive', 'rules', 'notFit', 'requested', 'other'];
+const LEAVE_REASON_KEYS = ['foundHousing', 'plansChanged', 'notFit', 'personal', 'other'];
 
 const participantsRoot = document.getElementById('group-participants-root');
 let participantsSheetRequest = 0;
@@ -1703,11 +1704,93 @@ function bindParticipantsSheetEvents() {
       openRemoveConfirm(userId, name);
     });
   }
-  participantsRoot.querySelector('[data-leave-group]')?.addEventListener('click', async () => {
+  participantsRoot.querySelector('[data-leave-group]')?.addEventListener('click', () => {
+    if (participantsSheetState.busy) return;
+    openLeaveConfirm();
+  });
+}
+
+function removeReasonIcon(key) {
+  if (key === 'inactive') return UyDosh.iconClock?.() || '';
+  if (key === 'rules') return UyDosh.iconChrome?.('alertCircle') || '';
+  if (key === 'notFit') return UyDosh.iconChrome?.('person') || '';
+  if (key === 'requested') return UyDosh.iconChrome?.('chevronLeft') || '';
+  return UyDosh.iconChrome?.('moreHorizontal') || '';
+}
+
+function leaveReasonIcon(key) {
+  if (key === 'foundHousing') return UyDosh.iconChrome?.('house') || '';
+  if (key === 'plansChanged') return UyDosh.iconClock?.() || '';
+  if (key === 'notFit') return UyDosh.iconChrome?.('person') || '';
+  if (key === 'personal') return UyDosh.iconChrome?.('alertCircle') || '';
+  return UyDosh.iconChrome?.('moreHorizontal') || '';
+}
+
+function openLeaveConfirm() {
+  const lang = UyDosh.getLang();
+  const host = participantsRoot.querySelector('[data-gp-confirm]');
+  if (!host) return;
+  const me = currentUserId();
+  const member = participantsSheetState.members.find((m) => Number(m.user_id) === me);
+  const reasons = LEAVE_REASON_KEYS.map((key) => `
+    <button type="button" class="gp-reason" data-reason-key="${key}" data-haptic="selection">
+      <span class="icon" aria-hidden="true">${leaveReasonIcon(key)}</span>
+      <span>${UyDosh.escapeHtml(UyDosh.t(`account.leaveReason.${key}`, lang))}</span>
+    </button>`).join('');
+  host.hidden = false;
+  host.innerHTML = `
+    <div class="gp-confirm-card" role="alertdialog" aria-labelledby="gp-confirm-title">
+      <h3 id="gp-confirm-title">${UyDosh.escapeHtml(UyDosh.t('account.leaveGroupTitle', lang))}</h3>
+      <div class="gp-confirm-user">
+        ${participantAvatarHtml(member || { name: UyDosh.t('account.roleYou', lang) }, 0)}
+        <p>${UyDosh.escapeHtml(UyDosh.t('account.leaveGroupBody', lang))}</p>
+      </div>
+      <div class="gp-reason-label">${UyDosh.escapeHtml(UyDosh.t('account.leaveReasonLabel', lang))}</div>
+      <div class="gp-reasons">${reasons}</div>
+      <input type="text" class="gp-reason-other" data-leave-reason-other maxlength="160" hidden
+        placeholder="${UyDosh.escapeHtml(UyDosh.t('account.leaveReasonOtherHint', lang))}" />
+      <div class="gp-confirm-actions">
+        <button type="button" class="gp-confirm-cancel" data-gp-confirm-cancel>${UyDosh.escapeHtml(UyDosh.t('account.removeCancel', lang))}</button>
+        <button type="button" class="gp-confirm-leave" data-gp-confirm-ok data-haptic="heavy">${UyDosh.escapeHtml(UyDosh.t('account.leaveConfirm', lang))}</button>
+      </div>
+    </div>`;
+  if (typeof UyDosh.hydrateIcons === 'function') UyDosh.hydrateIcons(host);
+  let selectedKey = '';
+  const otherInput = host.querySelector('[data-leave-reason-other]');
+  const selectedReason = () => {
+    if (!selectedKey) return '';
+    if (selectedKey === 'other') {
+      const custom = String(otherInput?.value || '').trim();
+      return custom || UyDosh.t('account.leaveReason.other', lang);
+    }
+    return UyDosh.t(`account.leaveReason.${selectedKey}`, lang);
+  };
+  for (const btn of host.querySelectorAll('[data-reason-key]')) {
+    btn.addEventListener('click', () => {
+      const key = btn.getAttribute('data-reason-key') || '';
+      selectedKey = selectedKey === key ? '' : key;
+      for (const other of host.querySelectorAll('[data-reason-key]')) {
+        other.setAttribute('aria-pressed', other.getAttribute('data-reason-key') === selectedKey ? 'true' : 'false');
+      }
+      if (otherInput) {
+        otherInput.hidden = selectedKey !== 'other';
+        if (selectedKey === 'other') otherInput.focus();
+      }
+    });
+  }
+  host.querySelector('[data-gp-confirm-cancel]')?.addEventListener('click', () => {
+    host.hidden = true;
+    host.innerHTML = '';
+  });
+  host.querySelector('[data-gp-confirm-ok]')?.addEventListener('click', async () => {
     if (participantsSheetState.busy) return;
     participantsSheetState.busy = true;
+    const okBtn = host.querySelector('[data-gp-confirm-ok]');
+    if (okBtn) okBtn.disabled = true;
     try {
-      await UyDosh.leaveListingGroup(participantsSheetState.listingId);
+      await UyDosh.leaveListingGroup(participantsSheetState.listingId, {
+        reason: selectedReason(),
+      });
       UyDosh.haptic?.success?.();
       const listingId = participantsSheetState.listingId;
       closeParticipantsSheet();
@@ -1718,19 +1801,12 @@ function bindParticipantsSheetEvents() {
       }
     } catch (err) {
       console.error('Failed to leave group', err);
-      showTelegramAlert(UyDosh.t('account.removeError'));
+      showTelegramAlert(UyDosh.t('account.leaveError', lang));
+      if (okBtn) okBtn.disabled = false;
     } finally {
       participantsSheetState.busy = false;
     }
   });
-}
-
-function removeReasonIcon(key) {
-  if (key === 'inactive') return UyDosh.iconClock?.() || '';
-  if (key === 'rules') return UyDosh.iconChrome?.('alertCircle') || '';
-  if (key === 'notFit') return UyDosh.iconChrome?.('person') || '';
-  if (key === 'requested') return UyDosh.iconChrome?.('chevronLeft') || '';
-  return UyDosh.iconChrome?.('moreHorizontal') || '';
 }
 
 function openRemoveConfirm(memberUserId, name) {

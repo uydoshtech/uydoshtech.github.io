@@ -1882,9 +1882,13 @@ function fetchListingGroupMembers(listingId, options = {}) {
   return cachedGroupData(path, () => fetchJson(path).then(payload => Array.isArray(payload?.data) ? payload.data : []), options);
 }
 
-function leaveListingGroup(listingId) {
+function leaveListingGroup(listingId, { reason } = {}) {
+  const body = {};
+  const trimmed = typeof reason === "string" ? reason.trim().slice(0, 160) : "";
+  if (trimmed) body.reason = trimmed;
   return fetchJsonAuth(listingGroupPath(listingId, "/members/me"), {
     method: "DELETE",
+    body,
   });
 }
 
