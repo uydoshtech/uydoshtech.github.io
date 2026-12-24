@@ -211,8 +211,16 @@
   color: inherit;
   border-radius: 12px;
 }
+.inbox-chat-direct {
+  padding: 8px;
+  background: color-mix(in srgb, var(--brand2) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--brand2) 28%, transparent);
+}
 .inbox-chat:active {
   background: color-mix(in srgb, var(--fg) 6%, transparent);
+}
+.inbox-chat-direct:active {
+  background: color-mix(in srgb, var(--brand2) 20%, transparent);
 }
 .inbox-chat-avatar {
   flex: 0 0 40px;
@@ -239,9 +247,37 @@
   flex: 1;
   min-width: 0;
 }
+.inbox-chat-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.inbox-chat-title {
+  min-width: 0;
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1.25;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.inbox-chat-kind {
+  flex: 0 0 auto;
+  padding: 1px 6px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--brand2) 50%, transparent);
+  background: color-mix(in srgb, var(--brand2) 16%, transparent);
+  color: var(--brand2);
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 1.4;
+}
 .inbox-chat-preview {
-  font-size: 14px;
+  margin-top: 2px;
+  font-size: 13px;
   line-height: 1.3;
+  color: var(--muted);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

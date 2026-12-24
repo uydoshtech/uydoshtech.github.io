@@ -11,7 +11,7 @@
   var base = thisScript && thisScript.src
     ? thisScript.src.replace(/uydosh-i18n\.js.*$/, 'i18n/')
     : 'assets/i18n/';
-  var version = window.UYDOSH_BUILD?.id || '20261224-admin-type';
+  var version = window.UYDOSH_BUILD?.id || '20261224-personal-chat';
   var canWrite = document.readyState === 'loading';
   langs.forEach(function (code) {
     var src = base + code + '.js?v=' + version;

@@ -128,6 +128,8 @@ I18N.uz = {
     'tabbar.create': 'Yaratiş',
     'chat.inboxTitle': 'Xabarlar',
     'chat.inboxEmpty': 'Hali çatlar yöq.',
+    'chat.inboxPersonal': 'Şaxsiy',
+    'chat.inboxListingChat': 'E’lon çati',
     'chat.you': 'Siz',
     'session.revokedTitle': 'Sessiya tugatildi',
     'session.revokedMessage': 'Ilova boşqa oynada yoki qurilmada oçildi. Davom etiş uçun uni qayta oçing.',

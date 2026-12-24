@@ -14,6 +14,12 @@ function previewText(conversation, lang) {
   return raw;
 }
 
+function conversationHasMessages(conversation) {
+  const lastAt = String(conversation?.last_message_at || '').trim();
+  if (lastAt) return true;
+  return Boolean(String(conversation?.last_message_content || '').trim());
+}
+
 function conversationAt(conversation) {
   const raw = conversation.last_message_at || conversation.updated_at || conversation.created_at;
   const t = raw ? new Date(raw).getTime() : 0;
@@ -204,10 +210,21 @@ function nestedChatHtml(conversation, lang) {
   const href = UyDosh.escapeHtml(UyDosh.chatPageUrl(conversation.id, { backTo: UyDosh.MINI_APP_CHATS_PATH }));
   const isGroup = conversation.conversation_type === 'listing_group';
   const when = formatTime(conversationAt(conversation));
+  const title = isGroup
+    ? UyDosh.t('chat.inboxListingChat', lang)
+    : (conversation.other_user_name || UyDosh.t('chat.inboxPersonal', lang));
+  const kind = isGroup ? '' : UyDosh.t('chat.inboxPersonal', lang);
+  const avatar = isGroup
+    ? UyDosh.iconChrome('users')
+    : chatAvatarHtml(conversation, false);
   return `
-    <a class="inbox-chat" href="${href}">
-      <div class="inbox-chat-avatar" aria-hidden="true">${chatAvatarHtml(conversation, isGroup)}</div>
+    <a class="inbox-chat ${isGroup ? 'inbox-chat-group' : 'inbox-chat-direct'}" href="${href}">
+      <div class="inbox-chat-avatar" aria-hidden="true">${avatar}</div>
       <div class="inbox-chat-body">
+        <div class="inbox-chat-head">
+          <div class="inbox-chat-title">${UyDosh.escapeHtml(title)}</div>
+          ${kind ? `<span class="inbox-chat-kind">${UyDosh.escapeHtml(kind)}</span>` : ''}
+        </div>
         <div class="inbox-chat-preview">${preview}</div>
         ${when ? `<div class="inbox-chat-time">${CLOCK_ICON}<span>${when}</span></div>` : ''}
       </div>
@@ -426,7 +443,8 @@ async function boot() {
   refreshLandlordInvites();
   try {
     const data = await UyDosh.fetchUserConversations({ page: 1, limit: 50 });
-    const list = data?.data?.conversations || data?.conversations || [];
+    const list = (data?.data?.conversations || data?.conversations || [])
+      .filter(conversationHasMessages);
     if (!Array.isArray(list) || !list.length) {
       showEmpty();
       return;
