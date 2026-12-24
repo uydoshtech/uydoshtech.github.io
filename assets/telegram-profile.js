@@ -1534,9 +1534,29 @@ async function boot() {
   render();
 }
 
+function confirmUnfollow(message) {
+  return new Promise((resolve) => {
+    const tg = window.Telegram?.WebApp;
+    if (typeof tg?.showConfirm === 'function') {
+      tg.showConfirm(message, (confirmed) => resolve(!!confirmed));
+    } else {
+      resolve(window.confirm(message));
+    }
+  });
+}
+
 viewRootEl?.addEventListener('click', async (event) => {
   const button = event.target.closest('[data-follow]');
   if (!button || state.followBusy || state.isSelf) return;
+  if (state.following) {
+    const lang = UyDosh.getLang();
+    const name = String(state.displayName || state.profile?.name || '').trim()
+      || UyDosh.t('complaints.anonymous', lang);
+    const confirmed = await confirmUnfollow(
+      UyDosh.t('account.follows.unfollowConfirm', lang).replace('{name}', name),
+    );
+    if (!confirmed || state.followBusy) return;
+  }
   state.followBusy = true;
   renderReadOnlyProfile();
   try {

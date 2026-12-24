@@ -210,6 +210,13 @@ header {
   font-size: 15px;
   font-weight: 700;
 }
+.follow-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+}
+.follow-message-btn,
 .follow-btn {
   appearance: none;
   position: relative;
@@ -228,6 +235,22 @@ header {
   font-weight: 700;
   cursor: pointer;
 }
+.follow-message-btn {
+  gap: 4px;
+  background: color-mix(in srgb, var(--brand2) 18%, transparent);
+  color: var(--brand2);
+  border: 1px solid color-mix(in srgb, var(--brand2) 40%, transparent);
+}
+.follow-message-icon,
+.follow-message-icon svg {
+  width: 14px;
+  height: 14px;
+  display: block;
+}
+.follow-message-btn.is-busy { cursor: default; }
+.follow-message-btn.is-busy .follow-btn-label,
+.follow-message-btn.is-busy .follow-message-icon { visibility: hidden; }
+.follow-message-btn:disabled:not(.is-busy) { opacity: 0.6; }
 .follow-btn.is-on {
   background: transparent;
   color: var(--fg);

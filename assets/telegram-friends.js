@@ -658,8 +658,28 @@
     }
   }
 
+  function confirmUnfollow(message) {
+    return new Promise((resolve) => {
+      const tg = window.Telegram?.WebApp;
+      if (typeof tg?.showConfirm === 'function') {
+        tg.showConfirm(message, (confirmed) => resolve(!!confirmed));
+      } else {
+        resolve(window.confirm(message));
+      }
+    });
+  }
+
   async function onFollow(userId) {
     if (!userId || state.busy) return;
+    const lang = UyDosh.getLang();
+    const friend = state.friends.find((item) => Number(item.userId) === Number(userId));
+    if (friend?.mutual === true) {
+      const name = String(friend.name || '').trim() || UyDosh.t('complaints.anonymous', lang);
+      const confirmed = await confirmUnfollow(
+        UyDosh.t('account.follows.unfollowConfirm', lang).replace('{name}', name),
+      );
+      if (!confirmed || state.busy) return;
+    }
     state.busy = true;
     paint();
     try {

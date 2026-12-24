@@ -1928,6 +1928,16 @@ function createConciergeConversation() {
   });
 }
 
+function createDirectConversation(participantId) {
+  return fetchJsonAuth("/conversations", {
+    method: "POST",
+    body: {
+      context_type: "direct",
+      participant_id: Number(participantId),
+    },
+  });
+}
+
 function fetchUserConversations({ page = 1, limit = 50 } = {}) {
   return fetchJsonAuth("/conversations", { params: { page, limit } });
 }
@@ -2472,6 +2482,7 @@ Object.assign(window.UyDosh, {
   fetchMyShortlistGroup,
   createListingConversation,
   createConciergeConversation,
+  createDirectConversation,
   fetchUserConversations,
   fetchConversation,
   fetchConversationMembers,

@@ -112,6 +112,7 @@ const state = {
   followsLoaded: false,
   followsLoading: false,
   followToggleId: 0,
+  followMessageId: 0,
   followNote: '',
 };
 
@@ -1016,6 +1017,7 @@ function followRowHtml(user, lang) {
   const href = UyDosh.escapeHtml(UyDosh.profilePageUrl(id, { backTo }));
   const following = user?.isFollowing === true;
   const busy = state.followToggleId === id;
+  const messageBusy = state.followMessageId === id;
   return `
     <article class="follow-row">
       <a class="follow-row-link" href="${href}">
@@ -1025,10 +1027,17 @@ function followRowHtml(user, lang) {
           ${handle ? `<span class="follow-handle">@${UyDosh.escapeHtml(handle)}</span>` : ''}
         </span>
       </a>
-      <button type="button" class="follow-btn${following ? ' is-on' : ''}${busy ? ' is-busy' : ''}" data-follow-toggle="${id}" ${busy ? 'disabled aria-busy="true"' : ''}>
-        <span class="follow-btn-label">${UyDosh.escapeHtml(UyDosh.t(following ? 'profile.following' : 'profile.follow', lang))}</span>
-        ${busy ? '<span class="follow-btn-spinner" aria-hidden="true"></span>' : ''}
-      </button>
+      <div class="follow-actions">
+        <button type="button" class="follow-btn${following ? ' is-on' : ''}${busy ? ' is-busy' : ''}" data-follow-toggle="${id}" ${busy ? 'disabled aria-busy="true"' : ''}>
+          <span class="follow-btn-label">${UyDosh.escapeHtml(UyDosh.t(following ? 'profile.following' : 'profile.follow', lang))}</span>
+          ${busy ? '<span class="follow-btn-spinner" aria-hidden="true"></span>' : ''}
+        </button>
+        <button type="button" class="follow-message-btn${messageBusy ? ' is-busy' : ''}" data-follow-message="${id}" aria-label="${UyDosh.escapeHtml(UyDosh.t('account.follows.messageAria', lang))}" ${messageBusy ? 'disabled aria-busy="true"' : ''}>
+          <span class="follow-message-icon" aria-hidden="true">${UyDosh.iconChrome('chatBubble')}</span>
+          <span class="follow-btn-label">${UyDosh.escapeHtml(UyDosh.t('account.follows.message', lang))}</span>
+          ${messageBusy ? '<span class="follow-btn-spinner" aria-hidden="true"></span>' : ''}
+        </button>
+      </div>
     </article>`;
 }
 
@@ -1135,13 +1144,38 @@ function renderFollows() {
     if (segment === 'discover') loadDiscover({ page: page + 1, query: state.discoverQuery });
     else loadFollows({ segment, page: page + 1 });
   });
+  for (const button of listEl.querySelectorAll('[data-follow-message]')) {
+    button.addEventListener('click', async () => {
+      const id = Number(button.getAttribute('data-follow-message'));
+      if (!id || state.followMessageId) return;
+      state.followMessageId = id;
+      state.followNote = '';
+      renderFollows();
+      try {
+        const response = await UyDosh.createDirectConversation(id);
+        const conversationId = response?.data?.id;
+        if (!conversationId) throw new Error('missing conversation');
+        location.href = UyDosh.chatPageUrl(conversationId, {
+          backTo: `${UyDosh.MINI_APP_ACCOUNT_PATH}?tab=follows`,
+        });
+      } catch (err) {
+        console.error('Failed to open personal chat', err);
+        state.followMessageId = 0;
+        state.followNote = UyDosh.t('account.follows.messageError', lang);
+        renderFollows();
+      }
+    });
+  }
   for (const button of listEl.querySelectorAll('[data-follow-toggle]')) {
     button.addEventListener('click', async () => {
       const id = Number(button.getAttribute('data-follow-toggle'));
       if (!id || state.followToggleId) return;
       const person = [...state.following, ...state.followers, ...state.discover].find((user) => Number(user.userId) === id);
-      if (person?.isFollowing === true) {
-        const name = String(person.name || '').trim() || UyDosh.t('complaints.anonymous', lang);
+      const alreadyFollowing = person?.isFollowing === true
+        || button.classList.contains('is-on')
+        || state.following.some((user) => Number(user.userId) === id);
+      if (alreadyFollowing) {
+        const name = String(person?.name || '').trim() || UyDosh.t('complaints.anonymous', lang);
         const confirmed = await confirmDestructiveAction(
           UyDosh.t('account.follows.unfollowConfirm', lang).replace('{name}', name),
         );
