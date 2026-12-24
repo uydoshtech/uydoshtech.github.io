@@ -971,6 +971,24 @@ function formatNationalPhoneNumber(code, rawDigits) {
   return sizes ? groupPhoneDigitsWithParens(digits, sizes) : groupPhoneDigitsPlain(digits, [3, 3, 3, 3]);
 }
 
+/**
+ * Backspace on a formatted value like "(90)" only removes the trailing ")",
+ * then the formatter puts it back and the two-digit code cannot be cleared.
+ * If the visible text got shorter but the digits did not, treat that as
+ * deleting the digit in front of the separator.
+ */
+function nationalPhoneDigitsAfterEdit(rawValue, previousValue, previousDigits, maxLength) {
+  let digits = String(rawValue || '').replace(/\D/g, '').slice(0, maxLength);
+  if (
+    digits === previousDigits
+    && String(rawValue || '').length < String(previousValue || '').length
+    && digits.length > 0
+  ) {
+    digits = digits.slice(0, -1);
+  }
+  return digits;
+}
+
 /** Regional-indicator flag emoji for a 2-letter ISO country code, e.g. "UZ" -> "🇺🇿". */
 function isoCountryFlagEmoji(iso2) {
   if (!iso2 || iso2.length !== 2) return '';
@@ -3978,11 +3996,20 @@ function bindStepEvents() {
   // persists to `users.phone_number` on blur so manually-typed numbers are
   // saved just like ones pulled in via the share button above.
   const phoneInput = stepPanelsEl.querySelector('#listing-phone');
+  let previousPhoneValue = phoneInput?.value || '';
+  let previousPhoneDigits = previousPhoneValue.replace(/\D/g, '');
   phoneInput?.addEventListener('input', () => {
     const code = phoneInput.dataset.phoneCode || DEFAULT_PHONE_DIAL_CODE;
-    const digits = phoneInput.value.replace(/\D/g, '').slice(0, phoneNationalMaxLength(code));
+    const digits = nationalPhoneDigitsAfterEdit(
+      phoneInput.value,
+      previousPhoneValue,
+      previousPhoneDigits,
+      phoneNationalMaxLength(code),
+    );
     const caretAtEnd = phoneInput.selectionEnd === phoneInput.value.length;
     phoneInput.value = formatNationalPhoneNumber(code, digits);
+    previousPhoneValue = phoneInput.value;
+    previousPhoneDigits = digits;
     if (caretAtEnd) phoneInput.setSelectionRange(phoneInput.value.length, phoneInput.value.length);
     state.form.phone = digits ? `+${code}${digits}` : '';
   });

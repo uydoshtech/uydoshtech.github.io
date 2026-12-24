@@ -302,8 +302,17 @@ document
       // best-effort, exactly as on the listing creation flow.
     }
   });
+let previousHostelPhoneValue = phoneInput.value;
+let previousHostelPhoneDigits = previousHostelPhoneValue.replace(/\D/g, "");
 phoneInput.addEventListener("input", () => {
-  const digits = phoneInput.value.replace(/\D/g, "").slice(0, 9);
+  let digits = phoneInput.value.replace(/\D/g, "").slice(0, 9);
+  if (
+    digits === previousHostelPhoneDigits
+    && phoneInput.value.length < previousHostelPhoneValue.length
+    && digits.length > 0
+  ) {
+    digits = digits.slice(0, -1);
+  }
   const groups = [
     digits.slice(0, 2),
     digits.slice(2, 5),
@@ -313,6 +322,8 @@ phoneInput.addEventListener("input", () => {
   phoneInput.value = groups.length
     ? `(${groups[0]})${groups.length > 1 ? `-${groups.slice(1).join("-")}` : ""}`
     : "";
+  previousHostelPhoneValue = phoneInput.value;
+  previousHostelPhoneDigits = digits;
 });
 hostelAddressInput.addEventListener("input", () => {
   hostelCoordinates = null;
