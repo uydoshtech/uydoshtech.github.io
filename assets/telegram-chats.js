@@ -108,23 +108,56 @@ function memberInitial(name) {
   return ch.toUpperCase();
 }
 
+function memberPersonId(person) {
+  const id = Number(person?.user_id);
+  return Number.isFinite(id) && id > 0 ? id : 0;
+}
+
+function memberAvatarUrl(person) {
+  return String(person?.avatar_url || '').trim();
+}
+
+function memberPersonName(person) {
+  return String(person?.name || '').trim().toLowerCase();
+}
+
+function isSameInboxPerson(a, b) {
+  const aId = memberPersonId(a);
+  const bId = memberPersonId(b);
+  if (aId && bId) return aId === bId;
+  const aUrl = memberAvatarUrl(a);
+  const bUrl = memberAvatarUrl(b);
+  if (aUrl && bUrl && aUrl === bUrl) return true;
+  const aName = memberPersonName(a);
+  const bName = memberPersonName(b);
+  return Boolean(aName && bName && aName === bName);
+}
+
+function rememberInboxPerson(people, person) {
+  if (!person) return;
+  if (!memberPersonId(person) && !memberAvatarUrl(person) && !memberPersonName(person)) return;
+  const existing = people.find((row) => isSameInboxPerson(row, person));
+  if (!existing) {
+    people.push(person);
+    return;
+  }
+  if (!memberPersonId(existing) && memberPersonId(person)) existing.user_id = person.user_id;
+  if (!memberAvatarUrl(existing) && memberAvatarUrl(person)) existing.avatar_url = person.avatar_url;
+  if (!memberPersonName(existing) && memberPersonName(person)) existing.name = person.name;
+}
+
 /** Faces on the inbox card. Four fit beside the title; beyond that, show three and a +N. */
 function memberAvatarsHtml(conversations) {
-  const seen = new Set();
   const people = [];
   for (const c of conversations) {
     const members = Array.isArray(c.members) ? c.members : [];
-    for (const member of members) {
-      const id = Number(member?.user_id);
-      const key = id > 0
-        ? `id:${id}`
-        : `url:${member?.avatar_url || ''}|name:${String(member?.name || '').trim()}`;
-      if (!member || seen.has(key) || key === 'url:|name:') continue;
-      seen.add(key);
-      people.push(member);
-    }
-    if (!people.length && (c.other_user_avatar || c.other_user_name)) {
-      people.push({ avatar_url: c.other_user_avatar, name: c.other_user_name });
+    for (const member of members) rememberInboxPerson(people, member);
+    if (!members.length && (c.other_user_id || c.other_user_avatar || c.other_user_name)) {
+      rememberInboxPerson(people, {
+        user_id: c.other_user_id,
+        avatar_url: c.other_user_avatar,
+        name: c.other_user_name,
+      });
     }
   }
   if (!people.length) return '';

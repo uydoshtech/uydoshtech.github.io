@@ -43,6 +43,7 @@ const state = {
   members: [],
   conversation: null,
   replyTo: null,
+  messagesReady: false,
 };
 
 const REPLY_TRIGGER_PX = 54;
@@ -366,6 +367,7 @@ function scrollThreadToBottom() {
 }
 
 function renderThread({ stick } = {}) {
+  if (!state.messagesReady) return;
   const shouldStick = stick || nearBottom();
   const rows = [];
   let lastDay = '';
@@ -810,6 +812,7 @@ async function boot() {
     }
     updateHeader(state.conversation, state.members);
     await loadPage(1);
+    state.messagesReady = true;
     loadingEl.hidden = true;
     composerEl.hidden = false;
     renderDictateButton();
