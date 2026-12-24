@@ -2636,3 +2636,32 @@ UyDosh.fetchMyPriceDisplayCurrency = fetchMyPriceDisplayCurrency;
 UyDosh.saveMyPriceDisplayCurrency = saveMyPriceDisplayCurrency;
 UyDosh.hydratePriceDisplayCurrency = hydratePriceDisplayCurrency;
 hydratePriceDisplayCurrency();
+
+function reportWebsiteAppOpened() {
+  try {
+    if (sessionStorage.getItem("uydosh_app_opened") === "1") return;
+    sessionStorage.setItem("uydosh_app_opened", "1");
+  } catch {
+    /* still try to report once for this page */
+  }
+  if (typeof getTelegramInitData === "function" && getTelegramInitData()) return;
+  const headers = {
+    "Content-Type": "application/json",
+    Accept: "application/json",
+    "X-UyDosh-Client": "website",
+  };
+  const token = getSessionToken();
+  if (token) headers.Authorization = `Bearer ${token}`;
+  fetch(`${API_BASE}/app/analytics/events`, {
+    method: "POST",
+    headers,
+    body: JSON.stringify({ event_name: "app_opened", client: "website" }),
+    keepalive: true,
+  }).catch(() => {});
+}
+
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", reportWebsiteAppOpened, { once: true });
+} else {
+  reportWebsiteAppOpened();
+}
