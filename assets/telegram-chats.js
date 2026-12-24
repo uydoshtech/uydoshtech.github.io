@@ -280,6 +280,7 @@ function directCardHtml(conversation, lang) {
   const preview = UyDosh.escapeHtml(previewText(conversation, lang));
   const unread = Number(conversation.unread_count) || 0;
   const href = UyDosh.escapeHtml(UyDosh.chatPageUrl(conversation.id, { backTo: UyDosh.MINI_APP_CHATS_PATH }));
+  const when = formatTime(conversationAt(conversation));
   return `
     <article class="inbox-card">
       <a class="inbox-direct" href="${href}">
@@ -287,6 +288,7 @@ function directCardHtml(conversation, lang) {
         <div class="inbox-direct-body">
           <div class="inbox-direct-title">${title}</div>
           <div class="inbox-direct-preview">${preview}</div>
+          ${when ? `<div class="inbox-chat-time">${CLOCK_ICON}<span>${when}</span></div>` : ''}
         </div>
         ${unread > 0 ? `<span class="inbox-unread">${unread}</span>` : ''}
       </a>
