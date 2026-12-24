@@ -427,6 +427,8 @@ I18N.en = {
     'chat.empty': 'No messages yet. Say hi to the group.',
     'chat.placeholder': 'Message',
     'chat.send': 'Send',
+    'chat.dictate': 'Dictate',
+    'chat.dictateStop': 'Stop recording',
     'chat.error': 'Could not load the chat. Try again.',
     'chat.sendError': 'Could not send. Try again.',
     'chat.accessDenied': 'You do not have access to this chat.',

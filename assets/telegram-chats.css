@@ -161,7 +161,7 @@
   font-size: 14px;
   font-weight: 800;
 }
-.inbox-price-row > span:not(.inbox-toggle) {
+.inbox-price-row > span:not(.inbox-toggle):not(.inbox-unread) {
   color: var(--price-green);
 }
 .inbox-toggle {
@@ -172,6 +172,15 @@
   align-items: center;
   justify-content: center;
   color: var(--muted);
+}
+.inbox-price-row .inbox-unread {
+  margin-left: auto;
+}
+.inbox-price-row .inbox-unread + .inbox-toggle {
+  margin-left: 0;
+}
+.inbox-card[data-expanded="true"] .inbox-card-head .inbox-unread {
+  display: none;
 }
 .inbox-toggle svg {
   width: 18px;

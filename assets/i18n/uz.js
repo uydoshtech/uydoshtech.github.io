@@ -428,6 +428,8 @@ I18N.uz = {
     'chat.empty': 'Hali xabar yöq. Birinçi bölib yozing.',
     'chat.placeholder': 'Xabar',
     'chat.send': 'Yuboriş',
+    'chat.dictate': 'Diktat',
+    'chat.dictateStop': 'Yozishni töxtatiş',
     'chat.error': 'Çatni yuklab bölmadi. Qayta urinib köring.',
     'chat.sendError': 'Yuborib bölmadi. Qayta urinib köring.',
     'chat.accessDenied': 'Bu çatga kiriş huquqingiz yöq.',

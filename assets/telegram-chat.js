@@ -21,6 +21,14 @@ const composerEl = document.getElementById('chat-composer');
 const replyBarEl = document.getElementById('chat-reply-bar');
 const inputEl = document.getElementById('chat-input');
 const sendBtn = composerEl?.querySelector('.chat-send');
+const dictateBtn = document.getElementById('chat-dictate');
+const CHAT_MESSAGE_MAX = 2000;
+const DICTATION_MAX_DURATION_MS = 60000;
+let dictationState = 'idle';
+let dictationRecorder = null;
+let dictationStream = null;
+let dictationChunks = [];
+let dictationMaxDurationTimer = null;
 
 const conversationId = Number(new URLSearchParams(location.search).get('id'));
 
@@ -494,13 +502,203 @@ function resizeInput() {
   inputEl.style.height = `${Math.min(inputEl.scrollHeight, 120)}px`;
 }
 
+function showChatError(message) {
+  if (!errorEl) return;
+  errorEl.hidden = false;
+  errorEl.textContent = message;
+  setTimeout(() => { errorEl.hidden = true; }, 2500);
+}
+
+function dictationSupported() {
+  return !!(navigator.mediaDevices?.getUserMedia && typeof MediaRecorder !== 'undefined');
+}
+
+function pickDictationMimeType() {
+  if (typeof MediaRecorder === 'undefined' || !MediaRecorder.isTypeSupported) return '';
+  const candidates = ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus'];
+  return candidates.find((type) => MediaRecorder.isTypeSupported(type)) || '';
+}
+
+function dictationFileExtension(mimeType) {
+  if (mimeType.includes('mp4')) return 'm4a';
+  if (mimeType.includes('ogg')) return 'ogg';
+  return 'webm';
+}
+
+function stopDictationTracks() {
+  dictationStream?.getTracks().forEach((track) => track.stop());
+  dictationStream = null;
+}
+
+function renderDictateButton() {
+  if (!dictateBtn) return;
+  if (!dictationSupported()) {
+    dictateBtn.hidden = true;
+    return;
+  }
+  dictateBtn.hidden = false;
+  const recording = dictationState === 'recording';
+  const uploading = dictationState === 'uploading';
+  dictateBtn.classList.toggle('is-recording', recording);
+  dictateBtn.classList.toggle('is-loading', uploading);
+  dictateBtn.disabled = uploading;
+  dictateBtn.setAttribute('aria-label', UyDosh.t(recording ? 'chat.dictateStop' : 'chat.dictate'));
+  dictateBtn.innerHTML = uploading
+    ? '<span class="chat-dictate-spinner" aria-hidden="true"></span>'
+    : recording
+      ? UyDosh.iconStopCircle(null)
+      : UyDosh.iconMic(null);
+  if (sendBtn) sendBtn.disabled = state.sending || recording || uploading;
+}
+
+function appendChatTranscript(transcript) {
+  if (!inputEl) return;
+  const cur = String(inputEl.value || '');
+  const sep = !cur || cur.endsWith(' ') ? '' : ' ';
+  let next = `${cur}${sep}${transcript}`.trim();
+  if (next.length > CHAT_MESSAGE_MAX) next = next.slice(0, CHAT_MESSAGE_MAX);
+  inputEl.value = next;
+  resizeInput();
+}
+
+function cancelChatDictation() {
+  if (dictationMaxDurationTimer) {
+    clearTimeout(dictationMaxDurationTimer);
+    dictationMaxDurationTimer = null;
+  }
+  if (dictationRecorder && dictationRecorder.state !== 'inactive') {
+    dictationRecorder.removeEventListener('stop', onChatDictationStop);
+    try {
+      dictationRecorder.stop();
+    } catch { /* ignore */ }
+  }
+  dictationRecorder = null;
+  dictationChunks = [];
+  stopDictationTracks();
+  dictationState = 'idle';
+  renderDictateButton();
+}
+
+async function onChatDictationStop() {
+  const chunks = dictationChunks;
+  const mimeType = dictationRecorder?.mimeType || pickDictationMimeType() || 'audio/webm';
+  dictationRecorder = null;
+  dictationChunks = [];
+  stopDictationTracks();
+
+  const lang = UyDosh.getLang();
+  const hasAudio = chunks.some((chunk) => chunk.size > 0);
+  if (!hasAudio) {
+    dictationState = 'idle';
+    renderDictateButton();
+    showChatError(UyDosh.t('create.descriptionDictateFailed', lang));
+    return;
+  }
+
+  try {
+    const blob = new Blob(chunks, { type: mimeType });
+    const result = await UyDosh.transcribeDescriptionAudio(
+      blob,
+      `recording.${dictationFileExtension(mimeType)}`,
+      lang,
+    );
+    const transcript = typeof result?.text === 'string' ? result.text.trim() : '';
+    if (!transcript) {
+      showChatError(UyDosh.t('create.descriptionDictateFailed', lang));
+      return;
+    }
+    appendChatTranscript(transcript);
+    inputEl?.focus();
+  } catch (err) {
+    console.error('Chat dictation transcribe failed', err, err.payload);
+    if (err.status === 401) UyDosh.clearTelegramInitData();
+    showChatError(
+      err.status === 401
+        ? UyDosh.t('create.errorAuth', lang)
+        : err.status === 503
+          ? UyDosh.t('create.descriptionDictateNotConfigured', lang)
+          : UyDosh.t('create.descriptionDictateFailed', lang),
+    );
+  } finally {
+    dictationState = 'idle';
+    renderDictateButton();
+  }
+}
+
+function stopChatDictation() {
+  if (dictationMaxDurationTimer) {
+    clearTimeout(dictationMaxDurationTimer);
+    dictationMaxDurationTimer = null;
+  }
+  if (!dictationRecorder || dictationRecorder.state === 'inactive') return;
+  dictationState = 'uploading';
+  renderDictateButton();
+  try {
+    dictationRecorder.stop();
+  } catch (err) {
+    console.error('Chat dictation stop failed', err);
+  }
+}
+
+async function toggleChatDictation() {
+  if (dictationState === 'uploading') return;
+  if (dictationState === 'recording') {
+    stopChatDictation();
+    return;
+  }
+
+  const lang = UyDosh.getLang();
+  if (!dictationSupported()) {
+    showChatError(UyDosh.t('create.descriptionDictateUnsupported', lang));
+    return;
+  }
+
+  let stream;
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+  } catch (err) {
+    console.error('Chat dictation mic permission failed', err);
+    showChatError(UyDosh.t('create.descriptionDictateMicDenied', lang));
+    return;
+  }
+
+  const mimeType = pickDictationMimeType();
+  let recorder;
+  try {
+    recorder = mimeType ? new MediaRecorder(stream, { mimeType }) : new MediaRecorder(stream);
+  } catch (err) {
+    console.error('Chat dictation recorder init failed', err);
+    stream.getTracks().forEach((track) => track.stop());
+    showChatError(UyDosh.t('create.descriptionDictateFailed', lang));
+    return;
+  }
+
+  dictationStream = stream;
+  dictationRecorder = recorder;
+  dictationChunks = [];
+  recorder.addEventListener('dataavailable', (e) => {
+    if (e.data && e.data.size > 0) dictationChunks.push(e.data);
+  });
+  recorder.addEventListener('stop', onChatDictationStop);
+  recorder.start();
+
+  dictationMaxDurationTimer = setTimeout(() => {
+    if (dictationState === 'recording') stopChatDictation();
+  }, DICTATION_MAX_DURATION_MS);
+
+  dictationState = 'recording';
+  renderDictateButton();
+  UyDosh.haptic?.light?.();
+}
+
 async function handleSend(event) {
   event.preventDefault();
   const content = String(inputEl?.value || '').trim();
-  if (!content || state.sending) return;
+  if (!content || state.sending || dictationState !== 'idle') return;
   state.sending = true;
   errorEl.hidden = true;
   if (sendBtn) sendBtn.disabled = true;
+  if (dictateBtn) dictateBtn.disabled = true;
   try {
     const payload = await UyDosh.sendConversationMessage(conversationId, content, {
       replyToMessageId: state.replyTo?.id,
@@ -522,7 +720,8 @@ async function handleSend(event) {
     setTimeout(() => { errorEl.hidden = true; }, 2500);
   } finally {
     state.sending = false;
-    if (sendBtn) sendBtn.disabled = false;
+    if (dictateBtn) dictateBtn.disabled = dictationState === 'uploading';
+    renderDictateButton();
     inputEl?.focus();
   }
 }
@@ -613,6 +812,7 @@ async function boot() {
     await loadPage(1);
     loadingEl.hidden = true;
     composerEl.hidden = false;
+    renderDictateButton();
     renderThread({ stick: true });
     UyDosh.markConversationRead(conversationId).catch(() => {});
     state.pollTimer = setInterval(poll, POLL_MS);
@@ -715,6 +915,9 @@ threadEl?.addEventListener('pointerup', onThreadPointerUp);
 threadEl?.addEventListener('pointercancel', () => swipeEnd(false));
 
 composerEl?.addEventListener('submit', handleSend);
+dictateBtn?.addEventListener('click', () => {
+  toggleChatDictation();
+});
 composerEl?.addEventListener('click', (event) => {
   if (event.target.closest('[data-reply-cancel]')) {
     event.preventDefault();
@@ -732,12 +935,15 @@ threadEl?.addEventListener('scroll', () => {
   maybeLoadOlder();
 }, { passive: true });
 document.addEventListener('visibilitychange', () => {
-  if (!document.hidden) poll();
+  if (document.hidden) cancelChatDictation();
+  else poll();
 });
+window.addEventListener('pagehide', cancelChatDictation);
 document.addEventListener('uydosh:langchange', () => {
   UyDosh.applyI18n();
   updateHeader(state.conversation, state.members);
   renderReplyBar();
+  renderDictateButton();
   renderThread();
 });
 document.addEventListener('uydosh:currencychange', () => {

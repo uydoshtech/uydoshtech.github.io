@@ -183,6 +183,10 @@ function nestedChatHtml(conversation, lang) {
     </a>`;
 }
 
+function groupUnreadCount(conversations) {
+  return conversations.reduce((sum, conversation) => sum + (Number(conversation.unread_count) || 0), 0);
+}
+
 function listingCardHtml(group, lang) {
   const sample = group.conversations[0];
   const title = UyDosh.escapeHtml(sample.listing_title || UyDosh.t('chat.title', lang));
@@ -192,6 +196,10 @@ function listingCardHtml(group, lang) {
   const expanded = group.conversations.length === 1;
   const avatars = memberAvatarsHtml(group.conversations);
   const metroLine = Number(sample.subway_station_line || sample.listing_subway_line_id) || null;
+  const unread = groupUnreadCount(group.conversations);
+  const unreadHtml = unread > 0
+    ? `<span class="inbox-unread" aria-label="${unread}">${unread > 99 ? '99+' : unread}</span>`
+    : '';
   return `
     <article class="inbox-card" data-expanded="${expanded ? 'true' : 'false'}">
       <button type="button" class="inbox-card-head" data-inbox-toggle aria-expanded="${expanded ? 'true' : 'false'}">
@@ -204,6 +212,7 @@ function listingCardHtml(group, lang) {
         ${district ? `<div class="inbox-meta-row">${UyDosh.iconPin()}<span>${district}</span></div>` : ''}
         <div class="inbox-price-row">
           ${price ? `<span>${UyDosh.escapeHtml(price)}</span>` : ''}
+          ${unreadHtml}
           <span class="inbox-toggle" aria-hidden="true">
             <span class="inbox-chevron-up">${UyDosh.iconChrome('chevronUp')}</span>
             <span class="inbox-chevron-down">${UyDosh.iconChrome('chevronDown')}</span>

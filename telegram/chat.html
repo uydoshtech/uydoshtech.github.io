@@ -14,7 +14,7 @@
     <link rel="stylesheet" href="../assets/loading-spinner.css?v=20260929-shared-spinner" />
     <link rel="stylesheet" href="../assets/telegram-shared.css?v=20261203-brand-bg" />
     <link rel="stylesheet" href="../assets/telegram-account.css?v=20261001-landlord-role" />
-    <link rel="stylesheet" href="../assets/telegram-chat.css?v=20261224-listing-chevron" />
+    <link rel="stylesheet" href="../assets/telegram-chat.css?v=20261224-chat-dictate2" />
     <link rel="stylesheet" href="../assets/listing-rating.css?v=20261002-summary-names" />
   </head>
   <body class="chat-page">
@@ -42,6 +42,14 @@
         autocomplete="off"
       ></textarea>
       <button
+        type="button"
+        class="chat-dictate"
+        id="chat-dictate"
+        data-i18n="chat.dictate"
+        data-i18n-attr="aria-label"
+        aria-label="Dictate"
+      ></button>
+      <button
         type="submit"
         class="chat-send"
         data-icon="paperPlane"
@@ -55,13 +63,13 @@
     <div id="group-participants-root" hidden></div>
 
     <script src="../assets/uydosh-core.js?v=20261224-price-currency"></script>
-    <script src="../assets/uydosh-i18n.js?v=20261224-price-currency"></script>
+    <script src="../assets/uydosh-i18n.js?v=20261224-chat-dictate"></script>
     <script src="../assets/uydosh-api.js?v=20261224-price-currency" defer></script>
     <script src="../assets/uydosh-icons.js?v=20260928-1" defer></script>
     <script src="../assets/uydosh-mini-app.js?v=20261224-back-swipe" defer></script>
     <script src="../assets/uydosh-profile-match.js?v=20260928-1" defer></script>
     <script type="module" src="../assets/telegram-account.js?v=20261002-landlord-joined"></script>
     <script src="../assets/listing-detail-discovery.js?v=20261224-group-save-id" defer></script>
-    <script src="../assets/telegram-chat.js?v=20261224-price-currency" defer></script>
+    <script src="../assets/telegram-chat.js?v=20261224-chat-dictate2" defer></script>
   </body>
 </html>
