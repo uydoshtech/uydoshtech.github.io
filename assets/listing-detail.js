@@ -551,7 +551,8 @@
         const isAdminViewer = isAdmin && !isOwner;
 
         const isGroupPage = Boolean(listingGroupContext(l)) || Number(listingTypeId) === 3;
-        if (isGroupPage && openHousingTabFromHash) {
+        const groupHasApartment = l.housing_status === 'with_apartment';
+        if (isGroupPage && openHousingTabFromHash && !groupHasApartment) {
           activeGroupTab = 'housing';
           openHousingTabFromHash = false;
         } else if (isGroupPage && openMembersTabFromHash) {
@@ -568,14 +569,16 @@
         const compatibilityHtml = isApartmentRent || (isGroupPage && !isGroupCompatListing(l))
           ? ''
           : compatibilityTileHtml(l, isOwner);
-        const discoveryHtml = UyDoshListingDiscovery.html(l);
+        const discoveryHtml = groupHasApartment ? '' : UyDoshListingDiscovery.html(l);
         const saveForGroupHtml = UyDoshListingDiscovery.saveSectionHtml?.(l) || '';
         const titleHtml = `<div class="title-row"><h1>${title}</h1></div>`;
         const coverSummaryHtml = `${factsBlockHtml}${isGroupPage ? '' : titleHtml}`;
         const contentHtml = isGroupPage ? groupTabsHtml({
           description: `${titleHtml}${groupSectionHtml(l)}${roomScanHtml}${descHtml}${mapHtml}${metaHtml}`,
           compatibility: `${groupOrganizerHtml(l)}${compatibilityHtml}<p class="group-compat-unavailable discovery-note">${UyDosh.escapeHtml(UyDosh.t('detail.group.compatUnavailable'))}</p>`,
-          housing: discoveryHtml || `<p class="discovery-note">${UyDosh.escapeHtml(UyDosh.t('detail.group.housingUnavailable'))}</p>`,
+          ...(groupHasApartment ? {} : {
+            housing: discoveryHtml || `<p class="discovery-note">${UyDosh.escapeHtml(UyDosh.t('detail.group.housingUnavailable'))}</p>`,
+          }),
           ...(listingGroupContext(l)?.group_progress?.phase === 'moved_in' ? { home: UyDoshGroupHome.html() } : {}),
         }) : groupTabsHtml({
           description: `${saveForGroupHtml}${descHtml}${metaHtml}`,

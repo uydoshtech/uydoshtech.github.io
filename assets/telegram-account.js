@@ -244,7 +244,7 @@ function groupListingCardHtml(listing, conversation, { owner = true } = {}) {
       <div class="account-row-main">
         ${listingRowMainHtml(listing, { hidePhoto: true, hideAmenities: true, ownerActions: owner, phasePill: true })}
         ${participantsPillHtml(listing, conversation)}
-        ${housingOptionsRowHtml(listing)}
+        ${listing.housing_status === 'with_apartment' ? '' : housingOptionsRowHtml(listing)}
       </div>
       ${chat}
     </article>`;
