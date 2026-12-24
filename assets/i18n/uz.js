@@ -723,6 +723,7 @@ I18N.uz = {
     'create.editTitle': 'E’lonni tahrirlaş',
     'create.save': 'Saqlaş',
     'create.saving': 'Saqlanmoqda…',
+    'create.adminListingType': 'E’lon turi',
     'create.adminReassignOwnerTitle': 'Telegram nomini UyDosh hisobisiz tuzatish mumkin. Egalikni o‘tkazish uchun hisob kerak.',
     'create.adminReassignOwnerButton': 'Egalikni o‘tkazish',
     'create.adminSaveContact': 'Kontaktni saqlash',

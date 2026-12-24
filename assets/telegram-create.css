@@ -127,6 +127,11 @@ html.mini-app header.uydosh-mini-app-header .nav-menu {
   flex-direction: column;
   gap: 10px;
 }
+.admin-listing-type { margin-bottom: 18px; }
+.admin-listing-type-card.is-active {
+  border-color: var(--brand2);
+  background: color-mix(in srgb, var(--brand2) 12%, transparent);
+}
 .listing-type-card {
   appearance: none;
   display: flex;

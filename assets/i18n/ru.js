@@ -724,6 +724,7 @@ I18N.ru = {
     'create.editTitle': 'Редактирование объявления',
     'create.save': 'Сохранить',
     'create.saving': 'Сохранение…',
+    'create.adminListingType': 'Тип объявления',
     'create.adminReassignOwnerTitle': 'Ник автора можно исправить без регистрации в UyDosh. Для передачи прав нужен аккаунт.',
     'create.adminReassignOwnerButton': 'Передать права',
     'create.adminSaveContact': 'Сохранить контакт',

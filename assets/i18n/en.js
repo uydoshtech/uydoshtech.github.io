@@ -722,6 +722,7 @@ I18N.en = {
     'create.editTitle': 'Edit listing',
     'create.save': 'Save',
     'create.saving': 'Saving…',
+    'create.adminListingType': 'Listing type',
     'create.adminReassignOwnerTitle': 'You can correct the Telegram username without a UyDosh account. Transferring ownership requires one.',
     'create.adminReassignOwnerButton': 'Transfer ownership',
     'create.adminSaveContact': 'Save contact',

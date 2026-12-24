@@ -426,6 +426,67 @@ function listingTypeCycleOrder() {
   return [LISTING_TYPE_ROOMMATE_NEEDED, LISTING_TYPE_APARTMENT_RENT, LISTING_TYPE_GROUP_FORMING];
 }
 
+function canAdminChangeListingType() {
+  return Boolean(state.editingListingId)
+    && (Boolean(state.isAdminEditing) || Boolean(UyDosh.isAdmin?.()));
+}
+
+function adminListingTypeChoice() {
+  if (Number(state.form.listingTypeId) === LISTING_TYPE_APARTMENT_RENT) return 'apartment';
+  if (
+    state.form.housingStatus === 'without_apartment'
+    || Number(state.form.listingTypeId) === LISTING_TYPE_GROUP_FORMING
+  ) {
+    return 'without';
+  }
+  return 'with';
+}
+
+function applyAdminListingType(choice) {
+  if (!canAdminChangeListingType()) return;
+  const next = choice === 'apartment'
+    ? { typeId: LISTING_TYPE_APARTMENT_RENT, housingStatus: null }
+    : choice === 'without'
+      ? { typeId: LISTING_TYPE_GROUP_FORMING, housingStatus: 'without_apartment' }
+      : { typeId: LISTING_TYPE_ROOMMATE_NEEDED, housingStatus: 'with_apartment' };
+  if (
+    Number(state.form.listingTypeId) === next.typeId
+    && (state.form.housingStatus || null) === next.housingStatus
+  ) {
+    return;
+  }
+  state.form.housingStatus = next.housingStatus;
+  if (Number(state.form.listingTypeId) === next.typeId) {
+    renderStep();
+    return;
+  }
+  applyListingTypeId(next.typeId);
+}
+
+function adminListingTypeHtml(lang) {
+  if (!canAdminChangeListingType()) return '';
+  const active = adminListingTypeChoice();
+  const options = [
+    ['with', 'house', 'create.housing.with.title', 'create.housing.with.description'],
+    ['without', 'users', 'create.housing.without.title', 'create.housing.without.description'],
+    ['apartment', 'house', 'create.apartmentRent', 'create.typeDescription.apartmentRent'],
+  ];
+  const cards = options.map(([choice, icon, titleKey, bodyKey]) => `
+    <button type="button" class="listing-type-card listing-type-row admin-listing-type-card${active === choice ? ' is-active' : ''}"
+      data-admin-listing-type="${choice}" data-haptic="selection" aria-pressed="${active === choice}">
+      <span class="listing-type-glyph" aria-hidden="true">${UyDosh.iconChrome(icon)}</span>
+      <span class="listing-type-copy">
+        <span class="listing-type-label">${UyDosh.escapeHtml(UyDosh.t(titleKey, lang))}</span>
+        <span class="listing-type-description">${UyDosh.escapeHtml(UyDosh.t(bodyKey, lang))}</span>
+      </span>
+    </button>`).join('');
+  return `
+    <div class="field listing-type-field admin-listing-type" data-validation-anchor="listingType">
+      <span class="field-label">${UyDosh.escapeHtml(UyDosh.t('create.adminListingType', lang))}</span>
+      <div class="listing-type-cards" role="group" aria-label="${UyDosh.escapeHtml(UyDosh.t('create.adminListingType', lang))}">${cards}</div>
+    </div>`;
+}
+
 function applyListingTypeId(nextTypeId) {
   const id = Number(nextTypeId);
   if (!listingTypeCycleOrder().includes(id) || id === state.form.listingTypeId) return;
@@ -2030,7 +2091,7 @@ function renderStep0(lang) {
   // The type is chosen on the first screen. Later visits to this step are
   // the location wizard, so the two type tiles stay off it.
   if (compact) {
-    return `<section class="panel active" data-step="0">${locationSection}</section>`;
+    return `<section class="panel active" data-step="0">${adminListingTypeHtml(lang)}${locationSection}</section>`;
   }
 
   return `
@@ -3628,6 +3689,13 @@ function bindStepEvents() {
       state.form.housingStatus = button.getAttribute('data-housing-status');
       showFormError('');
       renderStep();
+    });
+  });
+
+  stepPanelsEl.querySelectorAll('[data-admin-listing-type]').forEach((button) => {
+    button.addEventListener('click', () => {
+      UyDosh.haptic?.medium?.();
+      applyAdminListingType(button.getAttribute('data-admin-listing-type'));
     });
   });
 
