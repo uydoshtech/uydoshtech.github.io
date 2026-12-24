@@ -453,7 +453,7 @@
         const factsBlockHtml = (featuredHtml || priceHtml || typeBadgeHtml || factsHtml || notesHtml)
           ? `<div class="listing-facts">
               ${featuredHtml}
-              ${(priceHtml || typeBadgeHtml) ? `<div class="listing-facts-head">${priceHtml}${typeBadgeHtml}</div>` : ''}
+              ${(priceHtml || typeBadgeHtml) ? `<div class="listing-facts-head">${typeBadgeHtml}${priceHtml}</div>` : ''}
               ${factsHtml}
               ${notesHtml}
             </div>`

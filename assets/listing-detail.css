@@ -1293,7 +1293,8 @@
         width: 14px; height: 14px;
       }
       .fact-notes { display: flex; flex-direction: column; gap: 2px; color: var(--muted); font-size: 13px; line-height: 1.4; }
-      .listing-facts-head .badge-type { margin-left: auto; max-width: 100%; }
+      .listing-facts-head .price-block { margin-left: auto; align-items: flex-end; text-align: right; }
+      .listing-facts-head .badge-type { max-width: 100%; }
       .fact .icon { width: 14px; height: 14px; display: inline-flex; }
       .fact .icon svg { width: 14px; height: 14px; display: block; }
       .fact .icon svg * { stroke: currentColor; fill: none; }
