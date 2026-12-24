@@ -62,8 +62,7 @@
       const detailAdminEditFabEl = document.getElementById('detail-admin-edit-fab');
       let adminEditFabBound = false;
 
-      // The 1:1 owner chat stays wired up. Flip this to show the footer button again.
-      const SHOW_OWNER_DIRECT_CHAT = false;
+      const SHOW_OWNER_DIRECT_CHAT = true;
 
       async function openOwnerChat(listing, ownerId) {
         try {
