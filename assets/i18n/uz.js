@@ -181,6 +181,8 @@ I18N.uz = {
     'card.type.groupOccupancy': 'Guruh {n}/{m}',
     'card.genderBadge.male': 'Yigit',
     'card.genderBadge.female': 'Qiz',
+    'card.photoGender.male': 'Yigit',
+    'card.photoGender.female': 'Qiz',
     'detail.back': '← E’lonlar',
     'detail.loading': 'Yuklanmoqda…',
     'detail.notFound': 'E’lon topilmadi yoki olib taşlangan.',

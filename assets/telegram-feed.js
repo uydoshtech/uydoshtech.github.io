@@ -1894,6 +1894,10 @@ function listingCardHtml(listing, index = 0) {
   const typeBadge = typeName
     ? `<span class="type-badge" data-type="${Number(listingTypeId) || ''}"${typeStyle}>${typeIcon ? `<span class="type-badge-glyph">${typeIcon}</span>` : ''}<span class="type-badge-label">${UyDosh.escapeHtml(typeName)}</span></span>`
     : '';
+  const genderPhotoBadge = photoSrc ? UyDosh.listingPhotoGenderBadgeHtml(listing, lang) : '';
+  const photoBadges = (typeBadge || genderPhotoBadge)
+    ? `<div class="thumb-badges">${typeBadge}${genderPhotoBadge}</div>`
+    : '';
   const amenityRow = UyDosh.amenityIconsRowHtml(listing.amenities, lang);
   const posted = listing.created_at
     ? UyDosh.formatListingCardPublicationDate(listing.created_at, lang)
@@ -1910,10 +1914,10 @@ function listingCardHtml(listing, index = 0) {
   const threeDBadge = UyDosh.threeDTourBadgeHtml(listing, lang);
   const placeholderSrc = !photoSrc ? UyDosh.noPhotoPlaceholderImageUrl(listing) : '';
   const thumb = photoSrc
-    ? `<div class="thumb"><img ${priority}${fallback} decoding="async" src="${UyDosh.escapeHtml(photoSrc)}" alt="${title}" onerror="if(this.dataset.original){this.src=this.dataset.original;delete this.dataset.original}else{this.parentElement.classList.add('empty');this.remove()}" />${featured}${typeBadge}${ownerAvatar}${threeDBadge}${photoDots}</div>`
+    ? `<div class="thumb"><img ${priority}${fallback} decoding="async" src="${UyDosh.escapeHtml(photoSrc)}" alt="${title}" onerror="if(this.dataset.original){this.src=this.dataset.original;delete this.dataset.original}else{this.parentElement.classList.add('empty');this.remove()}" />${featured}${photoBadges}${ownerAvatar}${threeDBadge}${photoDots}</div>`
     : placeholderSrc
-      ? `<div class="thumb thumb-placeholder"><img loading="lazy" decoding="async" src="${UyDosh.escapeHtml(placeholderSrc)}" alt="${title}" />${featured}${typeBadge}${ownerAvatar}${threeDBadge}</div>`
-      : `<div class="thumb empty">${featured}${typeBadge}${ownerAvatar}${threeDBadge}</div>`;
+      ? `<div class="thumb thumb-placeholder"><img loading="lazy" decoding="async" src="${UyDosh.escapeHtml(placeholderSrc)}" alt="${title}" />${featured}${typeBadge ? `<div class="thumb-badges">${typeBadge}</div>` : ''}${ownerAvatar}${threeDBadge}</div>`
+      : `<div class="thumb empty">${featured}${typeBadge ? `<div class="thumb-badges">${typeBadge}</div>` : ''}${ownerAvatar}${threeDBadge}</div>`;
 
   return `
     <a class="card" href="${UyDosh.escapeHtml(discoveryListingUrl(listing.id))}">
@@ -2107,7 +2111,7 @@ function hostelCardHtml(hostel) {
   const address = UyDosh.escapeHtml(hostel?.address || UyDosh.t('mini.Tashkent'));
   const hostelTypeLabel = UyDosh.escapeHtml(UyDosh.t('filter.type.hostels', lang));
   const typeBadge = `<span class="type-badge" data-type="4" style="--badge-type-color:#a78bfa"><span class="type-badge-glyph">${UyDosh.filterListingTypeIcon(4)}</span><span class="type-badge-label">${hostelTypeLabel}</span></span>`;
-  const thumb = `<div class="thumb thumb-placeholder"><img loading="lazy" decoding="async" src="${UyDosh.escapeHtml(photoSrc)}" alt="${title}" onerror="this.parentElement.classList.add('empty'); this.remove();" />${typeBadge}</div>`;
+  const thumb = `<div class="thumb thumb-placeholder"><img loading="lazy" decoding="async" src="${UyDosh.escapeHtml(photoSrc)}" alt="${title}" onerror="this.parentElement.classList.add('empty'); this.remove();" /><div class="thumb-badges">${typeBadge}</div></div>`;
   const priceHtml = price
     ? `<div class="price">${UyDosh.escapeHtml(UyDosh.formatAmount(price, lang))}<small>${UyDosh.escapeHtml(UyDosh.t('card.perMonth', lang))}</small></div>`
     : '';

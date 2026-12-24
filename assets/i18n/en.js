@@ -180,6 +180,8 @@ I18N.en = {
     'card.type.groupOccupancy': 'Group {n}/{m}',
     'card.genderBadge.male': 'Guy',
     'card.genderBadge.female': 'Girl',
+    'card.photoGender.male': 'Guy',
+    'card.photoGender.female': 'Girl',
     'detail.back': '← Listings',
     'detail.loading': 'Loading…',
     'detail.notFound': 'Listing not found or removed.',

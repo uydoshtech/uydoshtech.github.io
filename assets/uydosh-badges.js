@@ -31,6 +31,25 @@ function genderBadgeHtml(listing, lang = getLang()) {
   return `<span class="badge badge-gender" data-gender="${g}"${style}>${icon}${escapeHtml(label)}</span>`;
 }
 
+function isGroupListing(listing) {
+  const typeId = Number(listing?.listing_type_id ?? listing?.listing_type?.id);
+  return typeId === 3
+    || listing?.housing_status === 'with_apartment'
+    || listing?.housing_status === 'without_apartment';
+}
+
+/** Compact gender pill for group cards whose photo does not already say who they seek. */
+function listingPhotoGenderBadgeHtml(listing, lang = getLang()) {
+  if (!isGroupListing(listing)) return '';
+  const g = Number(listing?.gender);
+  if (g !== 1 && g !== 2) return '';
+  const color = genderColor(g);
+  const icon = g === 2 ? iconFemale('#fff') : iconMale('#fff');
+  const label = t(g === 2 ? 'card.photoGender.female' : 'card.photoGender.male', lang);
+  const style = color ? ` style="--badge-gender-color:${color}"` : '';
+  return `<span class="gender-photo-badge" data-gender="${g}"${style}><span class="gender-photo-badge-glyph">${icon}</span><span class="gender-photo-badge-label">${escapeHtml(label)}</span></span>`;
+}
+
 function chipIconFilled(color, pathD) {
   const colorStyle = color ? ` style="color:${color}"` : '';
   return `<span class="chip-icon" aria-hidden="true"${colorStyle}><svg viewBox="0 0 24 24"><path d="${pathD}" fill="currentColor"/></svg></span>`;
@@ -317,6 +336,7 @@ Object.assign(window.UyDosh, {
   genderColor,
   genderBadgeLabel,
   genderBadgeHtml,
+  listingPhotoGenderBadgeHtml,
   listingTypeBadgeIcon,
   filterListingTypeIcon,
   filterGenderIcon,

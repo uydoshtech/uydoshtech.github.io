@@ -180,6 +180,8 @@ I18N.ru = {
     'card.type.groupOccupancy': 'Группа {n}/{m}',
     'card.genderBadge.male': 'Парни',
     'card.genderBadge.female': 'Девушку',
+    'card.photoGender.male': 'Соседа',
+    'card.photoGender.female': 'Соседку',
     'detail.back': '← Объявления',
     'detail.loading': 'Загрузка…',
     'detail.notFound': 'Объявление не найдено или удалено.',
