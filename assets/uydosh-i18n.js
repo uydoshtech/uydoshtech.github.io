@@ -11,7 +11,7 @@
   var base = thisScript && thisScript.src
     ? thisScript.src.replace(/uydosh-i18n\.js.*$/, 'i18n/')
     : 'assets/i18n/';
-  var version = window.UYDOSH_BUILD?.id || '20261225-group-badge';
+  var version = window.UYDOSH_BUILD?.id || '20261225-manager-admin';
   var canWrite = document.readyState === 'loading';
   langs.forEach(function (code) {
     var src = base + code + '.js?v=' + version;

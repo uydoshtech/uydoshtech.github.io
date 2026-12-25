@@ -1125,8 +1125,9 @@ function navDrawerHtml() {
               "nav.admin",
               "shield",
               `<a role="menuitem" href="/telegram/admin-events.html">${UyDosh.iconChrome("sparkles")}<span data-i18n="tabbar.events"></span></a>
+              <a role="menuitem" href="/telegram/admin.html#admin-stats">${UyDosh.iconChrome("chart")}<span data-i18n="mini.Stats"></span></a>
               <a role="menuitem" href="/telegram/admin-users.html">${UyDosh.iconChrome("person")}<span data-i18n="nav.adminUserList"></span></a>
-              <a role="menuitem" href="/telegram/admin-locations.html">${UyDosh.iconChrome("mapPin")}<span data-i18n="nav.adminLocations"></span></a>`,
+              <a role="menuitem" href="/telegram/admin-locations.html" data-admin-only hidden>${UyDosh.iconChrome("mapPin")}<span data-i18n="nav.adminLocations"></span></a>`,
             )}
           </div>
           <div class="account-menu-divider" role="separator"></div>
@@ -1483,12 +1484,17 @@ function mountMiniAppTabbar() {
 /** Reveals staff-only operational shortcuts after the Mini App session resolves. */
 async function revealAdminHostelTools() {
   try {
-    if (!(await ensureTelegramMiniAppSession()) || !isAdmin()) return;
+    if (!(await ensureTelegramMiniAppSession())) return;
+    const staff = typeof isModerationStaff === "function" ? isModerationStaff() : isAdmin();
+    if (!staff) return;
     document.querySelectorAll("[data-admin-hostel-create]").forEach((el) => {
-      el.hidden = false;
+      el.hidden = !isAdmin();
     });
     document.querySelectorAll("[data-admin-drawer]").forEach((el) => {
       el.hidden = false;
+    });
+    document.querySelectorAll("[data-admin-only]").forEach((el) => {
+      el.hidden = !isAdmin();
     });
   } catch {
     /* The menu remains safely hidden for unauthenticated users. */

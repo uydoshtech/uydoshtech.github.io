@@ -818,12 +818,20 @@
     const status = root.querySelector("[data-admin-status]");
     let allowed = false;
     try {
-      allowed = Boolean(await UyDosh.ensureTelegramMiniAppSession()) && UyDosh.isAdmin();
+      const sessionReady = Boolean(await UyDosh.ensureTelegramMiniAppSession());
+      allowed = sessionReady && (
+        root.dataset.adminDirectory === "locations"
+          ? Boolean(UyDosh.isAdmin?.())
+          : Boolean(UyDosh.isModerationStaff?.() || UyDosh.isAdmin?.())
+      );
     } catch {
       allowed = false;
     }
     if (!allowed) {
-      showStatus(status, text("admin.denied"));
+      showStatus(
+        status,
+        text(root.dataset.adminDirectory === "locations" ? "admin.denied" : "admin.staffDenied"),
+      );
       return;
     }
     if (root.dataset.adminDirectory === "users") startUsers(root);

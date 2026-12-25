@@ -510,6 +510,12 @@ function isAdmin() {
   return getSessionUserRole() === "admin";
 }
 
+/** Managers and moderators can use staff screens, but not secret admin data. */
+function isModerationStaff() {
+  const role = getSessionUserRole();
+  return role === "admin" || role === "manager" || role === "moderator";
+}
+
 async function fetchJsonAuth(path, { method = "GET", body, params } = {}) {
   const token = getSessionToken();
   if (!token) {
@@ -2569,6 +2575,7 @@ Object.assign(window.UyDosh, {
   setSessionUserId,
   getSessionUserRole,
   isAdmin,
+  isModerationStaff,
   fetchAdminUsers,
   fetchAdminTelegramLocationUsers,
   fetchAdminTelegramLocationHistory,

@@ -33,7 +33,20 @@ for (const toggle of document.querySelectorAll("[data-admin-category-toggle]")) 
     toggle.setAttribute("aria-expanded", String(open));
   });
 }
-UyDosh.ensureTelegramMiniAppSession();
+if (location.hash === "#admin-stats") {
+  const card = document.getElementById("admin-stats");
+  const toggle = card?.querySelector("[data-admin-category-toggle]");
+  if (card && toggle) {
+    card.classList.add("is-open");
+    toggle.setAttribute("aria-expanded", "true");
+  }
+}
+UyDosh.ensureTelegramMiniAppSession().then(() => {
+  const admin = Boolean(UyDosh.isAdmin?.());
+  for (const el of document.querySelectorAll("[data-admin-only]")) {
+    el.hidden = !admin;
+  }
+});
 
 const clicks = document.getElementById("telegram-clicks");
 if (clicks) {
@@ -85,4 +98,42 @@ if (clicks) {
     if (clicks.classList.contains("is-open")) void showClicks(true);
   });
   load.addEventListener("click", () => showClicks(!before));
+}
+
+const stats = document.getElementById("admin-stats");
+if (stats) {
+  const status = stats.querySelector(".admin-stats-status");
+  const result = stats.querySelector(".admin-stats-result");
+  const buttons = [...stats.querySelectorAll("[data-stats-period]")];
+  const plainDigest = (html) => String(html || "")
+    .replace(/<br\s*\/?>/gi, "\n")
+    .replace(/<\/?b>/gi, "")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&amp;/g, "&");
+  async function requestStats(period) {
+    if (buttons.some((button) => button.disabled)) return;
+    for (const button of buttons) button.disabled = true;
+    result.hidden = true;
+    status.textContent = UyDosh.t("mini.StatsBuilding");
+    try {
+      if (!await UyDosh.ensureTelegramMiniAppSession()) throw new Error();
+      const payload = await fetchJsonAuth("/admin/analytics-digest", {
+        method: "POST",
+        body: { period },
+      });
+      result.textContent = plainDigest(payload.text);
+      result.hidden = !payload.text;
+      status.textContent = payload.sent
+        ? UyDosh.t("mini.StatsSent")
+        : UyDosh.t("mini.StatsBuiltNotSent");
+    } catch (error) {
+      status.textContent = error.status === 403 ? UyDosh.t("mini.AdminsOnly") : UyDosh.t("mini.StatsFailed");
+    } finally {
+      for (const button of buttons) button.disabled = false;
+    }
+  }
+  for (const button of buttons) {
+    button.addEventListener("click", () => requestStats(button.getAttribute("data-stats-period")));
+  }
 }

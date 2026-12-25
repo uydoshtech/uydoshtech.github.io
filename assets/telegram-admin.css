@@ -113,6 +113,11 @@
   text-decoration: none;
   font-weight: 500;
 }
+.admin-category[hidden],
+.admin-row[hidden],
+[data-admin-only][hidden] {
+  display: none !important;
+}
 .admin-row + .admin-row {
   border-top: 1px solid var(--stroke);
 }
@@ -616,4 +621,41 @@ body.admin-history-open .admin-page h1 {
   border-top: 1px solid var(--stroke);
   font-weight: 600;
   cursor: pointer;
+}
+.admin-stats-hint,
+.admin-stats-status,
+.admin-stats-result {
+  margin: 0;
+  padding: 12px 16px;
+  font-size: 14px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.admin-stats-hint {
+  opacity: 0.8;
+}
+.admin-stats-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  padding: 0 16px 12px;
+}
+.admin-stats-actions button {
+  min-height: 44px;
+  border: 1px solid var(--stroke);
+  border-radius: 12px;
+  background: rgba(130, 177, 255, 0.14);
+  color: var(--fg);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.admin-stats-actions button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.admin-stats-result {
+  white-space: pre-wrap;
+  border-top: 1px solid var(--stroke);
+  font: inherit;
 }
