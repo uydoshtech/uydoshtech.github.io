@@ -179,7 +179,7 @@ I18N.en = {
     'card.perPerson': 'per person',
     'card.type.roommateNeededMale': 'Roommate needed',
     'card.type.roommateNeededFemale': 'Female roommate needed',
-    'card.type.groupOccupancy': 'Group {n}/{m}',
+    'card.type.groupOccupancy': 'Forming a group {n}/{m}',
     'card.genderBadge.male': 'Guy',
     'card.genderBadge.female': 'Girl',
     'card.photoGender.male': 'Guy',

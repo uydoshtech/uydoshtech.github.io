@@ -179,7 +179,7 @@ I18N.ru = {
     'card.perPerson': 'с человека',
     'card.type.roommateNeededMale': 'Ищем соседа',
     'card.type.roommateNeededFemale': 'Ищем соседку',
-    'card.type.groupOccupancy': 'Группа {n}/{m}',
+    'card.type.groupOccupancy': 'Собираем Группу {n}/{m}',
     'card.genderBadge.male': 'Парни',
     'card.genderBadge.female': 'Девушку',
     'card.photoGender.male': 'Соседа',

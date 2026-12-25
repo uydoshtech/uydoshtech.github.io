@@ -180,7 +180,7 @@ I18N.uz = {
     'card.perPerson': 'bir kişiga',
     'card.type.roommateNeededMale': 'Hamkor kerak',
     'card.type.roommateNeededFemale': 'Ayol hamkor kerak',
-    'card.type.groupOccupancy': 'Guruh {n}/{m}',
+    'card.type.groupOccupancy': 'Guruh yig‘amiz {n}/{m}',
     'card.genderBadge.male': 'Yigit',
     'card.genderBadge.female': 'Qiz',
     'card.photoGender.male': 'Yigit',
