@@ -306,7 +306,7 @@ function mountBirthYearWheel(options, labelId, initialYear, isBusy = () => false
 }
 
 function missingWelcomeFields(profile) {
-  const fields = ["gender", "birth_year", "is_student", "employed", "tashkent_status"]
+  const fields = ["acquisition_source", "gender", "birth_year", "is_student", "employed", "tashkent_status"]
     .filter(key => profile[key] == null && !(key === "is_student" && profile.university_id != null));
   if (needsOriginRegion(profile)) fields.push("region_id");
   return fields;
@@ -346,6 +346,7 @@ async function showProfileOnboarding(userId, initial, replay = false) {
   dialog.setAttribute("aria-labelledby", "welcome-title");
   const tr = key => escapeHtml(t(key));
   const titles = {
+    acquisition_source: "welcome.source",
     gender: "welcome.gender", birth_year: "profile.looking.birthYear",
     is_student: "profile.studentQuestion", employed: "welcome.employed",
     tashkent_status: "profile.tashkent.question", region_id: "welcome.region",
@@ -423,6 +424,10 @@ async function showProfileOnboarding(userId, initial, replay = false) {
     if (key === "birth_year") {
       const readYear = mountBirthYearWheel(options, "welcome-title", initial.birth_year ?? null, () => saving);
       button(t("welcome.next"), () => advance(readYear()), "chevronRight");
+    } else if (key === "acquisition_source") {
+      for (const source of ["threads", "instagram", "other"]) {
+        button(t("welcome.source." + source), () => advance(source));
+      }
     } else if (key === "gender") {
       for (const [value, label, symbol] of [
         [1, "profile.genderMale", '<circle cx="9" cy="15" r="6"/><path d="M13.3 10.7 21 3m-7 0h7v7"/>'],

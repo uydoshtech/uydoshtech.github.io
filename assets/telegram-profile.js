@@ -38,6 +38,8 @@ const tabBasicEl = document.getElementById('tab-basic');
 const tabLifestyleEl = document.getElementById('tab-lifestyle');
 
 const genderSelect = document.getElementById('profile-gender');
+const sourceSelect = document.getElementById('profile-source');
+const ACQUISITION_SOURCES = ['threads', 'instagram', 'other'];
 const settingsMode = new URLSearchParams(location.search).get('settings') === '1' && !viewUserIdFromUrl();
 const profileLangSelectEl = document.getElementById('profile-lang-select');
 const profileLangFlagEl = document.getElementById('profile-lang-flag');
@@ -722,6 +724,12 @@ function render() {
   genderSelect.options[0].disabled = state.gender != null;
   genderSelect.value = state.gender || '';
   document.getElementById('profile-gender-value').textContent = genderSelect.selectedOptions[0].text;
+  if (sourceSelect) {
+    sourceSelect.replaceChildren(...['', ...ACQUISITION_SOURCES].map(value =>
+      new Option(value ? UyDosh.t('welcome.source.' + value) : UyDosh.t('profile.lifestyle.notSpecified'), value)));
+    sourceSelect.value = ACQUISITION_SOURCES.includes(state.acquisitionSource) ? state.acquisitionSource : '';
+    document.getElementById('profile-source-value').textContent = sourceSelect.selectedOptions[0].text;
+  }
   renderRegionList();
   studentSwitch.checked = state.isStudent === true;
   employmentSwitch.checked = state.lifestyle.employed === true;
@@ -897,6 +905,13 @@ function bindEvents() {
     showFormError('');
     render();
   };
+  if (sourceSelect) {
+    sourceSelect.onchange = () => {
+      state.acquisitionSource = ACQUISITION_SOURCES.includes(sourceSelect.value) ? sourceSelect.value : '';
+      showFormError('');
+      render();
+    };
+  }
   employmentSwitch.onchange = () => {
     state.lifestyle.employed = employmentSwitch.checked;
     showFormError('');
@@ -1154,6 +1169,7 @@ async function onSave() {
     // so an untouched field never overwrites a value set elsewhere (e.g.
     // the Flutter app) with a clear.
     ...(state.gender != null ? { gender: state.gender } : {}),
+    ...(state.acquisitionSource ? { acquisition_source: state.acquisitionSource } : {}),
     ...(state.selectedRegionId != null ? { region_id: state.selectedRegionId } : {}),
     about_me: state.aboutMe.trim(),
     name,
@@ -1228,6 +1244,8 @@ async function loadProfile() {
     state.isStudent = universityId != null ? true : (profile?.is_student ?? null);
     state.selectedUniversityId = universityId;
     state.gender = profile?.gender === 1 || profile?.gender === 2 ? profile.gender : null;
+    state.acquisitionSource = ACQUISITION_SOURCES.includes(profile?.acquisition_source)
+      ? profile.acquisition_source : '';
     state.selectedRegionId = profile?.region_id != null ? Number(profile.region_id) : null;
     state.aboutMe = profile?.about_me ?? '';
     state.displayName = String(profile?.name || '').trim();

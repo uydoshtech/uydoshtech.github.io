@@ -19,10 +19,10 @@ test('ask only for missing profile answers, preserving a negative employment ans
   for (const status of ['local','relocated','planning',null]) {
     assert.equal(needsRegion({tashkent_status:status}), false);
   }
-  assert.deepEqual(missing({}), ['gender','birth_year','is_student','employed','tashkent_status']);
-  assert.deepEqual(missing({gender:2,birth_year:2001,employed:false}), ['is_student','tashkent_status']);
-  assert.deepEqual(missing({gender:1,birth_year:1999,employed:false,university_id:24}), ['tashkent_status']);
-  assert.deepEqual(missing({gender:1,birth_year:1999,employed:false,university_id:24,tashkent_status:'planning'}), []);
+  assert.deepEqual(missing({}), ['acquisition_source','gender','birth_year','is_student','employed','tashkent_status']);
+  assert.deepEqual(missing({acquisition_source:'threads',gender:2,birth_year:2001,employed:false}), ['is_student','tashkent_status']);
+  assert.deepEqual(missing({acquisition_source:'instagram',gender:1,birth_year:1999,employed:false,university_id:24}), ['tashkent_status']);
+  assert.deepEqual(missing({acquisition_source:'other',gender:1,birth_year:1999,employed:false,university_id:24,tashkent_status:'planning'}), []);
 });
 
 test('only a new profile opens the wizard, after the session is established', async () => {
