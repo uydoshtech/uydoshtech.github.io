@@ -25,6 +25,13 @@ test('ask only for missing profile answers, preserving a negative employment ans
   assert.deepEqual(missing({acquisition_source:'other',gender:1,birth_year:1999,employed:false,university_id:24,tashkent_status:'planning'}), []);
 });
 
+test('source choices show Threads, Instagram, and Other icons', () => {
+  assert.match(mini, /welcome-source-choice welcome-source-/);
+  assert.match(mini, /threads: '<svg viewBox="0 0 24 24"/);
+  assert.match(mini, /instagram: '<svg viewBox="0 0 24 24"/);
+  assert.match(mini, /other: UyDosh\.iconChrome\("globe"\)/);
+});
+
 test('only a new profile opens the wizard, after the session is established', async () => {
   let user, token;
   const opened = [];

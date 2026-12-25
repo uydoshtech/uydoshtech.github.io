@@ -780,6 +780,19 @@ dialog.profile-welcome {
   flex: none;
   color: var(--brand2);
 }
+.profile-welcome .welcome-source-choice {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+.profile-welcome .welcome-source-choice svg {
+  width: 22px;
+  height: 22px;
+  flex: none;
+}
+.profile-welcome .welcome-source-threads svg { color: var(--fg); }
+.profile-welcome .welcome-source-other svg { color: var(--brand2); }
 .profile-welcome .welcome-male { --choice-color: #80bdff; }
 .profile-welcome .welcome-female { --choice-color: #ffa4cd; }
 .profile-welcome :is(.welcome-male, .welcome-female) {
