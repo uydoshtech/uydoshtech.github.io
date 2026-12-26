@@ -764,6 +764,7 @@ I18N.en = {
     'account.follows.unfollowConfirm': 'Unfollow {name}?',
     'account.follows.message': 'Message',
     'account.follows.messageAria': 'Send a personal message',
+    'account.follows.botBlocked': 'Unsubscribed from the bot',
     'account.follows.messageError': 'Could not open the chat. Try again.',
     'account.tabs.friends': 'People',
     'account.friendsTitle': 'People on the map',

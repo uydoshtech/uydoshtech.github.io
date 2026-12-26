@@ -906,8 +906,21 @@ function applyFollowProfile(user, profile) {
   user.zodiacSign = String(profile?.zodiac_sign || '').trim() || null;
   user.region = profile?.region && typeof profile.region === 'object' ? profile.region : null;
   user.university = profile?.university && typeof profile.university === 'object' ? profile.university : null;
+  if (profile && Object.prototype.hasOwnProperty.call(profile, 'botBlocked')) {
+    user.botBlocked = profile.botBlocked === true;
+  }
   user._profileHydrated = true;
   return user;
+}
+
+function followBotBlocked(user) {
+  return user?.botBlocked === true || user?.telegram_bot_blocked_at != null;
+}
+
+function followBotBlockedBadgeHtml(user, lang) {
+  if (!followBotBlocked(user)) return '';
+  const label = UyDosh.t('account.follows.botBlocked', lang);
+  return `<span class="follow-bot-blocked" title="${UyDosh.escapeHtml(label)}" aria-label="${UyDosh.escapeHtml(label)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 9.5a5.5 5.5 0 0 1 9.4-3.9"></path><path d="M18 10.2V11c0 2.2.7 3.4 1.5 4.5H8.2"></path><path d="M10 18.5a2 2 0 0 0 4 0"></path><path d="M4 4l16 16"></path></svg></span>`;
 }
 
 async function hydrateFollowProfiles(users) {
@@ -1114,6 +1127,7 @@ function followRowHtml(user, lang) {
   const messageBusy = state.followMessageId === id;
   return `
     <article class="follow-row">
+      ${followBotBlockedBadgeHtml(user, lang)}
       <a class="follow-row-link" href="${href}">
         ${followAvatarHtml(user)}
         <span class="follow-person">

@@ -765,6 +765,7 @@ I18N.uz = {
     'account.follows.unfollowConfirm': '{name}dan obunani bekor qilasizmi?',
     'account.follows.message': 'Yoziş',
     'account.follows.messageAria': 'Şaxsiy xabar yoziş',
+    'account.follows.botBlocked': 'Botdan çiqib ketgan',
     'account.follows.messageError': 'Çatni oçib bölmadi. Qayta urinib köring.',
     'account.tabs.friends': 'Odamlar',
     'account.friendsTitle': 'Odamlar xaritada',

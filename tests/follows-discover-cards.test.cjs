@@ -18,6 +18,16 @@ test('find people list uses infinite scroll and shows filled profile facts', () 
   assert.doesNotMatch(account, /account\.follows\.more/);
   assert.match(css, /\.follow-facts/);
   assert.match(css, /\.follows-sentinel/);
-  assert.match(html, /telegram-account\.js\?v=20261226-find-cards/);
-  assert.match(html, /telegram-account\.css\?v=20261226-find-cards/);
+  assert.match(html, /telegram-account\.js\?v=20261226-bot-blocked/);
+  assert.match(html, /telegram-account\.css\?v=20261226-bot-blocked/);
+});
+
+test('follow cards mark people who unsubscribed from the bot', () => {
+  const account = fs.readFileSync('assets/telegram-account.js', 'utf8');
+  const css = fs.readFileSync('assets/telegram-account.css', 'utf8');
+  const ru = fs.readFileSync('assets/i18n/ru.js', 'utf8');
+  assert.match(account, /function followBotBlockedBadgeHtml/);
+  assert.match(account, /account\.follows\.botBlocked/);
+  assert.match(css, /\.follow-bot-blocked/);
+  assert.match(ru, /'account\.follows\.botBlocked': 'Отписался от бота'/);
 });

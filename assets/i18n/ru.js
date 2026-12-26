@@ -766,6 +766,7 @@ I18N.ru = {
     'account.follows.unfollowConfirm': 'Отписаться от {name}?',
     'account.follows.message': 'Написать',
     'account.follows.messageAria': 'Написать личное сообщение',
+    'account.follows.botBlocked': 'Отписался от бота',
     'account.follows.messageError': 'Не удалось открыть чат. Попробуйте ещё раз.',
     'account.tabs.friends': 'Люди',
     'account.friendsTitle': 'Люди на карте',
