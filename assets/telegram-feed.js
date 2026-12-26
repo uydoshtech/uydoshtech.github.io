@@ -401,10 +401,31 @@ function coerceListingTypeFilter(listingTypeId, housingStatus) {
   if (listingTypeId === LISTING_TYPE_GROUP_FORMING) {
     return { listingTypeId: LISTING_TYPE_HOUSING_GROUPS, housingStatus: 'without_apartment' };
   }
+  const nextTypeId = listingTypeId || LISTING_TYPE_ALL;
   return {
-    listingTypeId: listingTypeId || LISTING_TYPE_ALL,
-    housingStatus: housingStatus || null,
+    listingTypeId: nextTypeId,
+    housingStatus: nextTypeId === LISTING_TYPE_HOUSING_GROUPS
+      ? normalizeHousingStatus(housingStatus)
+      : null,
   };
+}
+
+function normalizeHousingStatus(housingStatus) {
+  return housingStatus === 'with_apartment' || housingStatus === 'without_apartment'
+    ? housingStatus
+    : null;
+}
+
+function nextHousingStatus(housingStatus) {
+  if (housingStatus === 'with_apartment') return 'without_apartment';
+  if (housingStatus === 'without_apartment') return null;
+  return 'with_apartment';
+}
+
+function housingStatusLabelKey(housingStatus) {
+  if (housingStatus === 'without_apartment') return 'filter.housing.withoutApartment';
+  if (housingStatus === 'with_apartment') return 'filter.housing.withApartment';
+  return 'filter.housing.all';
 }
 
 let discoverySearch = UyDoshDiscovery.readSearch(location.search);
@@ -480,6 +501,7 @@ function hasActiveFilters() {
   const f = state.filters;
   return (
     f.listingTypeId !== LISTING_TYPE_ALL ||
+    (f.listingTypeId === LISTING_TYPE_HOUSING_GROUPS && normalizeHousingStatus(f.housingStatus) != null) ||
     (genderFilterApplies() && f.gender !== GENDER_ANY) ||
     (roomsFilterApplies() && (roomsQueryParam() != null || minRoomsQueryParam() != null)) ||
     f.withPhoto !== DEFAULT_WITH_PHOTO ||
@@ -587,7 +609,7 @@ function listingTypeIdsQueryParam() {
 
 function housingStatusQueryParam() {
   if (state.filters.listingTypeId !== LISTING_TYPE_HOUSING_GROUPS) return undefined;
-  return activeHousingStatus();
+  return activeHousingStatus() || undefined;
 }
 
 function isHostelsOnlyFilter() {
@@ -867,21 +889,14 @@ function listingTypeCycleChipHtml(typeOptions, lang, { compact = false } = {}) {
 }
 
 function activeHousingStatus() {
-  return state.filters.housingStatus === 'without_apartment'
-    ? 'without_apartment'
-    : 'with_apartment';
+  return normalizeHousingStatus(state.filters.housingStatus);
 }
 
 function housingStatusChipHtml(lang) {
   if (state.filters.listingTypeId !== LISTING_TYPE_HOUSING_GROUPS) return '';
   const status = activeHousingStatus();
-  const label = UyDosh.t(
-    status === 'without_apartment'
-      ? 'filter.housing.withoutApartment'
-      : 'filter.housing.withApartment',
-    lang,
-  );
-  return `<button type="button" class="chip chip-housing-status" data-haptic="selection" data-housing-status-cycle data-housing-status="${status}" aria-pressed="true" aria-label="${UyDosh.escapeHtml(label)}">${UyDosh.escapeHtml(label)}</button>`;
+  const label = UyDosh.t(housingStatusLabelKey(status), lang);
+  return `<button type="button" class="chip chip-housing-status" data-haptic="selection" data-housing-status-cycle data-housing-status="${status || 'all'}" aria-pressed="true" aria-label="${UyDosh.escapeHtml(label)}">${UyDosh.escapeHtml(label)}</button>`;
 }
 
 function parseMaxPriceInput(raw) {
@@ -921,15 +936,10 @@ function browserTypeChipsHtml(typeOptions, lang) {
 
 function browserHousingStatusHtml(lang) {
   if (state.filters.listingTypeId !== LISTING_TYPE_HOUSING_GROUPS) return '';
-  return ['with_apartment', 'without_apartment'].map((status) => {
-    const label = UyDosh.t(
-      status === 'without_apartment'
-        ? 'filter.housing.withoutApartment'
-        : 'filter.housing.withApartment',
-      lang,
-    );
+  return [null, 'with_apartment', 'without_apartment'].map((status) => {
+    const label = UyDosh.t(housingStatusLabelKey(status), lang);
     const pressed = activeHousingStatus() === status;
-    return `<button type="button" class="chip chip-housing-status" data-haptic="selection" data-housing-status="${status}" aria-pressed="${pressed ? 'true' : 'false'}" aria-label="${UyDosh.escapeHtml(label)}">${UyDosh.escapeHtml(label)}</button>`;
+    return `<button type="button" class="chip chip-housing-status" data-haptic="selection" data-housing-status="${status || 'all'}" aria-pressed="${pressed ? 'true' : 'false'}" aria-label="${UyDosh.escapeHtml(label)}">${UyDosh.escapeHtml(label)}</button>`;
   }).join('');
 }
 
@@ -1370,9 +1380,7 @@ function renderFilters() {
       const toggledOff = next !== LISTING_TYPE_ALL && state.filters.listingTypeId === next;
       state.filters.listingTypeId = next === LISTING_TYPE_ALL || toggledOff ? LISTING_TYPE_ALL : next;
       if (state.filters.listingTypeId === LISTING_TYPE_HOUSING_GROUPS) {
-        if (state.filters.housingStatus !== 'without_apartment') {
-          state.filters.housingStatus = 'with_apartment';
-        }
+        state.filters.housingStatus = normalizeHousingStatus(state.filters.housingStatus);
       } else {
         state.filters.housingStatus = null;
       }
@@ -1386,8 +1394,8 @@ function renderFilters() {
   filtersEl.querySelectorAll('[data-housing-status]:not([data-housing-status-cycle])').forEach((btn) => {
     btn.addEventListener('click', () => {
       const next = btn.getAttribute('data-housing-status');
-      if (next !== 'with_apartment' && next !== 'without_apartment') return;
-      state.filters.housingStatus = next;
+      if (next !== 'all' && next !== 'with_apartment' && next !== 'without_apartment') return;
+      state.filters.housingStatus = next === 'all' ? null : next;
       persistFilters();
       logSearchEvent();
       resetAndLoad();
@@ -1397,9 +1405,7 @@ function renderFilters() {
 
   filtersEl.querySelectorAll('[data-housing-status-cycle]').forEach((btn) => {
     btn.addEventListener('click', () => {
-      state.filters.housingStatus = activeHousingStatus() === 'with_apartment'
-        ? 'without_apartment'
-        : 'with_apartment';
+      state.filters.housingStatus = nextHousingStatus(activeHousingStatus());
       persistFilters();
       logSearchEvent();
       resetAndLoad();
@@ -1419,9 +1425,7 @@ function renderFilters() {
           ? LISTING_TYPE_ALL
           : order[index + 1];
       if (state.filters.listingTypeId === LISTING_TYPE_HOUSING_GROUPS) {
-        if (state.filters.housingStatus !== 'without_apartment') {
-          state.filters.housingStatus = 'with_apartment';
-        }
+        state.filters.housingStatus = normalizeHousingStatus(state.filters.housingStatus);
       } else {
         state.filters.housingStatus = null;
       }

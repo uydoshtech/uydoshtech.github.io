@@ -881,6 +881,92 @@ function mergeFollowUsers(current, incoming) {
   return next;
 }
 
+const FOLLOW_PROFILE_LANGS = [
+  { id: 'uz', flag: '🇺🇿', native: "Özbekça" },
+  { id: 'ru', flag: '🇷🇺', native: 'Русский' },
+  { id: 'en', flag: '🇺🇸', native: 'English' },
+];
+const FOLLOW_ZODIAC_SIGNS = [
+  'aries', 'taurus', 'gemini', 'cancer', 'leo', 'virgo',
+  'libra', 'scorpio', 'sagittarius', 'capricorn', 'aquarius', 'pisces',
+];
+
+function followUserHasProfilePayload(user) {
+  return Boolean(user) && Object.prototype.hasOwnProperty.call(user, 'gender');
+}
+
+function applyFollowProfile(user, profile) {
+  if (!user) return user;
+  user.gender = profile?.gender === 1 || profile?.gender === 2 ? profile.gender : null;
+  user.birthYear = Number(profile?.birth_year) || null;
+  user.employed = profile?.employed === true ? true : profile?.employed === false ? false : null;
+  user.profession = String(profile?.profession || '').trim() || null;
+  user.preferredLanguage = String(profile?.preferred_language || '').trim() || null;
+  user.aboutMe = String(profile?.about_me || '').trim() || null;
+  user.zodiacSign = String(profile?.zodiac_sign || '').trim() || null;
+  user.region = profile?.region && typeof profile.region === 'object' ? profile.region : null;
+  user.university = profile?.university && typeof profile.university === 'object' ? profile.university : null;
+  user._profileHydrated = true;
+  return user;
+}
+
+async function hydrateFollowProfiles(users) {
+  const missing = (users || []).filter((user) => (
+    user && !followUserHasProfilePayload(user) && user._profileHydrated !== true
+  ));
+  if (!missing.length) return false;
+  await Promise.all(missing.map(async (user) => {
+    try {
+      applyFollowProfile(user, await UyDosh.fetchProfile(user.userId));
+    } catch (err) {
+      console.error('Failed to load follow profile', user.userId, err);
+      user._profileHydrated = true;
+    }
+  }));
+  return true;
+}
+
+function followPlaceName(place, lang) {
+  if (!place || typeof place !== 'object') return '';
+  return String(UyDosh.localized?.(place, lang) || place.name || place.name_ru || place.name_uz || place.name_en || '').trim();
+}
+
+function followFactChip(text) {
+  const value = String(text || '').trim();
+  return value ? `<span class="follow-fact">${UyDosh.escapeHtml(value)}</span>` : '';
+}
+
+function followFactsHtml(user, lang) {
+  const chips = [];
+  if (user?.employed === true) chips.push(UyDosh.t('profile.lifestyle.employed', lang));
+  else if (user?.employed === false) {
+    chips.push(`${UyDosh.t('profile.lifestyle.employed', lang)}: ${UyDosh.t('profile.lifestyle.employedNo', lang)}`);
+  }
+  const profession = String(user?.profession || '').trim();
+  if (user?.employed === true && profession) {
+    chips.push(UyDosh.t(`profile.profession.${profession}`, lang) || profession);
+  }
+  if (user?.gender === 1) chips.push(UyDosh.t('profile.genderMale', lang));
+  else if (user?.gender === 2) chips.push(UyDosh.t('profile.genderFemale', lang));
+  if (Number(user?.birthYear) > 0) chips.push(String(user.birthYear));
+  const regionName = followPlaceName(user?.region, lang);
+  if (regionName) chips.push(regionName);
+  const universityName = followPlaceName(user?.university, lang);
+  if (universityName) chips.push(universityName);
+  const preferredLanguage = String(user?.preferredLanguage || '').trim().toLowerCase();
+  const langMeta = FOLLOW_PROFILE_LANGS.find((item) => item.id === preferredLanguage);
+  if (langMeta) chips.push(`${langMeta.flag} ${langMeta.native}`);
+  const zodiac = String(user?.zodiacSign || '').trim();
+  if (FOLLOW_ZODIAC_SIGNS.includes(zodiac)) chips.push(UyDosh.t(`profile.zodiac.${zodiac}`, lang));
+  const about = String(user?.aboutMe || '').trim();
+  const chipHtml = chips.map(followFactChip).join('');
+  const aboutHtml = about
+    ? `<p class="follow-about">${UyDosh.escapeHtml(about)}</p>`
+    : '';
+  if (!chipHtml && !aboutHtml) return '';
+  return `<div class="follow-facts">${chipHtml}${aboutHtml}</div>`;
+}
+
 async function loadFollows({ segment = null, page = 1 } = {}) {
   if (state.followsLoading) return;
   state.followsLoading = true;
@@ -918,6 +1004,10 @@ async function loadFollows({ segment = null, page = 1 } = {}) {
       state.followersPage = parsed.page;
       state.followersPages = parsed.totalPages;
     }
+    await Promise.all([
+      hydrateFollowProfiles(state.following),
+      hydrateFollowProfiles(state.followers),
+    ]);
     state.followsLoaded = true;
   } catch (err) {
     console.error('Failed to load follows', err);
@@ -932,6 +1022,8 @@ let discoverRequest = 0;
 let discoverTimer = 0;
 
 async function loadDiscover({ page = 1, query = state.discoverQuery } = {}) {
+  if (page > 1 && state.discoverLoading) return;
+  if (page > 1 && page <= state.discoverPage) return;
   const request = ++discoverRequest;
   state.discoverLoading = true;
   if (state.activeTab === TAB_FOLLOWS && state.followsSegment === 'discover') renderFollows();
@@ -956,6 +1048,8 @@ async function loadDiscover({ page = 1, query = state.discoverQuery } = {}) {
     state.discoverPages = parsed.totalPages;
     state.discoverLoaded = true;
     state.discoverQueryLoaded = String(query || '').trim();
+    await hydrateFollowProfiles(state.discover);
+    if (request !== discoverRequest) return;
   } catch (err) {
     console.error('Failed to find people to follow', err);
     if (request !== discoverRequest) return;
@@ -1027,6 +1121,7 @@ function followRowHtml(user, lang) {
           ${handle ? `<span class="follow-handle">@${UyDosh.escapeHtml(handle)}</span>` : ''}
         </span>
       </a>
+      ${followFactsHtml(user, lang)}
       <div class="follow-actions">
         <button type="button" class="follow-btn${following ? ' is-on' : ''}${busy ? ' is-busy' : ''}" data-follow-toggle="${id}" ${busy ? 'disabled aria-busy="true"' : ''}>
           <span class="follow-btn-label">${UyDosh.escapeHtml(UyDosh.t(following ? 'profile.following' : 'profile.follow', lang))}</span>
@@ -1039,6 +1134,45 @@ function followRowHtml(user, lang) {
         </button>
       </div>
     </article>`;
+}
+
+let followsScrollObserver = null;
+
+function loadNextFollowsPage(segment) {
+  if (segment === 'discover') {
+    if (state.discoverLoading || !(state.discoverPage < state.discoverPages)) return;
+    loadDiscover({ page: state.discoverPage + 1, query: state.discoverQuery });
+    return;
+  }
+  if (state.followsLoading) return;
+  const page = segment === 'followers' ? state.followersPage : state.followingPage;
+  const pages = segment === 'followers' ? state.followersPages : state.followingPages;
+  if (!(page < pages)) return;
+  loadFollows({ segment, page: page + 1 });
+}
+
+function bindFollowsInfiniteScroll(segment, page, pages) {
+  followsScrollObserver?.disconnect();
+  followsScrollObserver = null;
+  if (!(page < pages)) return;
+  const sentinel = listEl.querySelector('[data-follows-sentinel]');
+  if (!sentinel) return;
+  if (!('IntersectionObserver' in window)) {
+    const onScroll = () => {
+      const rect = sentinel.getBoundingClientRect();
+      if (rect.top < window.innerHeight + 240) loadNextFollowsPage(segment);
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    onScroll();
+    return;
+  }
+  followsScrollObserver = new IntersectionObserver(
+    (entries) => {
+      if (entries.some((entry) => entry.isIntersecting)) loadNextFollowsPage(segment);
+    },
+    { root: null, rootMargin: '240px 0px', threshold: 0 },
+  );
+  followsScrollObserver.observe(sentinel);
 }
 
 function renderFollows() {
@@ -1104,14 +1238,17 @@ function renderFollows() {
   const waiting = segment === 'discover' && !state.discoverLoaded && state.discoverLoading;
   const rows = waiting ? '<div class="gp-loading" aria-busy="true"><span class="loading-spinner" aria-hidden="true"></span></div>' : people.map((user) => followRowHtml(user, lang)).join('');
   const empty = people.length || waiting ? '' : `<p class="follows-empty">${UyDosh.escapeHtml(UyDosh.t(emptyKey, lang))}</p>`;
-  const more = !waiting && page < pages
-    ? `<button type="button" class="follows-more" data-follows-more="${segment}" ${(state.followsLoading || state.discoverLoading) ? 'disabled' : ''}>${UyDosh.escapeHtml(UyDosh.t('account.follows.more', lang))}</button>`
+  const hasMore = !waiting && page < pages;
+  const loadingMore = hasMore && (state.followsLoading || state.discoverLoading);
+  const more = hasMore
+    ? `${loadingMore ? '<div class="follows-loading-more" aria-busy="true"><span class="loading-spinner" aria-hidden="true"></span></div>' : ''}<div class="follows-sentinel" data-follows-sentinel aria-hidden="true"></div>`
     : '';
   const note = state.followNote
     ? `<p class="follows-note" role="status">${UyDosh.escapeHtml(state.followNote)}</p>`
     : '';
   const keepSearchFocus = document.activeElement?.matches?.('[data-follows-search]') === true;
   showList(`${switchHtml}${searchHtml}${note}${rows || empty}${more}`);
+  bindFollowsInfiniteScroll(segment, page, pages);
   const search = listEl.querySelector('[data-follows-search]');
   if (search && keepSearchFocus) {
     search.focus();
@@ -1140,10 +1277,6 @@ function renderFollows() {
       }
     });
   }
-  listEl.querySelector('[data-follows-more]')?.addEventListener('click', () => {
-    if (segment === 'discover') loadDiscover({ page: page + 1, query: state.discoverQuery });
-    else loadFollows({ segment, page: page + 1 });
-  });
   for (const button of listEl.querySelectorAll('[data-follow-message]')) {
     button.addEventListener('click', async () => {
       const id = Number(button.getAttribute('data-follow-message'));
