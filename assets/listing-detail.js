@@ -164,6 +164,37 @@
         UyDosh.applyI18n(detailContactBarEl);
       }
 
+      function isYalaevApartmentRent(listing) {
+        const typeId = Number(listing?.listing_type_id ?? listing?.listing_type?.id);
+        const apartmentRent = typeId === Number(UyDosh.LISTING_TYPE_APARTMENT_RENT || 5)
+          || listing?.listing_type?.code === 'apartment_rent';
+        const handle = String(
+          UyDosh.listingContactTelegram(listing) || listing?.user?.telegram_username || '',
+        ).replace(/^@+/, '').toLowerCase();
+        return apartmentRent && handle === 'laev_al';
+      }
+
+      function updateDetailConciergeButton(listing) {
+        const existing = document.getElementById('detail-concierge-btn');
+        if (!UyDosh.isMiniApp() || !isYalaevApartmentRent(listing)) {
+          existing?.remove();
+          return;
+        }
+        const back = `${location.pathname}${location.search}`;
+        const href = `/telegram/concierge.html?back=${encodeURIComponent(back)}`;
+        const button = existing || document.createElement('a');
+        button.id = 'detail-concierge-btn';
+        button.className = 'detail-concierge-btn';
+        button.href = href;
+        button.innerHTML = `
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+            <path d="M10.5 4h3M12 4v3M3 16a9 9 0 0 1 18 0M1.5 16.5h21M2 20h20"/>
+          </svg>
+          <span data-i18n="concierge.banner">${UyDosh.escapeHtml(UyDosh.t('concierge.banner'))}</span>`;
+        if (!existing) document.body.append(button);
+        UyDosh.applyI18n(button);
+      }
+
       function updateDetailAdminEditFab(listing, { isAdminViewer = false } = {}) {
         if (!detailAdminEditFabEl) return;
         const gallery = rootEl.querySelector('.gallery');
@@ -634,6 +665,7 @@
           isOwner,
           isMember: Boolean(listingGroupContext(l)?.is_member),
         });
+        updateDetailConciergeButton(l);
         updateDetailAdminEditFab(l, { isAdminViewer });
         if (isAdminViewer) bindAdminDeleteListing(l.id);
         if (isOwner) {
