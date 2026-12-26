@@ -2070,7 +2070,7 @@ html.has-group-housing-action .detail-admin-edit-fab {
 
 .detail-concierge-btn {
   position: fixed;
-  right: max(14px, env(safe-area-inset-right, 0px));
+  left: max(14px, env(safe-area-inset-left, 0px));
   bottom: calc(18px + max(env(safe-area-inset-bottom, 0px), var(--uydosh-tg-inset-bottom, 0px)));
   z-index: 41;
   height: 44px;
