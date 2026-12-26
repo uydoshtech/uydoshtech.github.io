@@ -2086,21 +2086,27 @@ html.has-group-housing-action .detail-admin-edit-fab {
   left: max(14px, env(safe-area-inset-left, 0px));
   bottom: calc(18px + max(env(safe-area-inset-bottom, 0px), var(--uydosh-tg-inset-bottom, 0px)));
   z-index: 41;
-  height: 44px;
+  max-width: calc(100vw - 28px);
+  min-height: 44px;
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 6px;
-  padding: 0 18px;
+  padding: 8px 14px;
   border-radius: 999px;
   background: linear-gradient(180deg, #20c967, #009646);
   color: #fff;
-  font-size: 16px;
+  font-size: 13px;
   font-weight: 700;
-  line-height: 1;
+  line-height: 1.15;
   white-space: nowrap;
   text-decoration: none;
   box-shadow: inset 0 1px 2px #ffffff66, 0 4px 12px #0004;
+}
+.detail-concierge-btn span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .detail-concierge-btn:active { filter: brightness(0.94); }
 html.has-detail-contact .detail-concierge-btn {
