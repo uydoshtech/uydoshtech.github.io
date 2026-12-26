@@ -92,6 +92,21 @@
     return text("admin.users.unspecified");
   }
 
+  function userBotBlocked(user) {
+    return user?.botBlocked === true || user?.telegram_bot_blocked_at != null;
+  }
+
+  function botBlockedBadge(user) {
+    if (!userBotBlocked(user)) return null;
+    const label = text("account.follows.botBlocked");
+    const badge = document.createElement("span");
+    badge.className = "admin-bot-blocked";
+    badge.title = label;
+    badge.setAttribute("aria-label", label);
+    badge.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 9.5a5.5 5.5 0 0 1 9.4-3.9"></path><path d="M18 10.2V11c0 2.2.7 3.4 1.5 4.5H8.2"></path><path d="M10 18.5a2 2 0 0 0 4 0"></path><path d="M4 4l16 16"></path></svg>';
+    return badge;
+  }
+
   function openTelegramChat(handle) {
     const clean = String(handle || "").trim().replace(/^@/, "");
     if (!clean) return;
@@ -194,6 +209,8 @@
       card.classList.add("is-tappable");
       card.addEventListener("click", () => openTelegramChat(handle));
     }
+    const blockedBadge = botBlockedBadge(user);
+    if (blockedBadge) card.appendChild(blockedBadge);
     const title = document.createElement("div");
     title.className = "admin-card-title";
     if (user.isOnline) {

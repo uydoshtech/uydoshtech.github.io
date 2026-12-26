@@ -43,19 +43,86 @@ function listingLooksGroupForming(listing) {
   return typeId === 3 || code === 'group_forming';
 }
 
+function isAccountTab(tab) {
+  return tab === TAB_FAVORITES || tab === TAB_FOLLOWS || tab === TAB_FRIENDS || tab === TAB_MINE || tab === TAB_GROUPS;
+}
+
 function tabFromUrl() {
   try {
     const tab = new URLSearchParams(window.location.search).get('tab');
-    if (tab === TAB_FAVORITES || tab === TAB_FOLLOWS || tab === TAB_FRIENDS || tab === TAB_MINE || tab === TAB_GROUPS) {
-      return tab;
-    }
+    if (isAccountTab(tab)) return tab;
   } catch { /* keep the page default */ }
   return null;
 }
 
 /** Deep-links from the header menu land here with `?tab=favorites` or `?tab=groups`. */
 function initialTabFromUrl() {
-  return tabFromUrl() || TAB_FRIENDS;
+  return tabFromUrl();
+}
+
+function followsSegmentFromUrl() {
+  try {
+    const segment = new URLSearchParams(window.location.search).get('segment');
+    if (segment === 'followers' || segment === 'discover' || segment === 'following') {
+      return segment;
+    }
+  } catch { /* keep the default follows list */ }
+  return 'following';
+}
+
+function discoverQueryFromUrl() {
+  try {
+    return String(new URLSearchParams(window.location.search).get('q') || '');
+  } catch {
+    return '';
+  }
+}
+
+function accountPageUrl(tab = state.activeTab) {
+  const params = new URLSearchParams();
+  if (isAccountTab(tab)) params.set('tab', tab);
+  if (tab === TAB_FOLLOWS) {
+    if (state.followsSegment === 'followers' || state.followsSegment === 'discover') {
+      params.set('segment', state.followsSegment);
+    }
+    const query = String(state.discoverQuery || '').trim();
+    if (state.followsSegment === 'discover' && query) params.set('q', query);
+  }
+  const query = params.toString();
+  return query ? `${UyDosh.MINI_APP_ACCOUNT_PATH}?${query}` : UyDosh.MINI_APP_ACCOUNT_PATH;
+}
+
+function followsBackTo() {
+  return accountPageUrl(TAB_FOLLOWS);
+}
+
+function syncAccountUrl() {
+  if (!isAccountTab(state.activeTab)) return;
+  try {
+    const url = new URL(window.location.href);
+    url.searchParams.set('tab', state.activeTab);
+    if (state.activeTab === TAB_FOLLOWS) {
+      if (state.followsSegment === 'followers' || state.followsSegment === 'discover') {
+        url.searchParams.set('segment', state.followsSegment);
+      } else {
+        url.searchParams.delete('segment');
+      }
+      const query = String(state.discoverQuery || '').trim();
+      if (state.followsSegment === 'discover' && query) url.searchParams.set('q', query);
+      else url.searchParams.delete('q');
+    } else {
+      url.searchParams.delete('segment');
+      url.searchParams.delete('q');
+    }
+    history.replaceState(null, '', `${url.pathname}${url.search}${url.hash}`);
+  } catch { /* ignore URL sync failures */ }
+}
+
+function applyTabChrome(tab) {
+  for (const btn of tabButtons) {
+    btn.setAttribute('aria-selected', isAccountTab(tab) && btn.getAttribute('data-account-tab') === tab ? 'true' : 'false');
+  }
+  if (isAccountTab(tab)) updateHeaderSubtitle(tab);
 }
 
 function userHasGroups() {
@@ -66,16 +133,19 @@ function userHasGroups() {
 
 /** Open Groups when the viewer already has one. Otherwise open Favorites. */
 function applyDefaultAccountTab() {
-  if (tabFromUrl()) return;
-  state.activeTab = userHasGroups() ? TAB_GROUPS : TAB_FAVORITES;
-  for (const btn of tabButtons) {
-    btn.setAttribute('aria-selected', btn.getAttribute('data-account-tab') === state.activeTab ? 'true' : 'false');
+  if (state.accountTabLocked || tabFromUrl()) {
+    applyTabChrome(state.activeTab);
+    return;
   }
-  updateHeaderSubtitle(state.activeTab);
+  state.activeTab = userHasGroups() ? TAB_GROUPS : TAB_FAVORITES;
+  applyTabChrome(state.activeTab);
 }
+
+let accountReady = false;
 
 const state = {
   activeTab: initialTabFromUrl(),
+  accountTabLocked: false,
   authError: false,
   myListings: [],
   myListingsError: false,
@@ -92,14 +162,14 @@ const state = {
   // False until GET /listings/group-forming/membership-limit says the user is
   // under group_forming_max_active_memberships. Owners count as participants.
   canCreateGroup: false,
-  followsSegment: 'following',
+  followsSegment: followsSegmentFromUrl(),
   following: [],
   followers: [],
   discover: [],
   discoverTotal: 0,
   discoverPage: 0,
   discoverPages: 0,
-  discoverQuery: '',
+  discoverQuery: discoverQueryFromUrl(),
   discoverLoaded: false,
   followingTotal: 0,
   followersTotal: 0,
@@ -165,7 +235,7 @@ function listingRowMainHtml(listing, { hidePhoto = false, hideAmenities = false,
   const price = UyDosh.formatPrice(listing, lang);
   const editHref = `/telegram/create.html?id=${encodeURIComponent(listing.id)}`;
   const groupsTab = state.activeTab === TAB_GROUPS;
-  const backTo = groupsTab ? UyDosh.MINI_APP_GROUPS_PATH : UyDosh.MINI_APP_ACCOUNT_PATH;
+  const backTo = accountPageUrl(state.activeTab);
   const detailHref = UyDosh.escapeHtml(UyDosh.listingPageUrl(listing.id, {
     backTo,
     group: groupsTab && ownerActions ? 'requests' : undefined,
@@ -783,6 +853,7 @@ async function loadGroupCreateEligibility() {
 }
 
 function renderActiveTab() {
+  if (!accountReady || !isAccountTab(state.activeTab)) return;
   syncCreateGroupAction();
   if (state.activeTab !== TAB_FRIENDS) window.UyDoshFriends?.deactivate();
   if (state.activeTab === TAB_FAVORITES) renderFavorites();
@@ -810,14 +881,21 @@ function updateHeaderSubtitle(tab) {
 }
 
 function setActiveTab(tab) {
-  if (state.activeTab === tab) return;
+  if (!isAccountTab(tab)) return;
+  if (state.activeTab === tab && accountReady) return;
+  state.accountTabLocked = true;
   state.activeTab = tab;
-  for (const btn of tabButtons) {
-    btn.setAttribute('aria-selected', btn.getAttribute('data-account-tab') === tab ? 'true' : 'false');
-  }
-  updateHeaderSubtitle(tab);
+  applyTabChrome(tab);
   if (tab === TAB_FOLLOWS && !state.followsLoaded && !state.followsLoading) loadFollows();
-  renderActiveTab();
+  syncAccountUrl();
+  if (tab === TAB_FOLLOWS) ensureDiscoverLoaded();
+  if (accountReady) renderActiveTab();
+}
+
+function ensureDiscoverLoaded() {
+  if (state.activeTab !== TAB_FOLLOWS || state.followsSegment !== 'discover') return;
+  if (state.discoverLoaded || state.discoverLoading) return;
+  loadDiscover({ page: 1, query: state.discoverQuery });
 }
 
 for (const btn of tabButtons) {
@@ -826,10 +904,7 @@ for (const btn of tabButtons) {
   });
 }
 
-for (const btn of tabButtons) {
-  btn.setAttribute('aria-selected', btn.getAttribute('data-account-tab') === state.activeTab ? 'true' : 'false');
-}
-updateHeaderSubtitle(state.activeTab);
+applyTabChrome(state.activeTab);
 
 async function loadMyListings() {
   try {
@@ -1120,7 +1195,7 @@ function followRowHtml(user, lang) {
   const id = Number(user?.userId);
   const name = String(user?.name || '').trim() || UyDosh.t('complaints.anonymous', lang);
   const handle = String(user?.username || '').replace(/^@+/, '');
-  const backTo = `${UyDosh.MINI_APP_ACCOUNT_PATH}?tab=follows`;
+  const backTo = followsBackTo();
   const href = UyDosh.escapeHtml(UyDosh.profilePageUrl(id, { backTo }));
   const following = user?.isFollowing === true;
   const busy = state.followToggleId === id;
@@ -1271,6 +1346,7 @@ function renderFollows() {
   }
   search?.addEventListener('input', () => {
     state.discoverQuery = search.value;
+    syncAccountUrl();
     window.clearTimeout(discoverTimer);
     discoverTimer = window.setTimeout(() => {
       const term = state.discoverQuery.trim().replace(/^@+/, '');
@@ -1285,6 +1361,7 @@ function renderFollows() {
       if (state.followsSegment === next) return;
       state.followsSegment = next;
       state.followNote = '';
+      syncAccountUrl();
       renderFollows();
       if (next === 'discover' && state.discoverQueryLoaded !== state.discoverQuery.trim()) {
         loadDiscover({ page: 1, query: state.discoverQuery });
@@ -1303,7 +1380,7 @@ function renderFollows() {
         const conversationId = response?.data?.id;
         if (!conversationId) throw new Error('missing conversation');
         location.href = UyDosh.chatPageUrl(conversationId, {
-          backTo: `${UyDosh.MINI_APP_ACCOUNT_PATH}?tab=follows`,
+          backTo: followsBackTo(),
         });
       } catch (err) {
         console.error('Failed to open personal chat', err);
@@ -1434,10 +1511,10 @@ async function boot() {
   UyDosh.applyI18n();
   document.addEventListener('uydosh:langchange', () => {
     UyDosh.applyI18n();
-    renderActiveTab();
+    if (accountReady) renderActiveTab();
   });
   document.addEventListener('uydosh:currencychange', () => {
-    renderActiveTab();
+    if (accountReady) renderActiveTab();
   });
 
   // Deliberately no separate `getTelegramInitData()` pre-check here — see
@@ -1451,10 +1528,15 @@ async function boot() {
   // state in that case, independent of Favorites.)
 
   const startup = [loadMyListings(), loadFavorites(), loadGroupChats()];
-  if (state.activeTab === TAB_FOLLOWS) startup.push(loadFollows());
+  if (state.activeTab === TAB_FOLLOWS) {
+    startup.push(loadFollows());
+    if (state.followsSegment === 'discover') startup.push(loadDiscover({ page: 1, query: state.discoverQuery }));
+  }
   await Promise.all(startup);
   await Promise.all([loadMemberGroupListings(), loadGroupCreateEligibility(), hydrateOwnedGroupProgress()]);
   applyDefaultAccountTab();
+  accountReady = true;
+  syncAccountUrl();
   loadingEl.hidden = true;
   renderActiveTab();
   loadHousingOptionPreviews();

@@ -23,7 +23,7 @@
       ></header>
 
       <div class="view-tabs view-tabs-account" role="tablist" aria-label="Account" data-i18n-aria-label="mini.Account">
-        <button type="button" class="view-tab" role="tab" data-account-tab="friends" data-haptic="selection" aria-selected="true">
+        <button type="button" class="view-tab" role="tab" data-account-tab="friends" data-haptic="selection" aria-selected="false">
           <span class="view-tab-icon" aria-hidden="true" data-icon="friends"></span>
           <span data-i18n="account.tabs.friends">Люди</span>
         </button>
@@ -44,6 +44,18 @@
           <span data-i18n="account.tabs.follows">Подписки</span>
         </button>
       </div>
+      <script>
+        (function () {
+          try {
+            var tab = new URLSearchParams(location.search).get('tab');
+            if (!tab) return;
+            var buttons = document.querySelectorAll('[data-account-tab]');
+            for (var i = 0; i < buttons.length; i++) {
+              buttons[i].setAttribute('aria-selected', buttons[i].getAttribute('data-account-tab') === tab ? 'true' : 'false');
+            }
+          } catch (e) {}
+        })();
+      </script>
 
       <div id="create-group-action" class="content-gutter" hidden>
         <a class="btn-link" href="/telegram/create.html?type=group_forming" data-i18n="account.createGroup">Create group</a>
@@ -75,6 +87,6 @@
     <script src="../assets/uydosh-mini-app.js?v=20261225-source-icons" defer></script>
     <script src="../assets/uydosh-profile-match.js?v=20260928-1"></script>
     <script src="../assets/telegram-friends.js?v=20261224-unfollow-confirm" defer></script>
-    <script src="../assets/telegram-account.js?v=20261226-bot-blocked" defer></script>
+    <script src="../assets/telegram-account.js?v=20261226-account-tab" defer></script>
   </body>
 </html>

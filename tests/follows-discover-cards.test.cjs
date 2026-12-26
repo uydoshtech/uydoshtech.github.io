@@ -18,8 +18,18 @@ test('find people list uses infinite scroll and shows filled profile facts', () 
   assert.doesNotMatch(account, /account\.follows\.more/);
   assert.match(css, /\.follow-facts/);
   assert.match(css, /\.follows-sentinel/);
-  assert.match(html, /telegram-account\.js\?v=20261226-bot-blocked/);
+  assert.match(html, /telegram-account\.js\?v=20261226-account-tab/);
   assert.match(html, /telegram-account\.css\?v=20261226-bot-blocked/);
+});
+
+test('returning from a profile restores the follows tab that was open', () => {
+  const account = fs.readFileSync('assets/telegram-account.js', 'utf8');
+  assert.match(account, /function followsSegmentFromUrl/);
+  assert.match(account, /function followsBackTo/);
+  assert.match(account, /function syncAccountUrl/);
+  assert.match(account, /params\.set\('segment', state\.followsSegment\)/);
+  assert.match(account, /backTo: followsBackTo\(\)/);
+  assert.match(account, /segment=discover|followsSegmentFromUrl/);
 });
 
 test('follow cards mark people who unsubscribed from the bot', () => {
