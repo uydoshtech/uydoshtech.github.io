@@ -419,8 +419,8 @@
         const rooms = Number(l.rooms_number);
 
         // Price is the headline. The housing status stays the one chip.
-        // Gender, rooms and private room read as one quiet line, so the
-        // facts don't stack into a pile of equal pills.
+        // Rooms sit beside that chip as a beige count pill. Gender and
+        // private room stay on the quiet facts line.
         const featuredHtml = UyDosh.isFeatured(l)
           ? `<span class="badge featured">${UyDosh.escapeHtml(UyDosh.t('card.featured'))}</span>`
           : '';
@@ -430,6 +430,13 @@
           const typeIcon = UyDosh.listingTypeBadgeIcon(l, { pressed: false });
           typeBadgeHtml = `<span class="badge badge-type"${typeStyle}>${typeIcon}${UyDosh.escapeHtml(typeName)}</span>`;
         }
+        const roomsCount = Number.isFinite(rooms) && rooms > 0 ? (rooms >= 5 ? '5+' : String(rooms)) : '';
+        const roomsPillHtml = roomsCount
+          ? `<span class="badge badge-rooms" aria-label="${UyDosh.escapeHtml(`${roomsCount} ${UyDosh.t('card.rooms')}`)}">${UyDosh.escapeHtml(roomsCount)}</span>`
+          : '';
+        const typeRowHtml = (typeBadgeHtml || roomsPillHtml)
+          ? `<div class="listing-type-row">${typeBadgeHtml}${roomsPillHtml}</div>`
+          : '';
 
         let basisText = '';
         if (price && l.price_status !== 'free' && l.housing_status === 'with_apartment') {
@@ -450,9 +457,6 @@
         const factBits = [];
         const genderBadge = UyDosh.genderBadgeHtml(l, lang);
         if (genderBadge) factBits.push(genderBadge);
-        if (Number.isFinite(rooms) && rooms > 0) {
-          factBits.push(`<span class="fact">${rooms >= 5 ? '5+' : rooms} ${UyDosh.escapeHtml(UyDosh.t('card.rooms'))}</span>`);
-        }
         if (l.private_room) {
           factBits.push(`<span class="fact">${UyDosh.iconLock()}${UyDosh.escapeHtml(UyDosh.t('card.privateRoom'))}</span>`);
         }
@@ -487,10 +491,10 @@
         const notesHtml = notes.length
           ? `<div class="fact-notes">${notes.map((note) => `<div>${note}</div>`).join('')}</div>`
           : '';
-        const factsBlockHtml = (featuredHtml || priceHtml || typeBadgeHtml || factsHtml || notesHtml)
+        const factsBlockHtml = (featuredHtml || priceHtml || typeRowHtml || factsHtml || notesHtml)
           ? `<div class="listing-facts">
               ${featuredHtml}
-              ${(priceHtml || typeBadgeHtml) ? `<div class="listing-facts-head">${typeBadgeHtml}${priceHtml}</div>` : ''}
+              ${(priceHtml || typeRowHtml) ? `<div class="listing-facts-head">${typeRowHtml}${priceHtml}</div>` : ''}
               ${factsHtml}
               ${notesHtml}
             </div>`

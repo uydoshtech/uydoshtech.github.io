@@ -1822,7 +1822,12 @@ function bindMiniAppBackSwipe() {
     (event) => {
       const touch = event.touches[0];
       const drawer = document.querySelector("[data-nav-drawer-backdrop]");
-      if (!touch || event.touches.length !== 1 || (drawer && !drawer.hidden)) {
+      if (
+        !touch ||
+        event.touches.length !== 1 ||
+        (drawer && !drawer.hidden) ||
+        document.body.classList.contains("gallery-fullscreen-open")
+      ) {
         tracking = false;
         return;
       }

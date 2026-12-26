@@ -266,8 +266,10 @@
       let galleryFullscreenEl = null;
       let galleryFullscreenIndex = 0;
       let galleryFullscreenPointer = null;
+      let galleryFullscreenDidSwipe = false;
       let galleryFullscreenReturnFocus = null;
       let galleryFullscreenScrollY = 0;
+      const GALLERY_FULLSCREEN_SWIPE_PX = 40;
 
       function galleryFullscreenPhotoUrl(index) {
         const photo = state.photos[index];
@@ -293,19 +295,31 @@
         el.querySelector('[data-gallery-fullscreen-prev]').addEventListener('click', () => showGalleryFullscreenPhoto(galleryFullscreenIndex - 1));
         el.querySelector('[data-gallery-fullscreen-next]').addEventListener('click', () => showGalleryFullscreenPhoto(galleryFullscreenIndex + 1));
         el.addEventListener('click', (event) => {
+          if (galleryFullscreenDidSwipe) {
+            galleryFullscreenDidSwipe = false;
+            event.preventDefault();
+            event.stopPropagation();
+            return;
+          }
           if (event.target === el) closeGalleryFullscreen();
         });
-        el.addEventListener('pointerdown', (event) => {
-          galleryFullscreenPointer = { id: event.pointerId, x: event.clientX, y: event.clientY };
-        });
-        el.addEventListener('pointerup', (event) => {
+        const finishGalleryFullscreenSwipe = (event) => {
           if (!galleryFullscreenPointer || galleryFullscreenPointer.id !== event.pointerId) return;
           const dx = event.clientX - galleryFullscreenPointer.x;
           const dy = event.clientY - galleryFullscreenPointer.y;
           galleryFullscreenPointer = null;
-          if (Math.abs(dx) < 48 || Math.abs(dx) < Math.abs(dy)) return;
+          if (state.photos.length <= 1) return;
+          if (Math.abs(dx) < GALLERY_FULLSCREEN_SWIPE_PX || Math.abs(dx) < Math.abs(dy) * 1.15) return;
+          galleryFullscreenDidSwipe = true;
           showGalleryFullscreenPhoto(galleryFullscreenIndex + (dx < 0 ? 1 : -1));
+        };
+        el.addEventListener('pointerdown', (event) => {
+          if (event.target.closest('button')) return;
+          galleryFullscreenPointer = { id: event.pointerId, x: event.clientX, y: event.clientY };
+          galleryFullscreenDidSwipe = false;
+          try { el.setPointerCapture(event.pointerId); } catch { /* ignore */ }
         });
+        el.addEventListener('pointerup', finishGalleryFullscreenSwipe);
         el.addEventListener('pointercancel', () => {
           galleryFullscreenPointer = null;
         });
