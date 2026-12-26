@@ -38,7 +38,7 @@ function isGroupListing(listing) {
     || listing?.housing_status === 'without_apartment';
 }
 
-/** Compact gender pill for group cards whose photo does not already say who they seek. */
+/** Compact gender pill for group listing cards. */
 function listingPhotoGenderBadgeHtml(listing, lang = getLang()) {
   if (!isGroupListing(listing)) return '';
   const g = Number(listing?.gender);

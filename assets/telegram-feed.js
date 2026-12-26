@@ -1894,7 +1894,7 @@ function listingCardHtml(listing, index = 0) {
   const typeBadge = typeName
     ? `<span class="type-badge" data-type="${Number(listingTypeId) || ''}"${typeStyle}>${typeIcon ? `<span class="type-badge-glyph">${typeIcon}</span>` : ''}<span class="type-badge-label">${UyDosh.escapeHtml(typeName)}</span></span>`
     : '';
-  const genderPhotoBadge = photoSrc ? UyDosh.listingPhotoGenderBadgeHtml(listing, lang) : '';
+  const genderPhotoBadge = UyDosh.listingPhotoGenderBadgeHtml(listing, lang);
   const photoBadges = (typeBadge || genderPhotoBadge)
     ? `<div class="thumb-badges">${typeBadge}${genderPhotoBadge}</div>`
     : '';
@@ -1916,8 +1916,8 @@ function listingCardHtml(listing, index = 0) {
   const thumb = photoSrc
     ? `<div class="thumb"><img ${priority}${fallback} decoding="async" src="${UyDosh.escapeHtml(photoSrc)}" alt="${title}" onerror="if(this.dataset.original){this.src=this.dataset.original;delete this.dataset.original}else{this.parentElement.classList.add('empty');this.remove()}" />${featured}${photoBadges}${ownerAvatar}${threeDBadge}${photoDots}</div>`
     : placeholderSrc
-      ? `<div class="thumb thumb-placeholder"><img loading="lazy" decoding="async" src="${UyDosh.escapeHtml(placeholderSrc)}" alt="${title}" />${featured}${typeBadge ? `<div class="thumb-badges">${typeBadge}</div>` : ''}${ownerAvatar}${threeDBadge}</div>`
-      : `<div class="thumb empty">${featured}${typeBadge ? `<div class="thumb-badges">${typeBadge}</div>` : ''}${ownerAvatar}${threeDBadge}</div>`;
+      ? `<div class="thumb thumb-placeholder"><img loading="lazy" decoding="async" src="${UyDosh.escapeHtml(placeholderSrc)}" alt="${title}" />${featured}${photoBadges}${ownerAvatar}${threeDBadge}</div>`
+      : `<div class="thumb empty">${featured}${photoBadges}${ownerAvatar}${threeDBadge}</div>`;
 
   return `
     <a class="card" href="${UyDosh.escapeHtml(discoveryListingUrl(listing.id))}">
