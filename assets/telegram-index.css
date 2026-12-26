@@ -1171,6 +1171,7 @@ body.view-map .feed-map-panel.active .map-container {
   right: 52px;
   z-index: 2;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 6px;
   min-width: 0;

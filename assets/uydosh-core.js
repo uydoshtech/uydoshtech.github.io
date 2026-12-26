@@ -390,7 +390,7 @@ function listingTypeBadgeLabel(listing, lang = getLang()) {
         .replace('{n}', occupancy.n)
         .replace('{m}', occupancy.m);
     }
-    return t('filter.type.groupForming', lang);
+    return t('card.type.lookingTogether', lang);
   }
   return localized(listing.listing_type, lang);
 }
