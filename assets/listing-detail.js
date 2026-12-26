@@ -431,8 +431,11 @@
           typeBadgeHtml = `<span class="badge badge-type"${typeStyle}>${typeIcon}${UyDosh.escapeHtml(typeName)}</span>`;
         }
         const roomsCount = Number.isFinite(rooms) && rooms > 0 ? (rooms >= 5 ? '5+' : String(rooms)) : '';
-        const roomsPillHtml = roomsCount
-          ? `<span class="badge badge-rooms" aria-label="${UyDosh.escapeHtml(`${roomsCount} ${UyDosh.t('card.rooms')}`)}">${UyDosh.escapeHtml(roomsCount)}</span>`
+        const roomsLabel = roomsCount
+          ? UyDosh.t(rooms >= 5 ? 'filter.rooms.5plus' : `filter.rooms.${roomsCount}`, lang)
+          : '';
+        const roomsPillHtml = roomsLabel
+          ? `<span class="badge badge-rooms">${UyDosh.escapeHtml(roomsLabel)}</span>`
           : '';
         const typeRowHtml = (typeBadgeHtml || roomsPillHtml)
           ? `<div class="listing-type-row">${typeBadgeHtml}${roomsPillHtml}</div>`

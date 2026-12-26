@@ -1300,12 +1300,13 @@
         display: inline-flex; align-items: center; gap: 8px; min-width: 0; max-width: 100%;
       }
       .badge.badge-rooms {
-        min-width: 32px; height: 32px; padding: 0 10px;
+        min-width: 32px; height: 32px; padding: 0 12px;
         border-radius: 999px;
         border: 1px solid #9ca3af;
         background: #e8d3b0;
         color: #3f3428;
-        font-size: 14px; font-weight: 700; line-height: 1;
+        font-size: 13px; font-weight: 700; line-height: 1;
+        white-space: nowrap;
       }
       .fact .icon { width: 14px; height: 14px; display: inline-flex; }
       .fact .icon svg { width: 14px; height: 14px; display: block; }
