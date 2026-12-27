@@ -79,6 +79,7 @@ function resetFiltersScrollAnchor(y = window.scrollY) {
 }
 
 function setFiltersCollapsedVisual(collapsed = state.filtersCollapsed) {
+  closeDistrictMenu();
   filtersEl.classList.toggle('filters--collapsed', collapsed);
   // Also drop the sticky wrapper's own opaque background once collapsed —
   // see `.feed-sticky--collapsed` in telegram-index.css — so only the
@@ -119,6 +120,7 @@ function setFiltersFoldedVisual(folded) {
 
 function foldFiltersFromScroll() {
   if (filtersFolded || !state.filtersCollapsed || state.view !== 'list') return;
+  closeDistrictMenu();
   filtersFolded = true;
   setFiltersFoldedVisual(true);
 }
@@ -1067,6 +1069,7 @@ function browserFiltersHtml({ lang, typeOptions, genderSwitch, genderApplies, fi
 }
 
 function renderFilters() {
+  closeDistrictMenu();
   renderDiscoveryBanner();
   const lang = UyDosh.getLang();
   if (browserFeedFilters()) {
@@ -1248,10 +1251,9 @@ function renderFilters() {
   // `.chip-line-compact` in telegram-shared.css).
   const lineChipCompact = UyDosh.metroLineChipHtml(state.filters.subwayLineId, lang, { compact: true });
 
-  // District filter button: a single pin badge (sits right before the metro
-  // chip, mirroring its icon-reveals-name animation) that cycles through
-  // districts alphabetically on each tap instead of picking from a row of
-  // options — see `districtChipHtml`/`nextDistrictId` in uydosh-icons.js.
+  // District filter button: a single pin badge that opens a dropdown of every
+  // district, so picking one no longer takes a tap per district — see
+  // `districtChipHtml` in uydosh-icons.js and `openDistrictMenu` below.
   const districtChip = UyDosh.districtChipHtml(state.filters.locationId, lang);
   const districtChipCompact = UyDosh.districtChipHtml(state.filters.locationId, lang, { compact: true });
 
@@ -1416,7 +1418,7 @@ function renderFilters() {
   filtersEl.querySelectorAll('[data-listing-type-cycle]').forEach((btn) => {
     btn.addEventListener('click', () => {
       // all -> first type -> ... -> last type -> all, in typeOptions order
-      // (mirrors nextDistrictId/nextMetroLineId's off -> ... -> off cycle).
+      // (off -> first type -> ... -> last type -> off).
       const order = typeOptions.map((opt) => opt.value);
       const index = order.indexOf(state.filters.listingTypeId);
       state.filters.listingTypeId = index === -1
@@ -1460,26 +1462,14 @@ function renderFilters() {
     });
   });
 
-  filtersEl.querySelectorAll('[data-district-cycle]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      state.filters.searchArea = null;
-      state.filters.locationIds = [];
-      state.filters.subwayStationIds = [];
-      state.filters.subwayStationId = null;
-      if (discoverySearch) discoverySearch.area = {};
-      state.filters.locationId = UyDosh.nextDistrictId(state.filters.locationId, lang);
-      // Metro and district are mutually exclusive location filters: picking a
-      // district clears any metro line selection so the two never combine.
-      if (state.filters.locationId !== DISTRICT_ANY) state.filters.subwayLineId = METRO_LINE_ANY;
-      // Update the button(s) in place (instead of a full re-render) so the same
-      // icon-reveals-name transition the metro line chip uses gets to play here too.
-      syncDistrictChipState();
-      syncMetroLineCycleChipState();
-      syncFiltersResetButtonState();
-      persistFilters();
-      logSearchEvent();
-      resetAndLoad({ skipFiltersRender: true });
-      if (state.view === 'map') withFeedMap((map) => map.loadFeedMap());
+  filtersEl.querySelectorAll('[data-district-menu]').forEach((btn) => {
+    btn.addEventListener('click', (event) => {
+      event.stopPropagation();
+      if (districtMenuAnchor === btn && districtMenuEl && !districtMenuEl.hidden) {
+        closeDistrictMenu();
+        return;
+      }
+      openDistrictMenu(btn);
     });
   });
 
@@ -1565,7 +1555,7 @@ function renderFilters() {
   filtersEl.querySelectorAll('[data-gender-cycle]').forEach((btn) => {
     btn.addEventListener('click', () => {
       if (!genderFilterApplies()) return;
-      // any -> male -> female -> any, mirroring nextDistrictId/nextMetroLineId.
+      // any -> male -> female -> any.
       const current = state.filters.gender;
       state.filters.gender = current === GENDER_ANY
         ? GENDER_MALE
@@ -1672,8 +1662,8 @@ function renderFilters() {
 
 /** Keeps the "reset filters" trash button's `disabled` state in sync with
  * `hasActiveFilters()` for handlers that pass `skipFiltersRender: true` to
- * `resetAndLoad()` (currently the district/metro-line cycle buttons — see
- * below) so it doesn't skip the full `renderFilters()` that would otherwise
+ * `resetAndLoad()` (currently the district menu and metro-line cycle button)
+ * so it doesn't skip the full `renderFilters()` that would otherwise
  * update it. Without this, picking a district or metro line left the button
  * stuck disabled (and thus hidden, per `.filters-reset:disabled`) even
  * though a filter was now active. */
@@ -1717,10 +1707,8 @@ function syncMetroLineCycleChipState() {
 }
 
 /** Updates the already-rendered district button(s) (expanded + compact rows)
- * in place: unlike the fixed-label metro chips above, this single button's
- * label changes on every tap (it cycles through district names), so this also
- * rewrites `.chip-label` text — not just `aria-pressed` — while still avoiding
- * a full re-render, so the reveal/collapse transition plays each time. */
+ * in place after a menu pick, rewriting `.chip-label` text and `--line-color`
+ * without a full re-render. */
 function syncDistrictChipState() {
   const lang = UyDosh.getLang();
   const ids = state.filters.locationIds;
@@ -1729,14 +1717,14 @@ function syncDistrictChipState() {
     ? UyDosh.listingLocationLabel({ listing_type_id: 3, search_locations: ids.map(id => ({ id, name_ru: UyDosh.districtLabel(id, 'ru'), name_en: UyDosh.districtLabel(id, 'en'), name_uz: UyDosh.districtLabel(id, 'uz') })) }, lang)
     : selected > 0 ? UyDosh.districtLabel(selected, lang) : '';
   const ariaLabel = selected > 0 ? selectedLabel : UyDosh.t('filter.district.aria', lang);
-  // Full row falls back to the "Район" placeholder once cycled back to off (see
+  // Full row falls back to the "Район" placeholder once cleared (see
   // districtChipHtml's `compact` branch); the compact row stays icon-only, same as
   // its own initial render.
   const placeholderLabel = UyDosh.t('filter.district.placeholder', lang);
-  filtersEl.querySelectorAll('[data-district-cycle]').forEach((btn) => {
+  filtersEl.querySelectorAll('[data-district-menu]').forEach((btn) => {
     btn.setAttribute('aria-pressed', selected > 0 ? 'true' : 'false');
     btn.setAttribute('aria-label', ariaLabel);
-    // Each cycle can land on a different district, so its color (mirrors the
+    // Each pick can land on a different district, so its color (mirrors the
     // mobile map's per-district palette — see `UyDosh.districtColor`) has to
     // be re-applied here too, not just baked into the initial render.
     if (selected > 0) {
@@ -1750,6 +1738,138 @@ function syncDistrictChipState() {
         selectedLabel || (btn.classList.contains('chip-line-compact') ? '' : placeholderLabel);
     }
   });
+}
+
+let districtMenuEl = null;
+let districtMenuAnchor = null;
+
+function selectedDistrictFilterId() {
+  const ids = state.filters.locationIds;
+  if (ids.length > 1) return null;
+  return Number(ids[0] || state.filters.locationId) || DISTRICT_ANY;
+}
+
+function districtMenuHtml(lang) {
+  const selected = selectedDistrictFilterId();
+  const anyLabel = UyDosh.t('filter.district.any', lang);
+  const anySelected = selected === DISTRICT_ANY;
+  const options = [
+    `<button type="button" class="district-menu-option${anySelected ? ' is-selected' : ''}" role="option" data-district-id="${DISTRICT_ANY}" aria-selected="${anySelected ? 'true' : 'false'}">
+      <span class="district-menu-swatch district-menu-swatch-any" aria-hidden="true"></span>
+      <span class="district-menu-label">${UyDosh.escapeHtml(anyLabel)}</span>
+      <span class="district-menu-check" aria-hidden="true">${anySelected ? '✓' : ''}</span>
+    </button>`,
+    ...UyDosh.districtIdsAlphabetical(lang).map((id) => {
+      const label = UyDosh.districtLabel(id, lang);
+      const isSelected = selected === id;
+      return `<button type="button" class="district-menu-option${isSelected ? ' is-selected' : ''}" role="option" data-district-id="${id}" aria-selected="${isSelected ? 'true' : 'false'}" style="--district-color:${UyDosh.districtColor(id)}">
+        <span class="district-menu-swatch" aria-hidden="true"></span>
+        <span class="district-menu-label">${UyDosh.escapeHtml(label)}</span>
+        <span class="district-menu-check" aria-hidden="true">${isSelected ? '✓' : ''}</span>
+      </button>`;
+    }),
+  ];
+  return options.join('');
+}
+
+function ensureDistrictMenu() {
+  if (districtMenuEl) return districtMenuEl;
+  districtMenuEl = document.createElement('div');
+  districtMenuEl.className = 'district-menu';
+  districtMenuEl.id = 'district-menu';
+  districtMenuEl.hidden = true;
+  districtMenuEl.setAttribute('role', 'listbox');
+  document.body.appendChild(districtMenuEl);
+  districtMenuEl.addEventListener('click', (event) => {
+    const option = event.target.closest('[data-district-id]');
+    if (!option) return;
+    applyDistrictFilter(option.getAttribute('data-district-id'));
+    closeDistrictMenu();
+  });
+  document.addEventListener('pointerdown', (event) => {
+    if (!districtMenuEl || districtMenuEl.hidden) return;
+    if (districtMenuEl.contains(event.target) || districtMenuAnchor?.contains(event.target)) return;
+    closeDistrictMenu();
+  });
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') closeDistrictMenu();
+  });
+  window.addEventListener('resize', () => {
+    if (!districtMenuEl || districtMenuEl.hidden || !districtMenuAnchor) return;
+    positionDistrictMenu(districtMenuEl, districtMenuAnchor);
+  });
+  window.addEventListener('scroll', () => {
+    if (!districtMenuEl || districtMenuEl.hidden || !districtMenuAnchor) return;
+    positionDistrictMenu(districtMenuEl, districtMenuAnchor);
+  }, { passive: true });
+  return districtMenuEl;
+}
+
+function positionDistrictMenu(menu, btn) {
+  const rect = btn.getBoundingClientRect();
+  const pad = 12;
+  const width = Math.min(280, window.innerWidth - pad * 2);
+  menu.style.width = `${width}px`;
+  let left = rect.left;
+  if (left + width > window.innerWidth - pad) left = window.innerWidth - pad - width;
+  if (left < pad) left = pad;
+  menu.style.left = `${Math.round(left)}px`;
+  const below = window.innerHeight - rect.bottom - 8;
+  const above = rect.top - 8;
+  const preferred = Math.min(menu.scrollHeight || 360, 420);
+  const openUp = below < Math.min(preferred, 220) && above > below;
+  menu.classList.toggle('is-above', openUp);
+  if (openUp) {
+    const maxHeight = Math.max(160, above - pad);
+    menu.style.maxHeight = `${Math.round(maxHeight)}px`;
+    const height = Math.min(menu.scrollHeight, maxHeight);
+    menu.style.top = `${Math.round(Math.max(pad, rect.top - height - 6))}px`;
+  } else {
+    const maxHeight = Math.max(160, below - pad);
+    menu.style.maxHeight = `${Math.round(maxHeight)}px`;
+    menu.style.top = `${Math.round(rect.bottom + 6)}px`;
+  }
+}
+
+function openDistrictMenu(btn) {
+  const lang = UyDosh.getLang();
+  const menu = ensureDistrictMenu();
+  menu.innerHTML = districtMenuHtml(lang);
+  menu.setAttribute('aria-label', UyDosh.t('filter.district.aria', lang));
+  menu.hidden = false;
+  districtMenuAnchor = btn;
+  filtersEl.querySelectorAll('[data-district-menu]').forEach((chip) => {
+    chip.setAttribute('aria-expanded', chip === btn ? 'true' : 'false');
+  });
+  positionDistrictMenu(menu, btn);
+  menu.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest' });
+}
+
+function closeDistrictMenu() {
+  if (districtMenuEl) districtMenuEl.hidden = true;
+  districtMenuAnchor = null;
+  filtersEl?.querySelectorAll('[data-district-menu]').forEach((chip) => {
+    chip.setAttribute('aria-expanded', 'false');
+  });
+}
+
+function applyDistrictFilter(nextId) {
+  state.filters.searchArea = null;
+  state.filters.locationIds = [];
+  state.filters.subwayStationIds = [];
+  state.filters.subwayStationId = null;
+  if (discoverySearch) discoverySearch.area = {};
+  state.filters.locationId = Number(nextId) || DISTRICT_ANY;
+  // Metro and district are mutually exclusive location filters: picking a
+  // district clears any metro line selection so the two never combine.
+  if (state.filters.locationId !== DISTRICT_ANY) state.filters.subwayLineId = METRO_LINE_ANY;
+  syncDistrictChipState();
+  syncMetroLineCycleChipState();
+  syncFiltersResetButtonState();
+  persistFilters();
+  logSearchEvent();
+  resetAndLoad({ skipFiltersRender: true });
+  if (state.view === 'map') withFeedMap((map) => map.loadFeedMap());
 }
 
 // Bumped on every filter change / reset so a slow, still-in-flight `loadMore()`

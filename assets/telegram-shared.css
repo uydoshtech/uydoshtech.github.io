@@ -480,7 +480,7 @@ a {
  * `UyDosh.districtColor`, kept in sync with the mobile map's district-layer
  * palette) instead of a per-line one, and a pin icon instead of "M" text.
  * Unlike metro lines (whose color is fixed/known up front), this one button
- * cycles through every district, so we don't know which color to show until
+ * opens a menu of every district, so we don't know which color to show until
  * a district is actually selected — it stays neutral grey like the other
  * filter chips until then (no `--line-color` set, falling back to
  * `.chip-line`'s default).
@@ -513,6 +513,24 @@ a {
   width: 11px;
   height: 11px;
   display: block;
+}
+.chip-district-chevron {
+  display: inline-flex;
+  width: 12px;
+  height: 12px;
+  margin-left: 4px;
+  opacity: 0.55;
+  flex-shrink: 0;
+  transition: transform 180ms ease;
+}
+.chip-district-chevron svg {
+  width: 12px;
+  height: 12px;
+  display: block;
+}
+.chip-district[aria-expanded="true"] .chip-district-chevron {
+  transform: rotate(180deg);
+  opacity: 0.85;
 }
 /* Ribbon container grows to fit the revealed label; the label itself slides
    in from the left while fading (with a slight overshoot) so the text feels

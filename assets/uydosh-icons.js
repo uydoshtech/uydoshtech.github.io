@@ -304,7 +304,7 @@ function districtColor(id) {
 }
 
 /** District ids ordered alphabetically by their current-language name — this is
- * the tap order for the feed's single-button district cycle below. */
+ * the order for the feed's district dropdown list. */
 function districtIdsAlphabetical(lang = getLang()) {
   return [...DISTRICT_IDS].sort((a, b) => districtLabel(a, lang).localeCompare(districtLabel(b, lang), lang));
 }
@@ -326,17 +326,14 @@ function districtPinBadgeHtml() {
 }
 
 /**
- * Single cycling district-filter button — "just like" `metroLineChipsHtml`'s M
- * ribbon, but one button instead of four: starts as a bare pin badge and each
- * tap steps to the next district alphabetically, revealing its name with the
- * same slide + fade animation (`.chip-line` / `.chip-label-collapse` in
- * telegram-shared.css) until the cycle wraps back to the off state. Shared by
- * the feed's expanded + compact filter rows (`compact: true`).
+ * Single district-filter button that opens a dropdown of every Tashkent
+ * district. Shared by the feed's expanded + compact filter rows
+ * (`compact: true`). The compact ribbon stays icon-only until a district is
+ * picked; the full row shows a "Район" placeholder and a chevron so the
+ * control reads as a menu.
  *
- * Callers wire up the `[data-district-cycle]` click handler themselves and use
- * `nextDistrictId` above to compute the next value — see
- * `syncDistrictChipState` in telegram-feed.js for the in-place DOM update used
- * to let the reveal animation play on every tap, not just the first.
+ * Callers wire up the `[data-district-menu]` click handler themselves and
+ * keep the chip in sync via `syncDistrictChipState` in telegram-feed.js.
  */
 function districtChipHtml(selectedId, lang = getLang(), { compact = false } = {}) {
   const selected = Number(selectedId) || 0;
@@ -348,19 +345,24 @@ function districtChipHtml(selectedId, lang = getLang(), { compact = false } = {}
   const label = selected > 0 ? districtLabel(selected, lang) : (compact ? '' : t('filter.district.placeholder', lang));
   const ariaLabel = selected > 0 ? label : t('filter.district.aria', lang);
   // Only set --line-color once a specific district is selected — this one
-  // button cycles through every district, so before a tap we don't yet know
+  // button opens a menu of every district, so before a pick we don't yet know
   // which color to show (stays neutral grey via the shared `.chip-line`
-  // default; see `syncDistrictChipState` for the in-place update on cycle).
+  // default; see `syncDistrictChipState` for the in-place update).
   const colorStyle = selected > 0 ? ` style="--line-color:${districtColor(selected)}"` : '';
+  const chevron = compact
+    ? ''
+    : `<span class="chip-district-chevron" aria-hidden="true">${iconChrome('chevronDown')}</span>`;
   return `
     <button
       type="button"
       class="chip chip-line chip-district${compact ? ' chip-line-compact' : ''}"
-      data-district-cycle
+      data-district-menu
       data-haptic="selection"
+      aria-haspopup="listbox"
+      aria-expanded="false"
       aria-pressed="${selected > 0 ? 'true' : 'false'}"
       aria-label="${escapeHtml(ariaLabel)}"${colorStyle}
-    >${districtPinBadgeHtml()}<span class="chip-label-collapse"><span class="chip-label">${escapeHtml(label)}</span></span></button>
+    >${districtPinBadgeHtml()}<span class="chip-label-collapse"><span class="chip-label">${escapeHtml(label)}</span></span>${chevron}</button>
   `;
 }
 
