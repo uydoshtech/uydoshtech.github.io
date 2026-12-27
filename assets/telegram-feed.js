@@ -1824,6 +1824,67 @@ function feedCardTitle(listing, lang = UyDosh.getLang()) {
  * so that account's username is not a fallback.
  * A person glyph stays underneath so a missing photo still reads as an avatar.
  */
+function isGroupFeedListing(listing) {
+  const typeId = Number(listing?.listing_type_id ?? listing?.listing_type?.id);
+  return typeId === 3 || listing?.listing_type?.code === 'group_forming';
+}
+
+function groupFeedOccupancy(listing) {
+  if (!isGroupFeedListing(listing) || listing?.is_imported) return null;
+  const target = Number(listing?.group_context?.group_size_target ?? listing?.group_size_target);
+  if (!Number.isFinite(target) || target < 1) return null;
+  let filled = Number(listing?.group_context?.group_member_count ?? listing?.group_member_count);
+  if (!Number.isFinite(filled) || filled < 1) filled = 1;
+  if (filled > target) filled = target;
+  return { filled, target };
+}
+
+function groupOrganizerHandle(listing) {
+  const fromContact = typeof UyDosh.listingContactTelegram === 'function'
+    ? UyDosh.listingContactTelegram(listing)
+    : '';
+  const fromUser = listing?.is_imported
+    ? ''
+    : String(listing?.user?.telegram_username || '').trim().replace(/^@+/, '');
+  return fromContact || fromUser;
+}
+
+function groupFeedSlotHtml(listing, { filled = false, organizer = false } = {}) {
+  const person = typeof UyDosh.iconChrome === 'function' ? UyDosh.iconChrome('person') : '';
+  const handle = organizer ? groupOrganizerHandle(listing) : '';
+  const url = handle && typeof UyDosh.telegramAvatarUrl === 'function'
+    ? UyDosh.telegramAvatarUrl(handle)
+    : '';
+  const photo = url
+    ? `<img loading="lazy" fetchpriority="low" src="${UyDosh.escapeHtml(url)}" alt="" referrerpolicy="no-referrer" onerror="this.remove();" />`
+    : '';
+  const kind = organizer ? 'is-organizer' : filled ? 'is-filled' : 'is-empty';
+  const label = organizer ? UyDosh.t('detail.group.organizer') : '';
+  return `<span class="card-group-slot ${kind}"${label ? ` role="img" aria-label="${UyDosh.escapeHtml(label)}"` : ' aria-hidden="true"'}>${person}${photo}</span>`;
+}
+
+/** Organizer portrait, other filled seats, and the empty seats still open. */
+function groupFeedPeopleHtml(listing, lang = UyDosh.getLang()) {
+  const occupancy = groupFeedOccupancy(listing);
+  if (!occupancy) return '';
+  const visible = Math.min(occupancy.target, 6);
+  const filledVisible = Math.min(occupancy.filled, visible);
+  const slots = [];
+  for (let index = 0; index < visible; index += 1) {
+    slots.push(groupFeedSlotHtml(listing, {
+      organizer: index === 0,
+      filled: index < filledVisible,
+    }));
+  }
+  const spots = UyDosh.t('detail.group.spots', lang)
+    .replace('{count}', String(occupancy.filled))
+    .replace('{target}', String(occupancy.target));
+  return `<span class="card-group-people">
+    <span class="card-group-slots">${slots.join('')}</span>
+    <span class="card-group-spots">${UyDosh.escapeHtml(spots)}</span>
+  </span>`;
+}
+
 function listingOwnerAvatarHtml(listing) {
   const fromContact = typeof UyDosh.listingContactTelegram === 'function'
     ? UyDosh.listingContactTelegram(listing)
@@ -1906,15 +1967,17 @@ function listingCardHtml(listing, index = 0) {
   const posted = listing.created_at
     ? UyDosh.formatListingCardPublicationDate(listing.created_at, lang)
     : '';
-  const amenityHtml = (amenityRow || posted)
+  const groupPeople = groupFeedPeopleHtml(listing, lang);
+  const amenityHtml = (groupPeople || amenityRow || posted)
     ? `<div class="card-footer"><div class="amenity-row">
-        ${amenityRow ? `<span class="amenity-row-icons">${amenityRow}</span>` : '<span class="amenity-row-icons"></span>'}
+        ${groupPeople || (amenityRow ? `<span class="amenity-row-icons">${amenityRow}</span>` : '<span class="amenity-row-icons"></span>')}
         ${posted ? `<span class="card-posted">${UyDosh.iconCalendar()}${UyDosh.escapeHtml(posted)}</span>` : ''}
       </div></div>`
     : '';
   const photoDots = UyDosh.cardPhotoDotsHtml(listing);
   // Top-right is the owner avatar. The 3D marker drops below it (see CSS).
-  const ownerAvatar = listingOwnerAvatarHtml(listing);
+  // Group cards show the organizer in the footer instead.
+  const ownerAvatar = groupPeople ? '' : listingOwnerAvatarHtml(listing);
   const threeDBadge = UyDosh.threeDTourBadgeHtml(listing, lang);
   const placeholderSrc = !photoSrc ? UyDosh.noPhotoPlaceholderImageUrl(listing) : '';
   const thumb = photoSrc

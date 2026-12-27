@@ -1402,6 +1402,57 @@ body.view-map .feed-map-panel.active .map-container {
   padding-top: 10px;
   border-top: 1px solid color-mix(in srgb, var(--muted) 28%, transparent);
 }
+.card .card-group-people {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+.card .card-group-slots {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+}
+.card .card-group-slot {
+  position: relative;
+  box-sizing: border-box;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--muted);
+  background: color-mix(in srgb, var(--muted) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--muted) 42%, transparent);
+}
+.card .card-group-slot.is-organizer,
+.card .card-group-slot.is-filled {
+  color: #fff;
+  background: rgba(8, 10, 14, 0.78);
+  border-color: color-mix(in srgb, #fff 28%, transparent);
+}
+.card .card-group-slot svg {
+  width: 14px;
+  height: 14px;
+  display: block;
+}
+.card .card-group-slot img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.card .card-group-spots {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
 .card .amenity-row {
   display: flex;
   flex-wrap: wrap;
