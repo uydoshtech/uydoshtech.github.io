@@ -178,6 +178,7 @@
         const existing = document.getElementById('detail-concierge-btn');
         if (!UyDosh.isMiniApp() || !isYalaevApartmentRent(listing)) {
           existing?.remove();
+          document.documentElement.classList.remove('has-detail-concierge');
           return;
         }
         const back = `${location.pathname}${location.search}`;
@@ -192,6 +193,7 @@
           </svg>
           <span data-i18n="concierge.banner">${UyDosh.escapeHtml(UyDosh.t('concierge.banner'))}</span>`;
         if (!existing) document.body.append(button);
+        document.documentElement.classList.add('has-detail-concierge');
         UyDosh.applyI18n(button);
       }
 

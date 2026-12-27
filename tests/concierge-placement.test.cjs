@@ -20,7 +20,8 @@ test('Yalaev apartment details keep the fixed-fee search label and open the conc
   assert.match(detail, /\/telegram\/concierge\.html\?back=/);
   assert.match(ru, /concierge\.banner': 'Подбор квартиры за фикс-цену'/);
   assert.doesNotMatch(ru, /concierge\.banner': 'Консьерж'/);
-  assert.match(css, /\.detail-concierge-btn[\s\S]*max-width: calc\(100vw - 28px\)/);
+  assert.match(css, /\.detail-concierge-btn[\s\S]*calc\(\(100vw - 1000px\) \/ 2\)/);
+  assert.match(css, /html\.has-detail-contact \.detail-concierge-btn/);
 });
 
 test('concierge screen uses the $85 price and replaces itself on back', () => {

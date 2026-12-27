@@ -2083,10 +2083,13 @@ html.has-group-housing-action .detail-admin-edit-fab {
 
 .detail-concierge-btn {
   position: fixed;
-  left: max(14px, env(safe-area-inset-left, 0px));
+  left: max(
+    max(16px, env(safe-area-inset-left, 0px)),
+    calc((100vw - 1000px) / 2)
+  );
   bottom: calc(18px + max(env(safe-area-inset-bottom, 0px), var(--uydosh-tg-inset-bottom, 0px)));
   z-index: 41;
-  max-width: calc(100vw - 28px);
+  max-width: min(calc(100vw - 32px), 1000px);
   min-height: 44px;
   display: flex;
   align-items: center;
@@ -2111,4 +2114,7 @@ html.has-group-housing-action .detail-admin-edit-fab {
 .detail-concierge-btn:active { filter: brightness(0.94); }
 html.has-detail-contact .detail-concierge-btn {
   bottom: calc(88px + max(env(safe-area-inset-bottom, 0px), var(--uydosh-tg-inset-bottom, 0px)));
+}
+html.mini-app.has-detail-concierge.has-detail-contact body .wrap {
+  padding-bottom: calc(148px + max(env(safe-area-inset-bottom, 0px), var(--uydosh-tg-inset-bottom, 0px)));
 }
