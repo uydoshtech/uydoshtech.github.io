@@ -32,7 +32,7 @@ test('source choices show Threads, Instagram, and Other icons', () => {
   assert.match(mini, /other: UyDosh\.iconChrome\("globe"\)/);
 });
 
-test('only a new profile opens the wizard, after the session is established', async () => {
+test('the auth flag opens a new profile wizard after the session is established', async () => {
   let user, token;
   const opened = [];
   const payload = {user:{id:12}, profile:{gender:null}, sessionToken:'sample'};
@@ -64,9 +64,49 @@ test('a requested replay is scoped to the current user and consumed once', async
       assert.equal(opts.method, 'POST');
       return {request: requests.shift()};
     },
+    fetchProfile: async () => null,
     showProfileOnboarding: (...args) => opened.push(args),
   });
   vm.runInContext(mini.slice(mini.indexOf('const PROFILE_ONBOARDING_PREVIEW'), mini.indexOf('async function showProfileOnboarding')), ctx);
   while (requests.length) await ctx.checkRequestedOnboarding();
   assert.deepEqual(opened, [[12, {user_id: 12, birth_year: 1998}, true]]);
+});
+
+
+test('existing accounts see only missing fields, once per launch', async () => {
+  const opened = [], storage = new Map();
+  const complete = {user_id:12, acquisition_source:'threads',gender:2,birth_year:2001,is_student:false,employed:false,tashkent_status:'local'};
+  let profile = {...complete, acquisition_source:null, employed:null};
+  let userId=12, reads=0;
+  const makeContext = () => {
+    const ctx = vm.createContext({
+      ensureTelegramMiniAppSession: async () => true,
+      getSessionUserId: () => userId,
+      document: {querySelector: () => null},
+      sessionStorage: {getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v)},
+      fetchJsonAuth: async () => ({request:null}),
+      fetchProfile: async (id,opts) => {assert.equal(id,userId);assert.equal(opts.fresh,true); reads++;return profile;},
+      showProfileOnboarding: (id,p,replay) => {
+        opened.push({id,fields:[...ctx.missingWelcomeFields(p)],replay});
+        ctx.markAutomaticWelcomeChecked(id);
+      },
+    });
+    vm.runInContext(mini.slice(mini.indexOf('function missingWelcomeFields'),mini.indexOf('async function showProfileOnboarding')),ctx);
+    return ctx;
+  };
+  await makeContext().checkRequestedOnboarding();
+  assert.deepEqual(opened,[{id:12,fields:['acquisition_source','employed'],replay:undefined}]);
+  await makeContext().checkRequestedOnboarding();
+  assert.equal(reads,1);
+  assert.equal(opened.length,1);
+  storage.clear(); // a fresh Mini App launch
+  profile=complete;
+  await makeContext().checkRequestedOnboarding();
+  await makeContext().checkRequestedOnboarding();
+  assert.equal(reads,2);
+  assert.equal(opened.length,1);
+  storage.clear();
+  profile={...complete,user_id:13,gender:null}; // do not show another account's profile
+  await makeContext().checkRequestedOnboarding();
+  assert.equal(opened.length,1);
 });

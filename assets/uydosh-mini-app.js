@@ -320,15 +320,40 @@ function needsOriginRegion(profile) {
 // Temporary design preview. Set to false to restore server-gated onboarding.
 const PROFILE_ONBOARDING_PREVIEW = false;
 let welcomePreviewShown = false;
+const welcomeCheckedUsers = new Set();
+const welcomeCheckKey = userId => `uydosh_profile_welcome_checked_${userId}`;
+
+// sessionStorage follows a Mini App launch across page navigations. Skipped
+// answers remain missing, but never interrupt the same launch a second time.
+function automaticWelcomeChecked(userId) {
+  try { if (sessionStorage.getItem(welcomeCheckKey(userId)) === "1") return true; } catch { /* storage unavailable */ }
+  return welcomeCheckedUsers.has(userId);
+}
+function markAutomaticWelcomeChecked(userId) {
+  welcomeCheckedUsers.add(userId);
+  try { sessionStorage.setItem(welcomeCheckKey(userId), "1"); } catch { /* storage unavailable */ }
+}
 
 async function checkRequestedOnboarding() {
   if (PROFILE_ONBOARDING_PREVIEW || !await ensureTelegramMiniAppSession()) return;
   const userId = getSessionUserId();
   if (!userId || document.querySelector(".profile-welcome[open]")) return;
   const { request } = await fetchJsonAuth("/users/me/claim-profile-onboarding", { method: "POST" });
+  if (userId !== getSessionUserId()) return;
   if (request && Number(request.user_id) === userId) {
+    // Preserve the existing explicitly requested admin replay.
     await showProfileOnboarding(userId, request, true);
+    return;
   }
+  if (automaticWelcomeChecked(userId) || document.querySelector(".profile-welcome[open]")) return;
+  const profile = await fetchProfile(userId, { fresh: true });
+  if (!profile || Number(profile.user_id) !== userId || userId !== getSessionUserId() ||
+      automaticWelcomeChecked(userId) || document.querySelector(".profile-welcome[open]")) return;
+  if (!missingWelcomeFields(profile).length) {
+    markAutomaticWelcomeChecked(userId);
+    return;
+  }
+  await showProfileOnboarding(userId, profile);
 }
 
 async function showProfileOnboarding(userId, initial, replay = false) {
@@ -339,8 +364,12 @@ async function showProfileOnboarding(userId, initial, replay = false) {
     initial = {};
   }
   if (!initial || (!preview && userId !== getSessionUserId()) || document.querySelector(".profile-welcome[open]")) return;
+  if (!preview && !replay && automaticWelcomeChecked(userId)) return;
   const fields = missingWelcomeFields(replay ? {} : initial);
-  if (!fields.length) return;
+  if (!fields.length) {
+    if (!preview) markAutomaticWelcomeChecked(userId);
+    return;
+  }
   const dialog = document.createElement("dialog");
   dialog.className = "profile-welcome";
   dialog.setAttribute("aria-labelledby", "welcome-title");
@@ -481,7 +510,10 @@ async function showProfileOnboarding(userId, initial, replay = false) {
   document.body.append(dialog);
   render();
   dialog.showModal();
-  if (!preview) dismissProfileNudge();
+  if (!preview) {
+    markAutomaticWelcomeChecked(userId);
+    dismissProfileNudge();
+  }
   if (fields[0] === "birth_year") {
     busy(true);
     const fresh = await fetchProfile(userId, { fresh: true }).catch(() => null);
