@@ -1,6 +1,6 @@
 /**
- * Admin directory screens for the Mini App: moderation users and Telegram
- * location reports. Both pages share this script and pick a mode from
+ * Admin directory screens for the Mini App: moderation users, user activity and
+ * Telegram location reports. Pages share this script and pick a mode from
  * `[data-admin-directory]`.
  */
 (function () {
@@ -177,10 +177,10 @@
         hasMore = rows.length >= USERS_PAGE_SIZE;
         for (const user of rows) {
           const group = document.createElement("div");
-          const action = document.createElement("button");
+          const action = document.createElement("a");
           action.className = "activity-link";
           action.textContent = activityLabel("activity") + " ›";
-          action.onclick = () => showActivity(user);
+          action.href = "/telegram/admin-user-activity.html?user=" + encodeURIComponent(user.id);
           group.append(userCard(user));
           if (UyDosh.isAdmin?.()) group.append(action);
           list.append(group);
@@ -226,46 +226,76 @@
 "empty":["Нет данных","No data","Ma’lumot yo‘q"],
 "error":["Не удалось загрузить. Повторить","Failed to load. Retry","Yuklanmadi. Qayta urinish"],
 "locked":["Текст сообщений недоступен","Message access disabled","Xabarlarni o‘qish cheklangan"],
-"close":["Закрыть","Close","Yopish"]
+"back":["Назад","Back","Orqaga"],
+"invalidUser":["Некорректный ID пользователя","Invalid user ID","Noto‘g‘ri foydalanuvchi ID"]
 };
   function activityLabel(key) {
     const index = ["ru", "en", "uz"].indexOf(getLang());
     return ACTIVITY_LABELS[key][Math.max(index, 0)];
   }
 
-  function showActivity(user) {
-    const dialog = document.createElement("dialog");
-    dialog.className = "user-activity";
-    document.body.append(dialog);
-    const scrollY = window.scrollY;
-    const root = document.documentElement;
-    dialog.onclose = () => {
-      dialog.remove();
-      root.classList.remove("activity-open");
-      root.style.removeProperty("--activity-top");
-      window.scrollTo({ top: scrollY, behavior: "instant" });
-    };
-    dialog.showModal();
-    root.style.setProperty("--activity-top", -scrollY + "px");
-    root.classList.add("activity-open");
+  function returnToUsers() {
+    // Preserve the loaded directory and scroll position when visiting from it.
+    if (document.referrer && history.length > 1) {
+      const from = new URL(document.referrer);
+      if (from.origin === location.origin && from.pathname === "/telegram/admin-users.html") {
+        history.back();
+        return;
+      }
+    }
+    location.replace("/telegram/admin-users.html");
+  }
+
+  function startActivity(root) {
     const label = activityLabel;
+    const rawUserId = new URLSearchParams(location.search).get("user") || "";
+    const userId = Number(rawUserId);
+    const heading = root.querySelector("[data-activity-title]");
+    const status = root.querySelector("[data-admin-status]");
+    const content = root.querySelector("[data-admin-list]");
+    const back = root.querySelector("[data-activity-back]");
+    if (!/^[0-9]+$/.test(rawUserId) || !Number.isSafeInteger(userId) || userId <= 0) {
+      showStatus(status, label("invalidUser"), { error: true });
+      return returnToUsers;
+    }
+    status.hidden = true;
+    content.hidden = false;
+    let currentSection = "summary";
+    const goBack = () => {
+      if (currentSection !== "summary") history.back();
+      else returnToUsers();
+    };
+    back.onclick = goBack;
+    history.replaceState({ activitySection: "summary" }, "");
+    function openSection(section, body) {
+      // The review reason and conversation stay in memory, never in the URL or history.
+      history.pushState({ activitySection: section }, "");
+      page(section, body);
+    }
+    window.addEventListener("popstate", (event) => {
+      const target = event.state?.activitySection;
+      // Never replay an audited review request using browser Forward.
+      const section = target === "favorites" ? "favorites"
+        : target === "dialogs" || target === "review" ? "dialogs" : "summary";
+      page(section);
+    });
     function add(parent, tag, value, action) {
       const el = document.createElement(tag);
       el.textContent = value;
-      if (action) el.onclick = action;
+      if (action) {
+        if (tag === "button") el.type = "button";
+        el.onclick = action;
+      }
       parent.append(el);
       return el;
     }
     const date = value => value ? [formatDatePart(value), formatTimePart(value)].join(" ") : "—";
     let allowed = false;
     function page(section, body) {
-      dialog.replaceChildren();
-      const bar = add(dialog, "header", "");
-      if (section !== "summary") add(bar, "button", "←", () => page(body ? "dialogs" : "summary"));
-      add(bar, "strong", "ID " + user.id + " · " + label(section === "summary" ? "activity" : section));
-      add(bar, "button", label("close"), () => dialog.close());
-      const content = add(dialog, "div", "");
-      content.className = "activity-content";
+      currentSection = section;
+      heading.textContent = "ID " + userId + " · " + label(section === "summary" ? "activity" : section);
+      content.replaceChildren();
+      window.scrollTo(0, 0);
       const list = add(content, "div", "");
       const more = add(content, "button", "", () => load());
       let before;
@@ -273,13 +303,13 @@
         more.disabled = true;
         more.textContent = text("admin.loading");
         try {
-          const data = await UyDosh.fetchUserActivity(user.id, section, before, body);
+          const data = await UyDosh.fetchUserActivity(userId, section, before, body);
           if (!list.isConnected) return;
           more.hidden = true;
           if (section === "summary") {
             allowed = data.canRead;
             for (const key of ["favorites", "dialogs"]) {
-              add(list, "button", label(key) + " · " + data[key] + " ›", () => page(key));
+              add(list, "button", label(key) + " · " + data[key] + " ›", () => openSection(key));
             }
             add(list, "p", label("messages") + " · " + data.messages);
             add(list, "p", label("last") + " · " + date(data.last));
@@ -300,13 +330,16 @@
                 const form = document.createElement("form");
                 const input = add(form, "textarea", "");
                 input.placeholder = label("reason");
+                input.setAttribute("aria-label", label("reason"));
                 input.maxLength = 300;
+                input.required = true;
                 const submit = add(form, "button", label("open"));
                 submit.disabled = true;
                 input.oninput = () => { submit.disabled = input.value.trim().length < 5; };
                 form.onsubmit = e => {
                   e.preventDefault();
-                  page("review", { conversation: row.conversation_id, reason: input.value.trim() });
+                  if (input.value.trim().length < 5 || input.value.trim().length > 300) return;
+                  openSection("review", { conversation: row.conversation_id, reason: input.value.trim() });
                 };
                 item.replaceWith(form);
                 input.focus();
@@ -316,7 +349,7 @@
               const system = row.message_type === "system";
               const channel = row.bridge_direction === "telegram_to_app" ? "Telegram → UyDosh"
                 : row.bridge_direction === "app_to_telegram" ? "UyDosh → Telegram" : "UyDosh";
-              if (!system && row.sender_id === user.id) message.className = "sent";
+              if (!system && Number(row.sender_id) === userId) message.className = "sent";
               const source = system ? label("system") : channel + " · ID " + row.sender_id;
               add(message, "small", source + " · " + stamp);
             }
@@ -332,6 +365,7 @@
       load();
     }
     page("summary");
+    return goBack;
   }
 
   function userActivityBadges(user) {
@@ -964,7 +998,8 @@
       window.__uydoshAdminBackBound = true;
       back.onClick(() => {
         UyDosh.haptic?.light?.();
-        location.href = fallback;
+        if (typeof fallback === "function") fallback();
+        else location.href = fallback;
       });
     }
     back.show();
@@ -984,14 +1019,23 @@
       root.dataset.adminDirectory === "locations" &&
       historyUser &&
       /^[0-9]{1,20}$/.test(historyUser);
-    bindTelegramBack(onHistory ? "/telegram/admin-locations.html" : "/telegram/");
+    const onActivity = root.dataset.adminDirectory === "activity";
+    let activityBack = returnToUsers;
+    if (onActivity) {
+      const back = root.querySelector("[data-activity-back]");
+      back.textContent = "← " + activityLabel("back");
+      back.hidden = UyDosh.isInsideTelegramHost?.() === true;
+      back.onclick = () => activityBack();
+      root.querySelector("[data-activity-title]").textContent = activityLabel("activity");
+    }
+    bindTelegramBack(onActivity ? () => activityBack() : onHistory ? "/telegram/admin-locations.html" : "/telegram/");
     UyDosh.applyI18n?.();
     const status = root.querySelector("[data-admin-status]");
     let allowed = false;
     try {
       const sessionReady = Boolean(await UyDosh.ensureTelegramMiniAppSession());
       allowed = sessionReady && (
-        root.dataset.adminDirectory === "locations"
+        (onActivity || root.dataset.adminDirectory === "locations")
           ? Boolean(UyDosh.isAdmin?.())
           : Boolean(UyDosh.isModerationStaff?.() || UyDosh.isAdmin?.())
       );
@@ -1001,11 +1045,12 @@
     if (!allowed) {
       showStatus(
         status,
-        text(root.dataset.adminDirectory === "locations" ? "admin.denied" : "admin.staffDenied"),
+        text(onActivity || root.dataset.adminDirectory === "locations" ? "admin.denied" : "admin.staffDenied"),
       );
       return;
     }
-    if (root.dataset.adminDirectory === "users") startUsers(root);
+    if (onActivity) activityBack = startActivity(root);
+    else if (root.dataset.adminDirectory === "users") startUsers(root);
     else startLocations(root);
   }
 
