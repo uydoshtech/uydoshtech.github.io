@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="ru" class="mini-app">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover" />
+    <title data-i18n="admin.complaints.title">Жалобы</title>
+    <meta name="uydosh-api-base" content="https://api.uydosh.com" />
+    <script src="../assets/theme-init.js"></script>
+    <script src="https://telegram.org/js/telegram-web-app.js" defer></script>
+    <link rel="stylesheet" href="../assets/loading-spinner.css" />
+    <link rel="stylesheet" href="../assets/telegram-shared.css" />
+    <link rel="stylesheet" href="../assets/telegram-admin.css" />
+  </head>
+  <body class="admin-screen">
+    <div class="wrap">
+      <header data-uydosh-mini-app-header></header>
+      <main class="admin-page" data-admin-complaints>
+        <a class="admin-back" href="/telegram/admin.html" data-i18n="mini.Administration">Управление</a>
+        <h1 data-i18n="admin.complaints.title">Жалобы</h1>
+        <div class="admin-complaint-toolbar" data-complaint-toolbar hidden>
+          <select class="admin-search" data-complaint-filter aria-label="Статус жалобы" data-i18n-aria-label="admin.complaints.status">
+            <option value="pending" selected data-i18n="admin.complaints.pending">На рассмотрении</option>
+            <option value="resolved" data-i18n="admin.complaints.resolved">Решено</option>
+            <option value="dismissed" data-i18n="admin.complaints.dismissed">Отклонено</option>
+            <option value="all" data-i18n="admin.complaints.all">Все</option>
+          </select>
+          <button type="button" data-complaint-refresh data-i18n="mini.Refresh">Обновить</button>
+        </div>
+        <p data-complaint-total class="admin-complaint-total" hidden></p>
+        <div data-complaint-status class="status" role="status" aria-live="polite"><span class="loading-spinner" aria-hidden="true"></span></div>
+        <div class="admin-directory" data-complaint-list hidden></div>
+        <button type="button" class="admin-complaint-more" data-complaint-more data-i18n="mini.ShowMore" hidden>Показать ещё</button>
+      </main>
+    </div>
+    <script src="../assets/uydosh-core.js"></script>
+    <script src="../assets/uydosh-i18n.js"></script>
+    <script src="../assets/uydosh-api.js" defer></script>
+    <script src="../assets/uydosh-icons.js" defer></script>
+    <script src="../assets/uydosh-mini-app.js" defer></script>
+    <script src="../assets/telegram-admin-complaints.js" defer></script>
+  </body>
+</html>
