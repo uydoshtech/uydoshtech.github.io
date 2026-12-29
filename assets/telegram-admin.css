@@ -306,6 +306,32 @@ a.admin-card.admin-card-row {
   color: var(--muted);
   font-size: 13px;
 }
+.admin-card-activity {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+}
+.admin-activity-badge {
+  display: inline-flex;
+  align-items: center;
+  font-size: 12px;
+  line-height: 1.25;
+  font-weight: 600;
+  padding: 4px 8px;
+  border: 1px solid var(--stroke);
+  border-radius: 999px;
+  color: var(--fg);
+}
+.admin-activity-badge.is-messages {
+  background: rgba(96, 165, 250, .15);
+  border-color: rgba(96, 165, 250, .4);
+}
+.admin-activity-badge.is-favorites {
+  background: rgba(244, 114, 182, .13);
+  border-color: rgba(244, 114, 182, .4);
+}
 .admin-card-stamp {
   display: inline-flex;
   align-items: center;
@@ -701,13 +727,18 @@ html.activity-open body {
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  width: min(90vw, 480px);
-  max-height: 75vh;
-  max-height: 75dvh;
+  box-sizing: border-box;
+  width: min(calc(100% - 32px), 480px);
+  max-height: calc(100vh - 32px);
+  max-height: calc(100dvh - 32px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+  inset: env(safe-area-inset-top, 0px) 0 env(safe-area-inset-bottom, 0px);
+  margin: auto;
+  padding: 12px;
+  gap: 10px;
   background: var(--bg);
   color: var(--fg);
   border: 1px solid var(--stroke);
-  border-radius: 18px;
+  border-radius: 16px;
   overflow-wrap: anywhere;
 }
 .user-activity::backdrop { background: #0009; touch-action: none; }
@@ -716,17 +747,27 @@ html.activity-open body {
   overscroll-behavior: contain;
   min-height: 0;
 }
-.user-activity header { flex: none; }
-.user-activity header { display: flex; align-items: center; gap: 8px; }
-.user-activity strong { flex: 1; }
+.user-activity .activity-content > div {
+  display: grid;
+  gap: 6px;
+}
+.user-activity header {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0;
+  margin: 0;
+}
+.user-activity strong { flex: 1; min-width: 0; }
 .activity-link, .user-activity :is(button, a, textarea, p) {
   display: block;
   width: 100%;
   text-align: start;
   color: var(--fg);
   font: inherit;
-  padding: 12px;
-  margin: 6px 0;
+  padding: 10px 12px;
+  margin: 0;
   background: transparent;
   border-radius: 12px;
   border: 1px solid var(--stroke);
@@ -734,9 +775,10 @@ html.activity-open body {
   box-sizing: border-box;
 }
 .activity-link, .user-activity :is(button, a) { cursor: pointer; }
-.user-activity header button { width: auto; }
+.user-activity header button { width: auto; flex: none; min-height: 44px; }
+.user-activity .activity-content > button { margin-top: 8px; }
+.user-activity form { display: grid; gap: 6px; }
 .user-activity button[hidden] { display: none; }
 .user-activity textarea { min-height: 96px; }
-.user-activity small { display: block; opacity: .75; margin-top: 5px; }
-.user-activity img { float: left; width: 42px; height: 42px; object-fit: cover; margin-right: 10px; border-radius: 8px; }
+.user-activity small { display: block; opacity: .75; margin-top: 4px; }
 .user-activity .sent { background: #289c8022; border-color: #289c80; }

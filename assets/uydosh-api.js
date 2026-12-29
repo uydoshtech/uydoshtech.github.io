@@ -1694,8 +1694,10 @@ function fetchHostel(id) {
 }
 
 /** Paginated user list used by the Mini App admin screen. Same endpoint as the app. */
-function fetchAdminUsers({ pageNumber = 1, pageSize = 20 } = {}) {
-  return fetchJsonAuth("/users", { params: { pageNumber, pageSize } });
+function fetchAdminUsers({ pageNumber = 1, pageSize = 20, includeActivity = false } = {}) {
+  return fetchJsonAuth("/users", {
+    params: { pageNumber, pageSize, includeActivity: includeActivity ? 1 : undefined },
+  });
 }
 
 /** Telegram visitors who have reported a device location. Admin only. */

@@ -170,6 +170,7 @@
         const users = await UyDosh.fetchAdminUsers({
           pageNumber: more ? page + 1 : 1,
           pageSize: USERS_PAGE_SIZE,
+          includeActivity: UyDosh.isAdmin?.() === true,
         });
         const rows = Array.isArray(users) ? users : [];
         page = more ? page + 1 : 1;
@@ -215,6 +216,8 @@
 "favorites":["Избранное · жильё","Saved housing","Saqlangan uylar"],
 "dialogs":["Диалоги с отправленными сообщениями","Chats with sent messages","Xabar yuborilgan suhbatlar"],
 "messages":["Отправлено","Sent","Yuborilgan"],
+"cardMessages":["Сообщения","Messages","Xabarlar"],
+"cardFavorites":["Избранное","Favorites","Sevimlilar"],
 "last":["Последнее сообщение","Last sent","Oxirgi xabar"],
 "review":["Переписка · новые сверху","Chat · newest first","Suhbat · yangilari tepada"],
 "reason":["Причина проверки (5–300 символов). Доступ записывается в журнал.","Reason (5–300 characters). Access is logged.","Sabab (5–300 belgi). Kirish qayd etiladi."],
@@ -289,12 +292,6 @@
             if (section === "favorites") {
               const link = add(list, "a", row.title || "#" + row.listing_id);
               link.href = UyDosh.listingPageUrl(row.listing_id);
-              if (row.photo) {
-                const img = new Image();
-                img.src = row.photo;
-                img.alt = "";
-                link.prepend(img);
-              }
               add(link, "small", [row["name_" + getLang()], row.price != null ? "$" + row.price : "", stamp].filter(Boolean).join(" · "));
             } else if (section === "dialogs") {
               const item = add(list, allowed ? "button" : "p", "#" + row.conversation_id + " · " + label("messages") + " " + row.messages);
@@ -337,6 +334,24 @@
     page("summary");
   }
 
+  function userActivityBadges(user) {
+    if (!UyDosh.isAdmin?.()) return null;
+    const badges = document.createElement("div");
+    badges.className = "admin-card-activity";
+    for (const [value, key, kind] of [
+      [user.sentMessagesCount, "cardMessages", "messages"],
+      [user.favoritesCount, "cardFavorites", "favorites"],
+    ]) {
+      const count = Number(value);
+      if (!Number.isSafeInteger(count) || count <= 0) continue;
+      const badge = document.createElement("span");
+      badge.className = "admin-activity-badge is-" + kind;
+      badge.textContent = `${activityLabel(key)} · ${count}`;
+      badges.append(badge);
+    }
+    return badges.childElementCount ? badges : null;
+  }
+
   function userCard(user) {
     const handle = telegramHandle(user);
     const card = document.createElement(handle ? "button" : "article");
@@ -376,6 +391,8 @@
       meta.appendChild(stamp);
     }
     card.appendChild(meta);
+    const activityBadges = userActivityBadges(user);
+    if (activityBadges) card.append(activityBadges);
     return card;
   }
 
