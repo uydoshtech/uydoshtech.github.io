@@ -289,12 +289,6 @@
             if (section === "favorites") {
               const link = add(list, "a", row.title || "#" + row.listing_id);
               link.href = UyDosh.listingPageUrl(row.listing_id);
-              if (row.photo) {
-                const img = new Image();
-                img.src = row.photo;
-                img.alt = "";
-                link.prepend(img);
-              }
               add(link, "small", [row["name_" + getLang()], row.price != null ? "$" + row.price : "", stamp].filter(Boolean).join(" · "));
             } else if (section === "dialogs") {
               const item = add(list, allowed ? "button" : "p", "#" + row.conversation_id + " · " + label("messages") + " " + row.messages);
