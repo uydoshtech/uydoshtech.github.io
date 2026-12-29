@@ -210,6 +210,7 @@
   }
 
   const ACTIVITY_LABELS = {
+"system":["Система","System","Tizim"],
 "activity":["Активность","Activity","Faollik"],
 "favorites":["Избранное · жильё","Saved housing","Saqlangan uylar"],
 "dialogs":["Диалоги с отправленными сообщениями","Chats with sent messages","Xabar yuborilgan suhbatlar"],
@@ -315,8 +316,12 @@
               };
             } else {
               const message = add(list, "p", row.content || "[" + row.message_type + "]");
-              if (row.sender_id === user.id) message.className = "sent";
-              add(message, "small", "ID " + row.sender_id + " · " + stamp);
+              const system = row.message_type === "system";
+              const channel = row.bridge_direction === "telegram_to_app" ? "Telegram → UyDosh"
+                : row.bridge_direction === "app_to_telegram" ? "UyDosh → Telegram" : "UyDosh";
+              if (!system && row.sender_id === user.id) message.className = "sent";
+              const source = system ? label("system") : channel + " · ID " + row.sender_id;
+              add(message, "small", source + " · " + stamp);
             }
           }
           before = data.next;
