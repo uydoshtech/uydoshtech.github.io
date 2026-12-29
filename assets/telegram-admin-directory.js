@@ -233,8 +233,17 @@
     const dialog = document.createElement("dialog");
     dialog.className = "user-activity";
     document.body.append(dialog);
-    dialog.onclose = () => dialog.remove();
+    const scrollY = window.scrollY;
+    const root = document.documentElement;
+    dialog.onclose = () => {
+      dialog.remove();
+      root.classList.remove("activity-open");
+      root.style.removeProperty("--activity-top");
+      window.scrollTo({ top: scrollY, behavior: "instant" });
+    };
     dialog.showModal();
+    root.style.setProperty("--activity-top", -scrollY + "px");
+    root.classList.add("activity-open");
     const label = activityLabel;
     function add(parent, tag, value, action) {
       const el = document.createElement(tag);
@@ -251,8 +260,10 @@
       if (section !== "summary") add(bar, "button", "←", () => page(body ? "dialogs" : "summary"));
       add(bar, "strong", "ID " + user.id + " · " + label(section === "summary" ? "activity" : section));
       add(bar, "button", label("close"), () => dialog.close());
-      const list = add(dialog, "div", "");
-      const more = add(dialog, "button", "", () => load());
+      const content = add(dialog, "div", "");
+      content.className = "activity-content";
+      const list = add(content, "div", "");
+      const more = add(content, "button", "", () => load());
       let before;
       async function load() {
         more.disabled = true;

@@ -688,16 +688,35 @@ body.admin-history-open .admin-page h1 {
   font: inherit;
 }
 
-.user-activity {
+html.activity-open,
+html.activity-open body {
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+html.activity-open body {
+  position: fixed;
+  inset: var(--activity-top) 0 auto;
+}
+.user-activity[open] {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
   width: min(90vw, 480px);
+  max-height: 75vh;
   max-height: 75dvh;
-  background: var(--card);
+  background: var(--bg);
   color: var(--fg);
   border: 1px solid var(--stroke);
   border-radius: 18px;
   overflow-wrap: anywhere;
 }
-.user-activity::backdrop { background: #0008; }
+.user-activity::backdrop { background: #0009; touch-action: none; }
+.user-activity .activity-content {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  min-height: 0;
+}
+.user-activity header { flex: none; }
 .user-activity header { display: flex; align-items: center; gap: 8px; }
 .user-activity strong { flex: 1; }
 .activity-link, .user-activity :is(button, a, textarea, p) {
