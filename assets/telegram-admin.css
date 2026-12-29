@@ -306,6 +306,32 @@ a.admin-card.admin-card-row {
   color: var(--muted);
   font-size: 13px;
 }
+.admin-card-activity {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+}
+.admin-activity-badge {
+  display: inline-flex;
+  align-items: center;
+  font-size: 12px;
+  line-height: 1.25;
+  font-weight: 600;
+  padding: 4px 8px;
+  border: 1px solid var(--stroke);
+  border-radius: 999px;
+  color: var(--fg);
+}
+.admin-activity-badge.is-messages {
+  background: rgba(96, 165, 250, .15);
+  border-color: rgba(96, 165, 250, .4);
+}
+.admin-activity-badge.is-favorites {
+  background: rgba(244, 114, 182, .13);
+  border-color: rgba(244, 114, 182, .4);
+}
 .admin-card-stamp {
   display: inline-flex;
   align-items: center;
