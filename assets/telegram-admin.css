@@ -714,71 +714,53 @@ body.admin-history-open .admin-page h1 {
   font: inherit;
 }
 
-html.activity-open,
-html.activity-open body {
-  overflow: hidden;
-  overscroll-behavior: none;
-}
-html.activity-open body {
-  position: fixed;
-  inset: var(--activity-top) 0 auto;
-}
-.user-activity[open] {
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-  box-sizing: border-box;
-  width: min(calc(100% - 32px), 480px);
-  max-height: calc(100vh - 32px);
-  max-height: calc(100dvh - 32px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
-  inset: env(safe-area-inset-top, 0px) 0 env(safe-area-inset-bottom, 0px);
-  margin: auto;
-  padding: 12px;
-  gap: 10px;
-  background: var(--bg);
-  color: var(--fg);
-  border: 1px solid var(--stroke);
-  border-radius: 16px;
+.user-activity {
+  width: 100%;
+  max-width: 720px;
+  margin: 0 auto;
+  padding: calc(var(--uydosh-tg-inset-top, var(--tg-content-safe-area-inset-top, 0px)) + 14px)
+    max(16px, env(safe-area-inset-right, 0px)) 20px
+    max(16px, env(safe-area-inset-left, 0px));
   overflow-wrap: anywhere;
 }
-.user-activity::backdrop { background: #0009; touch-action: none; }
-.user-activity .activity-content {
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  min-height: 0;
+.user-activity h1 {
+  margin: 0 0 14px;
+  font-size: 20px;
+  line-height: 1.3;
+}
+.user-activity .activity-back {
+  display: inline-block;
+  border: 0;
+  padding: 0;
+  margin: 0 0 12px;
+  min-height: 44px;
 }
 .user-activity .activity-content > div {
   display: grid;
-  gap: 6px;
-}
-.user-activity header {
-  flex: none;
-  display: flex;
-  align-items: center;
   gap: 8px;
-  padding: 0;
-  margin: 0;
 }
-.user-activity strong { flex: 1; min-width: 0; }
 .activity-link, .user-activity :is(button, a, textarea, p) {
   display: block;
   width: 100%;
   text-align: start;
   color: var(--fg);
   font: inherit;
+  line-height: 1.35;
   padding: 10px 12px;
   margin: 0;
   background: transparent;
-  border-radius: 12px;
+  border-radius: 10px;
   border: 1px solid var(--stroke);
   text-decoration: none;
   box-sizing: border-box;
 }
-.activity-link, .user-activity :is(button, a) { cursor: pointer; }
-.user-activity header button { width: auto; flex: none; min-height: 44px; }
+.activity-link, .user-activity :is(button, a) {
+  cursor: pointer;
+  min-height: 44px;
+}
 .user-activity .activity-content > button { margin-top: 8px; }
 .user-activity form { display: grid; gap: 6px; }
-.user-activity button[hidden] { display: none; }
+.user-activity [hidden] { display: none; }
 .user-activity textarea { min-height: 96px; }
-.user-activity small { display: block; opacity: .75; margin-top: 4px; }
+.user-activity small { display: block; color: var(--muted); margin-top: 4px; }
 .user-activity .sent { background: #289c8022; border-color: #289c80; }
