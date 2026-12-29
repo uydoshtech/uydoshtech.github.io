@@ -687,3 +687,37 @@ body.admin-history-open .admin-page h1 {
   border-top: 1px solid var(--stroke);
   font: inherit;
 }
+
+.user-activity {
+  width: min(90vw, 480px);
+  max-height: 75dvh;
+  background: var(--card);
+  color: var(--fg);
+  border: 1px solid var(--stroke);
+  border-radius: 18px;
+  overflow-wrap: anywhere;
+}
+.user-activity::backdrop { background: #0008; }
+.user-activity header { display: flex; align-items: center; gap: 8px; }
+.user-activity strong { flex: 1; }
+.activity-link, .user-activity :is(button, a, textarea, p) {
+  display: block;
+  width: 100%;
+  text-align: start;
+  color: var(--fg);
+  font: inherit;
+  padding: 12px;
+  margin: 6px 0;
+  background: transparent;
+  border-radius: 12px;
+  border: 1px solid var(--stroke);
+  text-decoration: none;
+  box-sizing: border-box;
+}
+.activity-link, .user-activity :is(button, a) { cursor: pointer; }
+.user-activity header button { width: auto; }
+.user-activity button[hidden] { display: none; }
+.user-activity textarea { min-height: 96px; }
+.user-activity small { display: block; opacity: .75; margin-top: 5px; }
+.user-activity img { float: left; width: 42px; height: 42px; object-fit: cover; margin-right: 10px; border-radius: 8px; }
+.user-activity .sent { background: #289c8022; border-color: #289c80; }

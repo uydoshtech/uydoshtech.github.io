@@ -174,7 +174,16 @@
         const rows = Array.isArray(users) ? users : [];
         page = more ? page + 1 : 1;
         hasMore = rows.length >= USERS_PAGE_SIZE;
-        for (const user of rows) list.appendChild(userCard(user));
+        for (const user of rows) {
+          const group = document.createElement("div");
+          const action = document.createElement("button");
+          action.className = "activity-link";
+          action.textContent = activityLabel("activity") + " ›";
+          action.onclick = () => showActivity(user);
+          group.append(userCard(user));
+          if (UyDosh.isAdmin?.()) group.append(action);
+          list.append(group);
+        }
         list.hidden = list.childElementCount === 0;
         if (list.childElementCount === 0) {
           showStatus(status, text("admin.users.empty"));
@@ -198,6 +207,118 @@
 
     document.addEventListener("uydosh:langchange", () => load(false));
     load(false);
+  }
+
+  const ACTIVITY_LABELS = {
+"activity":["Активность","Activity","Faollik"],
+"favorites":["Избранное · жильё","Saved housing","Saqlangan uylar"],
+"dialogs":["Диалоги с отправленными сообщениями","Chats with sent messages","Xabar yuborilgan suhbatlar"],
+"messages":["Отправлено","Sent","Yuborilgan"],
+"last":["Последнее сообщение","Last sent","Oxirgi xabar"],
+"review":["Переписка · новые сверху","Chat · newest first","Suhbat · yangilari tepada"],
+"reason":["Причина проверки (5–300 символов). Доступ записывается в журнал.","Reason (5–300 characters). Access is logged.","Sabab (5–300 belgi). Kirish qayd etiladi."],
+"open":["Открыть","Open","Ochish"],
+"more":["Показать ещё","Show more","Yana"],
+"empty":["Нет данных","No data","Ma’lumot yo‘q"],
+"error":["Не удалось загрузить. Повторить","Failed to load. Retry","Yuklanmadi. Qayta urinish"],
+"locked":["Текст сообщений недоступен","Message access disabled","Xabarlarni o‘qish cheklangan"],
+"close":["Закрыть","Close","Yopish"]
+};
+  function activityLabel(key) {
+    const index = ["ru", "en", "uz"].indexOf(getLang());
+    return ACTIVITY_LABELS[key][Math.max(index, 0)];
+  }
+
+  function showActivity(user) {
+    const dialog = document.createElement("dialog");
+    dialog.className = "user-activity";
+    document.body.append(dialog);
+    dialog.onclose = () => dialog.remove();
+    dialog.showModal();
+    const label = activityLabel;
+    function add(parent, tag, value, action) {
+      const el = document.createElement(tag);
+      el.textContent = value;
+      if (action) el.onclick = action;
+      parent.append(el);
+      return el;
+    }
+    const date = value => value ? [formatDatePart(value), formatTimePart(value)].join(" ") : "—";
+    let allowed = false;
+    function page(section, body) {
+      dialog.replaceChildren();
+      const bar = add(dialog, "header", "");
+      if (section !== "summary") add(bar, "button", "←", () => page(body ? "dialogs" : "summary"));
+      add(bar, "strong", "ID " + user.id + " · " + label(section === "summary" ? "activity" : section));
+      add(bar, "button", label("close"), () => dialog.close());
+      const list = add(dialog, "div", "");
+      const more = add(dialog, "button", "", () => load());
+      let before;
+      async function load() {
+        more.disabled = true;
+        more.textContent = text("admin.loading");
+        try {
+          const data = await UyDosh.fetchUserActivity(user.id, section, before, body);
+          if (!list.isConnected) return;
+          more.hidden = true;
+          if (section === "summary") {
+            allowed = data.canRead;
+            for (const key of ["favorites", "dialogs"]) {
+              add(list, "button", label(key) + " · " + data[key] + " ›", () => page(key));
+            }
+            add(list, "p", label("messages") + " · " + data.messages);
+            add(list, "p", label("last") + " · " + date(data.last));
+            return;
+          }
+          if (!before && section === "dialogs" && !allowed) add(list, "p", label("locked"));
+          if (!before && !data.rows.length) add(list, "p", label("empty"));
+          for (const row of data.rows) {
+            const stamp = date(row.created_at);
+            if (section === "favorites") {
+              const link = add(list, "a", row.title || "#" + row.listing_id);
+              link.href = UyDosh.listingPageUrl(row.listing_id);
+              if (row.photo) {
+                const img = new Image();
+                img.src = row.photo;
+                img.alt = "";
+                link.prepend(img);
+              }
+              add(link, "small", [row["name_" + getLang()], row.price != null ? "$" + row.price : "", stamp].filter(Boolean).join(" · "));
+            } else if (section === "dialogs") {
+              const item = add(list, allowed ? "button" : "p", "#" + row.conversation_id + " · " + label("messages") + " " + row.messages);
+              add(item, "small", stamp);
+              if (allowed) item.onclick = () => {
+                const form = document.createElement("form");
+                const input = add(form, "textarea", "");
+                input.placeholder = label("reason");
+                input.maxLength = 300;
+                const submit = add(form, "button", label("open"));
+                submit.disabled = true;
+                input.oninput = () => { submit.disabled = input.value.trim().length < 5; };
+                form.onsubmit = e => {
+                  e.preventDefault();
+                  page("review", { conversation: row.conversation_id, reason: input.value.trim() });
+                };
+                item.replaceWith(form);
+                input.focus();
+              };
+            } else {
+              const message = add(list, "p", row.content || "[" + row.message_type + "]");
+              if (row.sender_id === user.id) message.className = "sent";
+              add(message, "small", "ID " + row.sender_id + " · " + stamp);
+            }
+          }
+          before = data.next;
+          more.hidden = !before;
+          more.textContent = label("more");
+        } catch {
+          more.hidden = false;
+          more.textContent = label("error");
+        } finally { more.disabled = false; }
+      }
+      load();
+    }
+    page("summary");
   }
 
   function userCard(user) {

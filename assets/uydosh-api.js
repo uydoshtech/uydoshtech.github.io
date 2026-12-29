@@ -2577,6 +2577,11 @@ Object.assign(window.UyDosh, {
   isAdmin,
   isModerationStaff,
   fetchAdminUsers,
+  fetchUserActivity(id, section, before, body) {
+    return fetchJsonAuth(`/admin/users/${id}/activity/${section}`, {
+      method: body ? "POST" : "GET", body, params: { before },
+    });
+  },
   fetchAdminTelegramLocationUsers,
   fetchAdminTelegramLocationHistory,
   deleteAdminTelegramLocationHistory,
