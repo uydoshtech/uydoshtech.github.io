@@ -111,7 +111,7 @@ test('activity has its own page and neither a modal nor a branded header or tab 
   assert.ok(miniApp.includes('admin-user-activity\\.html$/i.test(path)) return false'));
 });
 
-test('admin can navigate activity, favorites and dialogs and return using native Back', async () => {
+test('authorized admin opens messages directly with an audited request and can return using native Back', async () => {
   const view = await boot();
   assert.equal(view.content.hidden, false);
   assert.equal(view.back.hidden, true);
@@ -126,16 +126,17 @@ test('admin can navigate activity, favorites and dialogs and return using native
   list().children[1].onclick();
   await tick();
   assert.match(view.title.textContent, /Диалоги/);
-  list().children[0].onclick();
-  const form = list().children[0];
-  const input = form.children[0];
-  form.onsubmit({ preventDefault() {} });
+  assert.match(list().children[0].textContent, /42 · Отправлено 1 ›/);
   assert.equal(view.calls.filter(call => call.section === 'review').length, 0);
-  input.value = 'Review reason';
-  form.onsubmit({ preventDefault() {} });
+  list().children[0].onclick();
   await tick();
-  assert.equal(view.calls.at(-1).body.reason, 'Review reason');
-  assert.equal(JSON.stringify(view.states).includes('Review reason'), false);
+  assert.match(view.title.textContent, /Переписка/);
+  assert.equal(list().children[0].textContent, 'Example');
+  assert.equal(view.calls.at(-1).section, 'review');
+  assert.equal(view.calls.at(-1).body.conversation, 42);
+  assert.equal(view.calls.at(-1).body.reason, 'Direct admin review (no manual reason supplied)');
+  assert.equal(JSON.stringify(view.states).includes('Direct admin review'), false);
+  assert.equal(JSON.stringify(view.states).includes('42'), false);
   view.nativeBack();
   await tick();
   assert.match(view.title.textContent, /Диалоги/);

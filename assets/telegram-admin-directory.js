@@ -220,8 +220,6 @@
 "cardFavorites":["Избранное","Favorites","Sevimlilar"],
 "last":["Последнее сообщение","Last sent","Oxirgi xabar"],
 "review":["Переписка · новые сверху","Chat · newest first","Suhbat · yangilari tepada"],
-"reason":["Причина проверки (5–300 символов). Доступ записывается в журнал.","Reason (5–300 characters). Access is logged.","Sabab (5–300 belgi). Kirish qayd etiladi."],
-"open":["Открыть","Open","Ochish"],
 "more":["Показать ещё","Show more","Yana"],
 "empty":["Нет данных","No data","Ma’lumot yo‘q"],
 "error":["Не удалось загрузить. Повторить","Failed to load. Retry","Yuklanmadi. Qayta urinish"],
@@ -307,7 +305,7 @@
           if (!list.isConnected) return;
           more.hidden = true;
           if (section === "summary") {
-            allowed = data.canRead;
+            allowed = data.canRead === true;
             for (const key of ["favorites", "dialogs"]) {
               add(list, "button", label(key) + " · " + data[key] + " ›", () => openSection(key));
             }
@@ -324,26 +322,18 @@
               link.href = UyDosh.listingPageUrl(row.listing_id);
               add(link, "small", [row["name_" + getLang()], row.price != null ? "$" + row.price : "", stamp].filter(Boolean).join(" · "));
             } else if (section === "dialogs") {
-              const item = add(list, allowed ? "button" : "p", "#" + row.conversation_id + " · " + label("messages") + " " + row.messages);
+              const item = add(
+                list,
+                allowed ? "button" : "p",
+                "#" + row.conversation_id + " · " + label("messages") + " " + row.messages + (allowed ? " ›" : ""),
+                allowed ? () => openSection("review", {
+                  conversation: row.conversation_id,
+                  // The existing server records this in its audit log. Do not
+                  // invent a human-entered justification for a direct review.
+                  reason: "Direct admin review (no manual reason supplied)",
+                }) : undefined,
+              );
               add(item, "small", stamp);
-              if (allowed) item.onclick = () => {
-                const form = document.createElement("form");
-                const input = add(form, "textarea", "");
-                input.placeholder = label("reason");
-                input.setAttribute("aria-label", label("reason"));
-                input.maxLength = 300;
-                input.required = true;
-                const submit = add(form, "button", label("open"));
-                submit.disabled = true;
-                input.oninput = () => { submit.disabled = input.value.trim().length < 5; };
-                form.onsubmit = e => {
-                  e.preventDefault();
-                  if (input.value.trim().length < 5 || input.value.trim().length > 300) return;
-                  openSection("review", { conversation: row.conversation_id, reason: input.value.trim() });
-                };
-                item.replaceWith(form);
-                input.focus();
-              };
             } else {
               const message = add(list, "p", row.content || "[" + row.message_type + "]");
               const system = row.message_type === "system";

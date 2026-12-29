@@ -739,7 +739,7 @@ body.admin-history-open .admin-page h1 {
   display: grid;
   gap: 8px;
 }
-.activity-link, .user-activity :is(button, a, textarea, p) {
+.activity-link, .user-activity :is(button, a, p) {
   display: block;
   width: 100%;
   text-align: start;
@@ -759,8 +759,6 @@ body.admin-history-open .admin-page h1 {
   min-height: 44px;
 }
 .user-activity .activity-content > button { margin-top: 8px; }
-.user-activity form { display: grid; gap: 6px; }
 .user-activity [hidden] { display: none; }
-.user-activity textarea { min-height: 96px; }
 .user-activity small { display: block; color: var(--muted); margin-top: 4px; }
 .user-activity .sent { background: #289c8022; border-color: #289c80; }
