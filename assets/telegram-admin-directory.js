@@ -281,6 +281,25 @@
       parent.append(el);
       return el;
     }
+    function summaryAction(parent, key, count, icon) {
+      const button = add(parent, "button", "", () => openSection(key));
+      button.className = "activity-summary-action";
+      const symbol = add(button, "span", "");
+      symbol.className = "activity-summary-icon";
+      symbol.setAttribute("aria-hidden", "true");
+      symbol.innerHTML = UyDosh.iconChrome?.(icon) || "";
+      add(button, "span", label(key)).className = "activity-summary-label";
+      add(button, "span", String(count)).className = "activity-summary-count";
+      const chevron = add(button, "span", "");
+      chevron.className = "activity-summary-chevron";
+      chevron.setAttribute("aria-hidden", "true");
+      chevron.innerHTML = UyDosh.iconChrome?.("chevronRight") || "›";
+    }
+    function summaryStat(parent, key, value) {
+      const row = add(parent, "div", "");
+      add(row, "dt", label(key));
+      add(row, "dd", String(value));
+    }
     const date = value => value ? [formatDatePart(value), formatTimePart(value)].join(" ") : "—";
     let allowed = false;
     function page(section, body) {
@@ -300,15 +319,19 @@
           more.hidden = true;
           if (section === "summary") {
             allowed = data.canRead === true;
-            for (const key of ["favorites", "dialogs"]) {
-              add(list, "button", label(key) + " · " + data[key] + " ›", () => openSection(key));
-            }
-            add(list, "p", label("messages") + " · " + data.messages);
-            add(list, "p", label("last") + " · " + date(data.last));
+            summaryAction(list, "favorites", data.favorites, "heartOutline");
+            summaryAction(list, "dialogs", data.dialogs, "chatBubbles");
+            // Statistics are read-only label/value pairs, not navigation items.
+            const stats = add(list, "dl", "");
+            stats.className = "activity-summary-stats";
+            summaryStat(stats, "messages", data.messages);
+            summaryStat(stats, "last", date(data.last));
             return;
           }
-          if (!before && section === "dialogs" && !allowed) add(list, "p", label("locked"));
-          if (!before && !data.rows.length) add(list, "p", label("empty"));
+          if (!before && section === "dialogs" && !allowed) {
+            add(list, "p", label("locked")).className = "activity-note";
+          }
+          if (!before && !data.rows.length) add(list, "p", label("empty")).className = "activity-note";
           for (const row of data.rows) {
             const stamp = date(row.created_at);
             if (section === "favorites") {
@@ -327,13 +350,14 @@
                   reason: "Direct admin review (no manual reason supplied)",
                 }) : undefined,
               );
+              if (!allowed) item.className = "activity-note";
               add(item, "small", stamp);
             } else {
               const message = add(list, "p", row.content || "[" + row.message_type + "]");
               const system = row.message_type === "system";
               const channel = row.bridge_direction === "telegram_to_app" ? "Telegram → UyDosh"
                 : row.bridge_direction === "app_to_telegram" ? "UyDosh → Telegram" : "UyDosh";
-              if (!system && Number(row.sender_id) === userId) message.className = "sent";
+              message.className = "activity-message" + (!system && Number(row.sender_id) === userId ? " sent" : "");
               const source = system ? label("system") : channel + " · ID " + row.sender_id;
               add(message, "small", source + " · " + stamp);
             }

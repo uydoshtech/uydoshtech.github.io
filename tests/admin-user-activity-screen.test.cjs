@@ -40,7 +40,7 @@ class Element {
   focus() {}
 }
 
-async function boot({ admin = true, canRead = true, search = '?user=908' } = {}) {
+async function boot({ admin = true, canRead = true, search = '?user=908', favorites = 1 } = {}) {
   const root = new Element('main');
   root.dataset = { adminDirectory: 'activity' };
   const status = new Element('div');
@@ -79,9 +79,10 @@ async function boot({ admin = true, canRead = true, search = '?user=908' } = {})
     ensureTelegramMiniAppSession: async () => true,
     isAdmin: () => admin, isModerationStaff: () => true,
     listingPageUrl: id => '/listing.html?id=' + id,
+    iconChrome: name => `<svg data-icon="${name}"></svg>`,
     fetchUserActivity: async (id, section, before, body) => {
       calls.push({ id, section, body });
-      if (section === 'summary') return { canRead, favorites: 1, dialogs: 1, messages: 1, last: null };
+      if (section === 'summary') return { canRead, favorites, dialogs: 1, messages: 3, last: null };
       if (section === 'favorites') return { rows: [{ listing_id: 12, title: 'Apartment' }], next: null };
       if (section === 'dialogs') return { rows: [{ conversation_id: 42, messages: 1 }], next: null };
       return { rows: [{ sender_id: 908, content: 'Example', message_type: 'text' }], next: null };
@@ -111,6 +112,41 @@ test('activity has its own page and neither a modal nor a branded header or tab 
   assert.ok(miniApp.includes('admin-user-activity\\.html$/i.test(path)) return false'));
 });
 
+test('summary separates two real navigation buttons from read-only statistics', async () => {
+  const view = await boot({ favorites: 0 });
+  const [favorites, dialogs, stats] = view.content.children[0].children;
+  for (const button of [favorites, dialogs]) {
+    assert.equal(button.tagName, 'BUTTON');
+    assert.equal(button.type, 'button');
+    assert.equal(button.className, 'activity-summary-action');
+    assert.equal(typeof button.onclick, 'function');
+    assert.equal(button.children[3].className, 'activity-summary-chevron');
+  }
+  assert.match(favorites.children[0].innerHTML, /heartOutline/);
+  assert.equal(favorites.children[1].textContent, 'Избранное · жильё');
+  assert.equal(favorites.children[2].textContent, '0');
+  assert.match(dialogs.children[0].innerHTML, /chatBubbles/);
+  assert.equal(dialogs.children[1].textContent, 'Диалоги с отправленными сообщениями');
+  assert.equal(dialogs.children[2].textContent, '1');
+  assert.equal(stats.tagName, 'DL');
+  assert.equal(stats.className, 'activity-summary-stats');
+  assert.equal(stats.onclick, undefined);
+  const pairs = stats.children.map(row => row.children.map(el => [el.tagName, el.textContent]));
+  assert.deepEqual(pairs, [
+    [['DT', 'Отправлено'], ['DD', '3']],
+    [['DT', 'Последнее сообщение'], ['DD', '—']],
+  ]);
+  assert.ok(stats.children.every(row => row.children.every(el => !el.onclick)));
+  assert.match(css, /\.activity-summary-action\s*\{[^}]*min-height:\s*56px/s);
+  assert.match(css, /\.activity-summary-stats dt\s*\{[^}]*color:\s*var\(--muted\)/s);
+  assert.doesNotMatch(css, /\.user-activity\s+:is\(button,\s*a,\s*p\)/);
+  assert.equal(view.content.children[1].hidden, true);
+  assert.match(css, /\.user-activity\s+\[hidden\]\s*\{[^}]*display:\s*none\s*!important/s);
+  favorites.onclick();
+  await tick();
+  assert.equal(view.calls.at(-1).section, 'favorites');
+});
+
 test('authorized admin opens messages directly with an audited request and can return using native Back', async () => {
   const view = await boot();
   assert.equal(view.content.hidden, false);
@@ -132,6 +168,7 @@ test('authorized admin opens messages directly with an audited request and can r
   await tick();
   assert.match(view.title.textContent, /Переписка/);
   assert.equal(list().children[0].textContent, 'Example');
+  assert.equal(list().children[0].className, 'activity-message sent');
   assert.equal(view.calls.at(-1).section, 'review');
   assert.equal(view.calls.at(-1).body.conversation, 42);
   assert.equal(view.calls.at(-1).body.reason, 'Direct admin review (no manual reason supplied)');
