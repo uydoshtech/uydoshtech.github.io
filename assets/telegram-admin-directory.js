@@ -176,14 +176,7 @@
         page = more ? page + 1 : 1;
         hasMore = rows.length >= USERS_PAGE_SIZE;
         for (const user of rows) {
-          const group = document.createElement("div");
-          const action = document.createElement("a");
-          action.className = "activity-link";
-          action.textContent = activityLabel("activity") + " ›";
-          action.href = "/telegram/admin-user-activity.html?user=" + encodeURIComponent(user.id);
-          group.append(userCard(user));
-          if (UyDosh.isAdmin?.()) group.append(action);
-          list.append(group);
+          list.append(userCard(user));
         }
         list.hidden = list.childElementCount === 0;
         if (list.childElementCount === 0) {
@@ -213,6 +206,7 @@
   const ACTIVITY_LABELS = {
 "system":["Система","System","Tizim"],
 "activity":["Активность","Activity","Faollik"],
+"openTelegram":["Открыть в Telegram","Open in Telegram","Telegramda ochish"],
 "favorites":["Избранное · жильё","Saved housing","Saqlangan uylar"],
 "dialogs":["Диалоги с отправленными сообщениями","Chats with sent messages","Xabar yuborilgan suhbatlar"],
 "messages":["Отправлено","Sent","Yuborilgan"],
@@ -360,7 +354,7 @@
 
   function userActivityBadges(user) {
     if (!UyDosh.isAdmin?.()) return null;
-    const badges = document.createElement("div");
+    const badges = document.createElement("span");
     badges.className = "admin-card-activity";
     for (const [value, key, kind] of [
       [user.sentMessagesCount, "cardMessages", "messages"],
@@ -376,18 +370,41 @@
     return badges.childElementCount ? badges : null;
   }
 
+  function userCardIcon(name) {
+    const icon = document.createElement("span");
+    icon.className = "admin-user-card-icon";
+    icon.setAttribute("aria-hidden", "true");
+    icon.innerHTML = name === "activity"
+      ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h5l3-8 4 16 3-8h5"/></svg>'
+      : UyDosh.iconChrome(name);
+    return icon;
+  }
+
+  function userCardAction(label, icon, href, kind) {
+    const link = document.createElement("a");
+    link.className = "admin-user-card-action is-" + kind;
+    link.href = href;
+    const caption = document.createElement("span");
+    caption.textContent = label;
+    link.append(userCardIcon(icon), caption);
+    return link;
+  }
+
   function userCard(user) {
     const handle = telegramHandle(user);
-    const card = document.createElement(handle ? "button" : "article");
-    card.className = "admin-card";
+    const card = document.createElement("article");
+    card.className = "admin-card admin-user-card";
+    // The Telegram tap target and internal navigation links are siblings, not
+    // nested interactive elements: opening one must never trigger another.
+    const main = document.createElement(handle ? "button" : "div");
+    main.className = "admin-user-card-main";
     if (handle) {
-      card.type = "button";
-      card.classList.add("is-tappable");
-      card.addEventListener("click", () => openTelegramChat(handle));
+      main.type = "button";
+      main.title = activityLabel("openTelegram");
+      main.addEventListener("click", () => openTelegramChat(handle));
     }
     const blockedBadge = botBlockedBadge(user);
-    if (blockedBadge) card.appendChild(blockedBadge);
-    const title = document.createElement("div");
+    const title = document.createElement("span");
     title.className = "admin-card-title";
     if (user.isOnline) {
       const dot = document.createElement("span");
@@ -398,8 +415,18 @@
     const name = document.createElement("b");
     name.textContent = `ID ${user.id} · ${userTitle(user)}`;
     title.appendChild(name);
-    card.appendChild(title);
-    const meta = document.createElement("div");
+    if (blockedBadge) title.appendChild(blockedBadge);
+    if (handle) {
+      const telegramIcon = userCardIcon("paperPlane");
+      telegramIcon.classList.add("admin-user-card-telegram");
+      title.appendChild(telegramIcon);
+      const hint = document.createElement("span");
+      hint.className = "admin-user-card-sr-only";
+      hint.textContent = activityLabel("openTelegram");
+      title.appendChild(hint);
+    }
+    main.appendChild(title);
+    const meta = document.createElement("span");
     meta.className = "admin-card-meta";
     const role = document.createElement("span");
     role.textContent = roleLabel(user.role);
@@ -414,9 +441,23 @@
       if (timeLabel) stamp.appendChild(stampPart(UyDosh.iconClock?.() || "", timeLabel));
       meta.appendChild(stamp);
     }
-    card.appendChild(meta);
+    main.appendChild(meta);
     const activityBadges = userActivityBadges(user);
-    if (activityBadges) card.append(activityBadges);
+    if (activityBadges) main.append(activityBadges);
+
+    const actions = document.createElement("div");
+    actions.className = "admin-user-card-actions";
+    actions.append(userCardAction(
+      text("profile.title"), "person",
+      UyDosh.profilePageUrl(user.id, { backTo: "/telegram/admin-users.html" }), "profile"
+    ));
+    if (UyDosh.isAdmin?.()) {
+      actions.append(userCardAction(
+        activityLabel("activity"), "activity",
+        "/telegram/admin-user-activity.html?user=" + encodeURIComponent(user.id), "activity"
+      ));
+    }
+    card.append(main, actions);
     return card;
   }
 
