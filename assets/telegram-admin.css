@@ -306,6 +306,38 @@ a.admin-card.admin-card-row {
   color: var(--muted);
   font-size: 13px;
 }
+.admin-card-profile-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px 12px;
+  margin-top: 8px;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--fg);
+}
+.admin-card-trait {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+.admin-card-trait .admin-user-card-icon,
+.admin-card-trait-zodiac {
+  width: 15px;
+  height: 15px;
+  flex: 0 0 15px;
+  color: var(--muted);
+}
+.admin-card-trait-zodiac {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  line-height: 1;
+  font-variant-emoji: text;
+}
+.admin-card-trait.is-negative { color: var(--muted); }
 .admin-card-activity {
   display: flex;
   flex-wrap: wrap;

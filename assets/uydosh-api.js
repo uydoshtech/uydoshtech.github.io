@@ -1694,9 +1694,13 @@ function fetchHostel(id) {
 }
 
 /** Paginated user list used by the Mini App admin screen. Same endpoint as the app. */
-function fetchAdminUsers({ pageNumber = 1, pageSize = 20, includeActivity = false } = {}) {
+function fetchAdminUsers({ pageNumber = 1, pageSize = 20, includeActivity = false, includeProfileSummary = false } = {}) {
   return fetchJsonAuth("/users", {
-    params: { pageNumber, pageSize, includeActivity: includeActivity ? 1 : undefined },
+    params: {
+      pageNumber, pageSize,
+      includeActivity: includeActivity ? 1 : undefined,
+      includeProfileSummary: includeProfileSummary ? 1 : undefined,
+    },
   });
 }
 

@@ -171,6 +171,7 @@
           pageNumber: more ? page + 1 : 1,
           pageSize: USERS_PAGE_SIZE,
           includeActivity: UyDosh.isAdmin?.() === true,
+          includeProfileSummary: UyDosh.isAdmin?.() === true,
         });
         const rows = Array.isArray(users) ? users : [];
         page = more ? page + 1 : 1;
@@ -207,6 +208,11 @@
 "system":["Система","System","Tizim"],
 "activity":["Активность","Activity","Faollik"],
 "openTelegram":["Открыть в Telegram","Open in Telegram","Telegramda ochish"],
+"works":["Работает","Works","Ishlaydi"],
+"notWorking":["Не работает","Not working","Ishlamaydi"],
+"studies":["Учится","Studies","O‘qiydi"],
+"notStudying":["Не учится","Not studying","O‘qimaydi"],
+"birthYear":["Год рождения","Birth year","Tug‘ilgan yili"],
 "favorites":["Избранное · жильё","Saved housing","Saqlangan uylar"],
 "dialogs":["Диалоги с отправленными сообщениями","Chats with sent messages","Xabar yuborilgan suhbatlar"],
 "messages":["Отправлено","Sent","Yuborilgan"],
@@ -404,6 +410,44 @@
     return icon;
   }
 
+  const ZODIAC_GLYPHS = {
+    aries: "♈", taurus: "♉", gemini: "♊", cancer: "♋", leo: "♌", virgo: "♍",
+    libra: "♎", scorpio: "♏", sagittarius: "♐", capricorn: "♑", aquarius: "♒", pisces: "♓",
+  };
+
+  function userProfileSummary(user) {
+    const profile = user.profileSummary;
+    if (UyDosh.isAdmin?.() !== true || !profile || typeof profile !== "object") return null;
+    const summary = document.createElement("span");
+    summary.className = "admin-card-profile-summary";
+    function trait(icon, label, negative = false, title = "") {
+      const item = document.createElement("span");
+      item.className = "admin-card-trait" + (negative ? " is-negative" : "");
+      if (title) item.title = title;
+      const caption = document.createElement("span");
+      caption.textContent = label;
+      item.append(icon, caption);
+      summary.append(item);
+    }
+    if (typeof profile.employed === "boolean") {
+      trait(userCardIcon("briefcase"), activityLabel(profile.employed ? "works" : "notWorking"), !profile.employed);
+    }
+    if (typeof profile.is_student === "boolean") {
+      trait(userCardIcon("graduationCap"), activityLabel(profile.is_student ? "studies" : "notStudying"), !profile.is_student);
+    }
+    if (Number.isInteger(profile.birth_year) && profile.birth_year >= 1900 && profile.birth_year <= 2100) {
+      trait(userCardIcon("cake"), String(profile.birth_year), false, activityLabel("birthYear"));
+    }
+    if (typeof profile.zodiac_sign === "string" && Object.prototype.hasOwnProperty.call(ZODIAC_GLYPHS, profile.zodiac_sign)) {
+      const glyph = document.createElement("span");
+      glyph.className = "admin-card-trait-zodiac";
+      glyph.setAttribute("aria-hidden", "true");
+      glyph.textContent = ZODIAC_GLYPHS[profile.zodiac_sign] + "\uFE0E";
+      trait(glyph, text("profile.zodiac." + profile.zodiac_sign));
+    }
+    return summary.childElementCount ? summary : null;
+  }
+
   function userCardAction(label, icon, href, kind) {
     const link = document.createElement("a");
     link.className = "admin-user-card-action is-" + kind;
@@ -466,6 +510,8 @@
       meta.appendChild(stamp);
     }
     main.appendChild(meta);
+    const profileSummary = userProfileSummary(user);
+    if (profileSummary) main.append(profileSummary);
     const activityBadges = userActivityBadges(user);
     if (activityBadges) main.append(activityBadges);
 
