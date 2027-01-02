@@ -2094,6 +2094,7 @@ function renderStep0(lang) {
     return `<section class="panel active" data-step="0">${adminListingTypeHtml(lang)}${locationSection}</section>`;
   }
 
+  // Events, then renting an apartment, then a housing group.
   return `
     <section class="panel active" data-step="0">
       <div class="field listing-type-field" data-validation-anchor="listingType">
