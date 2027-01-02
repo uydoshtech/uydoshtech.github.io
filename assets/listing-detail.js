@@ -142,8 +142,13 @@
         const chatUserId = typeof listingAuthorProfileUserId === 'function'
           ? listingAuthorProfileUserId(listing)
           : ownerId;
+        // For groups with an available Telegram contact, the direct owner chat
+        // duplicates the Telegram CTA. Keep the internal group-member chat above.
+        const hasGroupTelegramContact = Boolean(handle)
+          && (isGroupFormingListing(listing) || Boolean(listingGroupContext(listing)));
         const canChat = SHOW_OWNER_DIRECT_CHAT
           && !isOwner
+          && !hasGroupTelegramContact
           && Number.isFinite(chatUserId)
           && chatUserId > 0;
         if (!handle && !postUrl && !phone && !canChat) {
